@@ -13,10 +13,11 @@ import '../widgets/khatam_painter.dart';
 import 'game_screen.dart';
 
 /// Minimal, uncluttered Persian home screen for "تخت جمشید":
-/// - Main view: Title, Primary Play (+ Resume unfinished game if present),
-///   quick target-score chips, and 4 visual theme previews.
-/// - Secondary details (player names, sound toggle, rules, about) live cleanly
-///   in Bottom Sheets and Modals.
+/// - Main view: Title, Game Mode (2-Player vs AI Easy/Medium), Primary Play
+///   (+ Resume unfinished game if present), quick target-score chips, and 4
+///   visual theme previews.
+/// - Secondary details (player names, sound toggle, tabletop mode, rules, about)
+///   live cleanly in Bottom Sheets and Modals.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -30,6 +31,9 @@ class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _blackNameController =
       TextEditingController(text: MatchController.defaultBlackName);
   int _targetScore = 5;
+  bool _tabletopMode = false;
+  bool _vsAi = false;
+  AiDifficulty _aiDifficulty = AiDifficulty.medium;
   SavedGameSession? _savedSession;
 
   @override
@@ -50,6 +54,9 @@ class _HomeScreenState extends State<HomeScreen> {
       _whiteNameController.text = prefs.whiteName;
       _blackNameController.text = prefs.blackName;
       _targetScore = prefs.targetScore;
+      _tabletopMode = prefs.tabletopMode;
+      _vsAi = prefs.vsAi;
+      _aiDifficulty = prefs.aiDifficulty;
       _savedSession = session;
     });
   }
@@ -60,6 +67,9 @@ class _HomeScreenState extends State<HomeScreen> {
       blackName: _blackNameController.text,
       targetScore: _targetScore,
       themeId: themeId,
+      tabletopMode: _tabletopMode,
+      vsAi: _vsAi,
+      aiDifficulty: _aiDifficulty,
     );
   }
 
@@ -67,9 +77,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final activeTheme = BoardThemeScope.of(context).id;
     _persistPrefs(activeTheme);
     PrefsService.instance.clearSavedGameSession();
+    final blackDisplayName = _vsAi
+        ? 'هوش مصنوعی (${_aiDifficulty.titleFa})'
+        : _blackNameController.text;
     final match = MatchController(
       whiteName: _whiteNameController.text,
-      blackName: _blackNameController.text,
+      blackName: blackDisplayName,
       targetScore: _targetScore,
     );
     await Navigator.of(context).push(
@@ -77,6 +90,9 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (_) => GameScreen(
           matchController: match,
           requireOpeningRoll: true,
+          vsAi: _vsAi,
+          aiDifficulty: _aiDifficulty,
+          tabletopMode: _tabletopMode,
         ),
       ),
     );
@@ -92,6 +108,9 @@ class _HomeScreenState extends State<HomeScreen> {
           controller: session.game,
           matchController: session.match,
           requireOpeningRoll: true,
+          vsAi: session.vsAi,
+          aiDifficulty: session.aiDifficulty,
+          tabletopMode: _tabletopMode,
         ),
       ),
     );
@@ -105,9 +124,14 @@ class _HomeScreenState extends State<HomeScreen> {
       whiteNameController: _whiteNameController,
       blackNameController: _blackNameController,
       initialTargetScore: _targetScore,
+      initialTabletopMode: _tabletopMode,
       onTargetScoreChanged: (target) {
         if (!mounted) return;
         setState(() => _targetScore = target);
+      },
+      onTabletopModeChanged: (enabled) {
+        if (!mounted) return;
+        setState(() => _tabletopMode = enabled);
       },
       onChanged: () => _persistPrefs(activeTheme),
     );
@@ -152,9 +176,9 @@ class _HomeScreenState extends State<HomeScreen> {
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               child: Container(
-                constraints: const BoxConstraints(maxWidth: 660),
+                constraints: const BoxConstraints(maxWidth: 670),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
                   gradient: LinearGradient(
@@ -179,25 +203,24 @@ class _HomeScreenState extends State<HomeScreen> {
                     stripWidth: 5.5,
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 15, 22, 13),
+                    padding: const EdgeInsets.fromLTRB(22, 13, 22, 12),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Minimal Brand Header
+                        // Minimal Brand Header + Quick Mode Selector
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             const CheckerWidget(
                               player: Player.white,
-                              size: 23,
+                              size: 21,
                             ),
-                            const SizedBox(width: 8),
-                            const KhatamStarEmblem(size: 32),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 6),
+                            const KhatamStarEmblem(size: 28),
+                            const SizedBox(width: 7),
                             Text(
                               'تخت جمشید',
                               style: TextStyle(
-                                fontSize: 24,
+                                fontSize: 22,
                                 fontWeight: FontWeight.bold,
                                 color: p.goldBright,
                                 shadows: const [
@@ -209,14 +232,33 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 6),
                             const CheckerWidget(
                               player: Player.black,
-                              size: 23,
+                              size: 21,
+                            ),
+                            const Spacer(),
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: _GameModeBar(
+                                  palette: p,
+                                  vsAi: _vsAi,
+                                  difficulty: _aiDifficulty,
+                                  onSelectMode: (vsAi) {
+                                    setState(() => _vsAi = vsAi);
+                                    _persistPrefs(p.id);
+                                  },
+                                  onSelectDifficulty: (diff) {
+                                    setState(() => _aiDifficulty = diff);
+                                    _persistPrefs(p.id);
+                                  },
+                                ),
+                              ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 10),
 
                         // Primary CTA row + Quick target score selector
                         Row(
@@ -225,7 +267,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               Expanded(
                                 flex: 5,
                                 child: SizedBox(
-                                  height: 42,
+                                  height: 40,
                                   child: ElevatedButton.icon(
                                     key: const ValueKey('resume_game_button'),
                                     onPressed: _resumeSavedGame,
@@ -238,13 +280,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                     ),
                                     icon: const Icon(
                                       Icons.restore_rounded,
-                                      size: 20,
+                                      size: 19,
                                     ),
                                     label: FittedBox(
                                       fit: BoxFit.scaleDown,
                                       child: Text(
                                         'ادامه بازی (${toPersianDigits(saved.match.whiteScore)}-${toPersianDigits(saved.match.blackScore)})',
-                                        style: const TextStyle(fontSize: 13.5),
+                                        style: const TextStyle(fontSize: 13),
                                       ),
                                     ),
                                   ),
@@ -255,7 +297,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             Expanded(
                               flex: 5,
                               child: SizedBox(
-                                height: 42,
+                                height: 40,
                                 child: ElevatedButton.icon(
                                   key: const ValueKey('start_game_button'),
                                   onPressed: _startNewGame,
@@ -266,13 +308,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ),
                                   icon: const Icon(
                                     Icons.play_arrow_rounded,
-                                    size: 24,
+                                    size: 23,
                                   ),
                                   label: FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: Text(
                                       saved != null ? 'بازی جدید' : 'شروع بازی',
-                                      style: const TextStyle(fontSize: 15),
+                                      style: const TextStyle(fontSize: 14.5),
                                     ),
                                   ),
                                 ),
@@ -324,7 +366,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 11),
+                        const SizedBox(height: 10),
 
                         // Quick Theme Selector (4 miniature visual previews)
                         Row(
@@ -348,7 +390,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ],
                           ],
                         ),
-                        const SizedBox(height: 11),
+                        const SizedBox(height: 10),
 
                         // Minimal Footer: Settings / Rules / About + Publisher credit
                         Row(
@@ -398,6 +440,140 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GameModeBar extends StatelessWidget {
+  const _GameModeBar({
+    required this.palette,
+    required this.vsAi,
+    required this.difficulty,
+    required this.onSelectMode,
+    required this.onSelectDifficulty,
+  });
+
+  final BoardPalette palette;
+  final bool vsAi;
+  final AiDifficulty difficulty;
+  final ValueChanged<bool> onSelectMode;
+  final ValueChanged<AiDifficulty> onSelectDifficulty;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+      decoration: BoxDecoration(
+        color: palette.woodDarkest.withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(
+          color: palette.goldDark.withValues(alpha: 0.55),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _ModeChip(
+            chipKey: const ValueKey('mode_two_player'),
+            icon: Icons.people_rounded,
+            label: 'دونفره',
+            isSelected: !vsAi,
+            palette: palette,
+            onTap: () => onSelectMode(false),
+          ),
+          const SizedBox(width: 4),
+          _ModeChip(
+            chipKey: const ValueKey('mode_vs_ai'),
+            icon: Icons.smart_toy_rounded,
+            label: 'هوش مصنوعی',
+            isSelected: vsAi,
+            palette: palette,
+            onTap: () => onSelectMode(true),
+          ),
+          if (vsAi) ...[
+            const SizedBox(width: 5),
+            Container(
+              width: 1,
+              height: 18,
+              color: palette.goldDark.withValues(alpha: 0.5),
+            ),
+            const SizedBox(width: 5),
+            for (final diff in AiDifficulty.values) ...[
+              _ModeChip(
+                chipKey: ValueKey('ai_${diff.storageKey}'),
+                label: diff.titleFa,
+                isSelected: difficulty == diff,
+                palette: palette,
+                onTap: () => onSelectDifficulty(diff),
+              ),
+              if (diff != AiDifficulty.values.last) const SizedBox(width: 3),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ModeChip extends StatelessWidget {
+  const _ModeChip({
+    required this.chipKey,
+    this.icon,
+    required this.label,
+    required this.isSelected,
+    required this.palette,
+    required this.onTap,
+  });
+
+  final Key chipKey;
+  final IconData? icon;
+  final String label;
+  final bool isSelected;
+  final BoardPalette palette;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      key: chipKey,
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 110),
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? palette.goldAccent
+              : palette.woodFrameDark.withValues(alpha: 0.75),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: isSelected
+                ? palette.goldBright
+                : palette.goldDark.withValues(alpha: 0.45),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(
+                icon,
+                size: 13,
+                color: isSelected ? palette.woodDarkest : palette.goldBright,
+              ),
+              const SizedBox(width: 3),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                color: isSelected ? palette.woodDarkest : palette.textCream,
+              ),
+            ),
+          ],
         ),
       ),
     );

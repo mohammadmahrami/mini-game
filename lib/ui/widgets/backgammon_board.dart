@@ -8,6 +8,7 @@ import 'board/board_painters.dart';
 import 'board/board_point_column.dart';
 import 'board/board_trays.dart';
 import 'checker_widget.dart';
+import 'dice_widget.dart';
 import 'khatam_painter.dart';
 
 export 'board/board_painters.dart' show CheckerFlight;
@@ -17,6 +18,8 @@ export 'board/board_painters.dart' show CheckerFlight;
 ///   well-proportioned across compact and ultra-wide landscape phones
 /// - Cached RepaintBoundary frame/wood grain for 120Hz fluidity
 /// - 135ms checker glide + subtle landing ripple
+/// - On-board active-turn golden edge glow, inactive half subtle dimming, and
+///   accessible Tap-to-Roll dice pill on the active player's side
 class BackgammonBoard extends StatefulWidget {
   const BackgammonBoard({
     super.key,
@@ -30,6 +33,14 @@ class BackgammonBoard extends StatefulWidget {
     required this.onTapBearOff,
     this.lastFlight,
     this.onFlightLanded,
+    this.phase = GamePhase.moving,
+    this.rolledDice = const [],
+    this.remainingDice = const [],
+    this.rollSequence = 0,
+    this.onTapRollDice,
+    this.onTapOpeningRoll,
+    this.tabletopMode = false,
+    this.isAiTurn = false,
   });
 
   final BoardState board;
@@ -42,6 +53,14 @@ class BackgammonBoard extends StatefulWidget {
   final VoidCallback onTapBearOff;
   final CheckerFlight? lastFlight;
   final ValueChanged<CheckerFlight>? onFlightLanded;
+  final GamePhase phase;
+  final List<int> rolledDice;
+  final List<int> remainingDice;
+  final int rollSequence;
+  final VoidCallback? onTapRollDice;
+  final VoidCallback? onTapOpeningRoll;
+  final bool tabletopMode;
+  final bool isAiTurn;
 
   @override
   State<BackgammonBoard> createState() => _BackgammonBoardState();
@@ -296,6 +315,20 @@ class _BackgammonBoardState extends State<BackgammonBoard>
                             );
                             final checkerSize = _checkerSizeFor(innerSize);
 
+                            final showTurnCue =
+                                widget.phase == GamePhase.waitingForRoll ||
+                                    widget.phase == GamePhase.moving;
+                            final showBoardRollButton = !widget.isAiTurn &&
+                                ((widget.phase == GamePhase.openingRoll &&
+                                        widget.onTapOpeningRoll != null) ||
+                                    (widget.phase == GamePhase.waitingForRoll &&
+                                        widget.onTapRollDice != null));
+                            final showBoardDice =
+                                widget.phase == GamePhase.moving &&
+                                    widget.rolledDice.length == 2;
+                            final activeIsBlack =
+                                widget.currentPlayer == Player.black;
+
                             return Stack(
                               children: [
                                 Row(
@@ -328,6 +361,9 @@ class _BackgammonBoardState extends State<BackgammonBoard>
                                         pulseAnimation: _pulseController,
                                         hiddenTopCheckerPoint:
                                             hiddenPointForFlight,
+                                        activeTurnPlayer: showTurnCue
+                                            ? widget.currentPlayer
+                                            : null,
                                         onTapPoint: widget.onTapPoint,
                                       ),
                                     ),
@@ -367,6 +403,9 @@ class _BackgammonBoardState extends State<BackgammonBoard>
                                         hiddenTopCheckerPoint:
                                             hiddenPointForFlight,
                                         isHomeHalf: true,
+                                        activeTurnPlayer: showTurnCue
+                                            ? widget.currentPlayer
+                                            : null,
                                         onTapPoint: widget.onTapPoint,
                                       ),
                                     ),
@@ -382,12 +421,91 @@ class _BackgammonBoardState extends State<BackgammonBoard>
                                         currentPlayer: widget.currentPlayer,
                                         isHighlighted: widget.destinationMoves
                                             .containsKey(bearOffIndex),
+                                        showTurnHalo: showTurnCue,
+                                        rotateBlackPocket: widget.tabletopMode,
                                         pulseAnimation: _pulseController,
                                         onTap: widget.onTapBearOff,
                                       ),
                                     ),
                                   ],
                                 ),
+                                // On-board Tap-to-Roll pill positioned on the
+                                // active player's half for effortless 2-player reach.
+                                if (showBoardRollButton)
+                                  Positioned.fill(
+                                    right: _bearOffWidth + _bearOffGap,
+                                    child: Align(
+                                      alignment: widget.phase ==
+                                              GamePhase.openingRoll
+                                          ? Alignment.center
+                                          : activeIsBlack
+                                              ? const Alignment(-0.55, -0.02)
+                                              : const Alignment(0.55, 0.02),
+                                      child: _OnBoardRollPill(
+                                        palette: p,
+                                        isOpeningRoll: widget.phase ==
+                                            GamePhase.openingRoll,
+                                        player: widget.currentPlayer,
+                                        rotate180: widget.tabletopMode &&
+                                            widget.phase !=
+                                                GamePhase.openingRoll &&
+                                            activeIsBlack,
+                                        onTap: widget.phase ==
+                                                GamePhase.openingRoll
+                                            ? widget.onTapOpeningRoll!
+                                            : widget.onTapRollDice!,
+                                      ),
+                                    ),
+                                  ),
+                                // Compact non-blocking on-board dice display
+                                // during the active player's moving phase.
+                                if (showBoardDice)
+                                  Positioned.fill(
+                                    right: _bearOffWidth + _bearOffGap,
+                                    child: IgnorePointer(
+                                      child: Align(
+                                        alignment: activeIsBlack
+                                            ? const Alignment(-0.55, 0.0)
+                                            : const Alignment(0.55, 0.0),
+                                        child: Transform.rotate(
+                                          angle: widget.tabletopMode &&
+                                                  activeIsBlack
+                                              ? math.pi
+                                              : 0.0,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 5,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: p.woodDarkest
+                                                  .withValues(alpha: 0.78),
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                              border: Border.all(
+                                                color: p.goldBright
+                                                    .withValues(alpha: 0.65),
+                                                width: 1.0,
+                                              ),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: Colors.black
+                                                      .withValues(alpha: 0.45),
+                                                  blurRadius: 8,
+                                                ),
+                                              ],
+                                            ),
+                                            child: DiceTray(
+                                              rolledDice: widget.rolledDice,
+                                              remainingDice:
+                                                  widget.remainingDice,
+                                              rollSequence: widget.rollSequence,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 if (_landingEffect != null)
                                   Positioned.fill(
                                     child: IgnorePointer(
@@ -481,6 +599,90 @@ class _BackgammonBoardState extends State<BackgammonBoard>
   }
 }
 
+class _OnBoardRollPill extends StatelessWidget {
+  const _OnBoardRollPill({
+    required this.palette,
+    required this.isOpeningRoll,
+    required this.player,
+    required this.rotate180,
+    required this.onTap,
+  });
+
+  final BoardPalette palette;
+  final bool isOpeningRoll;
+  final Player player;
+  final bool rotate180;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final pill = Directionality(
+      textDirection: TextDirection.rtl,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: const ValueKey('board_tap_to_roll_button'),
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  palette.goldBright,
+                  palette.goldAccent,
+                ],
+              ),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.78),
+                width: 1.3,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.55),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+                BoxShadow(
+                  color: palette.goldBright.withValues(alpha: 0.45),
+                  blurRadius: 14,
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (!isOpeningRoll) ...[
+                  CheckerWidget(player: player, size: 17),
+                  const SizedBox(width: 6),
+                ],
+                Icon(
+                  Icons.casino_rounded,
+                  size: 18,
+                  color: palette.woodDarkest,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  isOpeningRoll ? 'لمس برای قرعه شروع' : 'لمس برای تاس',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                    color: palette.woodDarkest,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    return rotate180 ? RotatedBox(quarterTurns: 2, child: pill) : pill;
+  }
+}
+
 class _FramedBoardHalf extends StatelessWidget {
   const _FramedBoardHalf({
     required this.palette,
@@ -494,6 +696,7 @@ class _FramedBoardHalf extends StatelessWidget {
     required this.hiddenTopCheckerPoint,
     required this.onTapPoint,
     this.isHomeHalf = false,
+    this.activeTurnPlayer,
   });
 
   final BoardPalette palette;
@@ -507,6 +710,7 @@ class _FramedBoardHalf extends StatelessWidget {
   final int? hiddenTopCheckerPoint;
   final ValueChanged<int> onTapPoint;
   final bool isHomeHalf;
+  final Player? activeTurnPlayer;
 
   int _displayRawCount(int idx) {
     final raw = board.points[idx];
@@ -518,6 +722,9 @@ class _FramedBoardHalf extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dimTop = activeTurnPlayer == Player.white;
+    final dimBottom = activeTurnPlayer == Player.black;
+
     return Column(
       children: [
         PointNumbersRail(
@@ -567,22 +774,58 @@ class _FramedBoardHalf extends StatelessWidget {
                   Column(
                     children: [
                       Expanded(
-                        child: Row(
+                        child: Stack(
                           children: [
-                            for (int i = 0; i < topIndices.length; i++)
-                              Expanded(
-                                child: BoardPointColumn(
-                                  palette: palette,
-                                  pointIndex: topIndices[i],
-                                  isTop: true,
-                                  isDarkTriangle: i.isEven,
-                                  rawCount: _displayRawCount(topIndices[i]),
-                                  isSelected: selectedSource == topIndices[i],
-                                  isMovableSource:
-                                      movableSources.contains(topIndices[i]),
-                                  destMoves: destinationMoves[topIndices[i]],
-                                  pulseAnimation: pulseAnimation,
-                                  onTap: () => onTapPoint(topIndices[i]),
+                            Row(
+                              children: [
+                                for (int i = 0; i < topIndices.length; i++)
+                                  Expanded(
+                                    child: BoardPointColumn(
+                                      palette: palette,
+                                      pointIndex: topIndices[i],
+                                      isTop: true,
+                                      isDarkTriangle: i.isEven,
+                                      rawCount: _displayRawCount(topIndices[i]),
+                                      isSelected:
+                                          selectedSource == topIndices[i],
+                                      isMovableSource: movableSources
+                                          .contains(topIndices[i]),
+                                      destMoves:
+                                          destinationMoves[topIndices[i]],
+                                      pulseAnimation: pulseAnimation,
+                                      onTap: () => onTapPoint(topIndices[i]),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            if (dimTop)
+                              Positioned.fill(
+                                child: IgnorePointer(
+                                  child: ColoredBox(
+                                    color: Colors.black.withValues(alpha: 0.12),
+                                  ),
+                                ),
+                              ),
+                            if (activeTurnPlayer == Player.black)
+                              Positioned(
+                                top: 0,
+                                left: 0,
+                                right: 0,
+                                height: 3.0,
+                                child: IgnorePointer(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          palette.goldBright
+                                              .withValues(alpha: 0.2),
+                                          palette.goldBright,
+                                          palette.goldBright
+                                              .withValues(alpha: 0.2),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                           ],
@@ -593,24 +836,59 @@ class _FramedBoardHalf extends StatelessWidget {
                         color: palette.woodFrameDark.withValues(alpha: 0.2),
                       ),
                       Expanded(
-                        child: Row(
+                        child: Stack(
                           children: [
-                            for (int i = 0; i < bottomIndices.length; i++)
-                              Expanded(
-                                child: BoardPointColumn(
-                                  palette: palette,
-                                  pointIndex: bottomIndices[i],
-                                  isTop: false,
-                                  isDarkTriangle: i.isOdd,
-                                  rawCount: _displayRawCount(bottomIndices[i]),
-                                  isSelected:
-                                      selectedSource == bottomIndices[i],
-                                  isMovableSource:
-                                      movableSources.contains(bottomIndices[i]),
-                                  destMoves:
-                                      destinationMoves[bottomIndices[i]],
-                                  pulseAnimation: pulseAnimation,
-                                  onTap: () => onTapPoint(bottomIndices[i]),
+                            Row(
+                              children: [
+                                for (int i = 0; i < bottomIndices.length; i++)
+                                  Expanded(
+                                    child: BoardPointColumn(
+                                      palette: palette,
+                                      pointIndex: bottomIndices[i],
+                                      isTop: false,
+                                      isDarkTriangle: i.isOdd,
+                                      rawCount:
+                                          _displayRawCount(bottomIndices[i]),
+                                      isSelected:
+                                          selectedSource == bottomIndices[i],
+                                      isMovableSource: movableSources
+                                          .contains(bottomIndices[i]),
+                                      destMoves:
+                                          destinationMoves[bottomIndices[i]],
+                                      pulseAnimation: pulseAnimation,
+                                      onTap: () => onTapPoint(bottomIndices[i]),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            if (dimBottom)
+                              Positioned.fill(
+                                child: IgnorePointer(
+                                  child: ColoredBox(
+                                    color: Colors.black.withValues(alpha: 0.12),
+                                  ),
+                                ),
+                              ),
+                            if (activeTurnPlayer == Player.white)
+                              Positioned(
+                                bottom: 0,
+                                left: 0,
+                                right: 0,
+                                height: 3.0,
+                                child: IgnorePointer(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          palette.goldBright
+                                              .withValues(alpha: 0.2),
+                                          palette.goldBright,
+                                          palette.goldBright
+                                              .withValues(alpha: 0.2),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                           ],

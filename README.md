@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://mohammadmahrami.github.io/takht-e-jamshid/"><strong>🎮 اجرای نسخه وب (آیفون و همه گوشی‌ها) | Play Online</strong></a>
   &nbsp;•&nbsp;
-  <a href="https://github.com/mohammadmahrami/takht-e-jamshid/releases/tag/v1.0.0"><strong>📲 دانلود APK اندروید</strong></a>
+  <a href="https://github.com/mohammadmahrami/takht-e-jamshid/releases/latest"><strong>📲 دانلود APK اندروید</strong></a>
 </p>
 
 <p align="center">
@@ -21,7 +21,7 @@
 ---
 
 <a name="فارسی"></a>
-## 🇮🇷 معرفی بازی (فارسی)
+## <img src="screenshots/lion_and_sun_flag.svg" width="26" align="absmiddle" alt="پرچم شیر و خورشید" /> معرفی بازی (فارسی)
 
 **تخت جمشید** یک اپلیکیشن اندروید تخته‌نرد ایرانی دو نفره آفلاین (روی یک گوشی) است که با الهام از هنر **خاتم‌کاری** و چوب دست‌ساز ایرانی طراحی شده و با **Flutter** ساخته شده است. این برنامه کاملاً رایگان، خصوصی و بدون هرگونه تبلیغ، سکه، خرید درون‌برنامه‌ای یا ثبت‌نام عمومی است.
 

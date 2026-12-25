@@ -3,17 +3,20 @@ import 'package:material_ui/material_ui.dart';
 import '../../../engine/engine.dart';
 import '../../board_theme.dart';
 import '../../sound/sound_service.dart';
+import '../../storage/prefs_service.dart';
 import '../checker_widget.dart';
 import 'theme_preview_card.dart';
 
 /// Shows the Settings bottom sheet for editing player names, sound preference,
-/// and match target score while keeping the HomeScreen uncluttered.
+/// tabletop mode, and match target score while keeping the HomeScreen uncluttered.
 Future<void> showHomeSettingsSheet({
   required BuildContext context,
   required TextEditingController whiteNameController,
   required TextEditingController blackNameController,
   required int initialTargetScore,
   required ValueChanged<int> onTargetScoreChanged,
+  bool initialTabletopMode = false,
+  ValueChanged<bool>? onTabletopModeChanged,
   required VoidCallback onChanged,
 }) {
   final palette = BoardThemeScope.of(context);
@@ -24,6 +27,7 @@ Future<void> showHomeSettingsSheet({
     builder: (sheetContext) {
       int targetScore = initialTargetScore;
       bool isMuted = SoundService.instance.isMuted;
+      bool tabletopMode = initialTabletopMode;
 
       return StatefulBuilder(
         builder: (context, setModalState) {
@@ -236,6 +240,94 @@ Future<void> showHomeSettingsSheet({
                             ),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 10),
+                      InkWell(
+                        key: const ValueKey('settings_tabletop_toggle'),
+                        onTap: () {
+                          final next = !tabletopMode;
+                          PrefsService.instance.saveTabletopMode(next);
+                          onTabletopModeChanged?.call(next);
+                          setModalState(() => tabletopMode = next);
+                        },
+                        borderRadius: BorderRadius.circular(11),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: palette.woodDarkest.withValues(alpha: 0.72),
+                            borderRadius: BorderRadius.circular(11),
+                            border: Border.all(
+                              color: tabletopMode
+                                  ? palette.goldBright
+                                  : palette.goldDark.withValues(alpha: 0.5),
+                              width: tabletopMode ? 1.4 : 1.0,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.screen_rotation_alt_rounded,
+                                size: 18,
+                                color: tabletopMode
+                                    ? palette.goldBright
+                                    : palette.textMuted,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'حالت رومیزی (Tabletop Mode)',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: tabletopMode
+                                            ? palette.goldBright
+                                            : palette.textCream,
+                                      ),
+                                    ),
+                                    Text(
+                                      'چرخش ۱۸۰ درجه کارت و دکمه تاس بازیکن مشکی برای بازی روبه‌روی هم',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        color: palette.textMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: tabletopMode
+                                      ? palette.emeraldHighlight
+                                      : palette.woodFrameDark,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  tabletopMode ? 'روشن' : 'خاموش',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: tabletopMode
+                                        ? Colors.white
+                                        : palette.textMuted,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ],
                   ),

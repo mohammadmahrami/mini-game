@@ -1,3 +1,4 @@
+export 'ai_player.dart';
 export 'backgammon_rules.dart';
 export 'board_state.dart';
 export 'game_controller.dart';

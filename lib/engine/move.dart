@@ -28,6 +28,22 @@ class BackgammonMove {
   bool get isEnterFromBar => from == barIndex;
   bool get isBearOff => to == bearOffIndex;
 
+  Map<String, dynamic> toJson() => {
+        'from': from,
+        'to': to,
+        'dieUsed': dieUsed,
+        'isHit': isHit,
+      };
+
+  factory BackgammonMove.fromJson(Map<String, dynamic> json) {
+    return BackgammonMove(
+      from: (json['from'] as num).toInt(),
+      to: (json['to'] as num).toInt(),
+      dieUsed: (json['dieUsed'] as num).toInt(),
+      isHit: (json['isHit'] as bool?) ?? false,
+    );
+  }
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||

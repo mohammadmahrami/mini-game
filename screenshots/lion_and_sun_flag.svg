@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 60" width="90" height="60" role="img" aria-label="پرچم شیر و خورشید">
+  <rect width="90" height="20" y="0" fill="#239F40"/>
+  <rect width="90" height="20" y="20" fill="#FFFFFF"/>
+  <rect width="90" height="20" y="40" fill="#DA0000"/>
+  <!-- Golden Imperial Lion and Sun emblem -->
+  <g fill="#D4AF37" stroke="#9A7209" stroke-width="0.6" stroke-linejoin="round">
+    <!-- Radiant Sun behind lion -->
+    <circle cx="45" cy="28" r="5.2" fill="#F2C94C"/>
+    <g stroke="#D4AF37" stroke-width="1.1" stroke-linecap="round">
+      <line x1="45" y1="20.4" x2="45" y2="22.1"/>
+      <line x1="40.6" y1="21.8" x2="41.8" y2="23.2"/>
+      <line x1="49.4" y1="21.8" x2="48.2" y2="23.2"/>
+      <line x1="38.2" y1="25.2" x2="39.8" y2="25.9"/>
+      <line x1="51.8" y1="25.2" x2="50.2" y2="25.9"/>
+    </g>
+    <!-- Stylized Lion silhouette holding upright shamshir sword -->
+    <path d="M36.5 36.2 C37.2 33.4 39.4 31.8 42.2 31.4 C44.2 31.1 46.8 31.1 48.8 31.6 C50.4 30.2 51.8 30.2 52.8 31.5 C53.4 32.3 53.0 33.4 51.9 33.9 L51.4 36.4 L49.6 36.4 L49.9 34.1 L43.4 34.2 L42.7 36.4 L40.9 36.4 L41.4 34.4 L38.6 36.4 Z" fill="#D4AF37"/>
+    <!-- Tail -->
+    <path d="M38.2 33.2 C35.8 32.0 35.4 29.3 37.2 28.4" fill="none" stroke="#D4AF37" stroke-width="1.2" stroke-linecap="round"/>
+    <!-- Upright Sword -->
+    <path d="M51.5 31.4 L53.4 22.8 L54.2 23.1 L52.3 31.6 Z" fill="#F2C94C"/>
+    <!-- Crown above sun -->
+    <path d="M42.3 19.6 L43.2 17.6 L45 18.8 L46.8 17.6 L47.7 19.6 Z" fill="#D4AF37"/>
+  </g>
+</svg>

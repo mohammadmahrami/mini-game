@@ -1,0 +1,69 @@
+name: Release Android APKs
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build_and_release_apk:
+    name: Test, Build Split APKs & Publish Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Static analysis
+        run: flutter analyze
+
+      - name: Run unit and widget tests
+        run: flutter test
+
+      - name: Decode optional Android release keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.TAKHTEH_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release-keystore.jks"
+            echo "TAKHTEH_KEYSTORE_PATH=$RUNNER_TEMP/release-keystore.jks" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build split-per-ABI Release APKs
+        env:
+          TAKHTEH_KEYSTORE_PASSWORD: ${{ secrets.TAKHTEH_KEYSTORE_PASSWORD }}
+          TAKHTEH_KEY_ALIAS: ${{ secrets.TAKHTEH_KEY_ALIAS }}
+          TAKHTEH_KEY_PASSWORD: ${{ secrets.TAKHTEH_KEY_PASSWORD }}
+        run: flutter build apk --release --split-per-abi
+
+      - name: Stage named release APKs
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          mkdir -p release-assets
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "release-assets/takht-e-jamshid-${TAG}-arm64-v8a.apk"
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "release-assets/takht-e-jamshid-${TAG}-armeabi-v7a.apk"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release-assets/*.apk

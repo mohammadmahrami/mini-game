@@ -204,6 +204,7 @@ class BackgammonRules {
 
     final uniqueDice = remainingDice.toSet().toList()..sort();
     final scoredMoves = <_ScoredMove>[];
+    final memo = <String, int>{};
     var maxDiceUsable = 0;
 
     for (final die in uniqueDice) {
@@ -213,7 +214,7 @@ class BackgammonRules {
       final nextRemaining = _removeOne(remainingDice, die);
       for (final move in candidates) {
         final nextBoard = applyMove(board, player, move);
-        final further = _maxUsableDice(nextBoard, player, nextRemaining);
+        final further = _maxUsableDice(nextBoard, player, nextRemaining, memo);
         final totalUsed = 1 + further;
         if (totalUsed > maxDiceUsable) {
           maxDiceUsable = totalUsed;
@@ -245,12 +246,52 @@ class BackgammonRules {
     return bestMoves.where(seen.add).toList();
   }
 
-  static int _maxUsableDice(
+  /// Computes the maximum number of dice from [remainingDice] that [player]
+  /// can legally play starting from [board], using memoization to avoid
+  /// redundant sub-tree exploration on blocked doubles.
+  static int maxUsableDice(
     BoardState board,
     Player player,
     List<int> remainingDice,
   ) {
+    return _maxUsableDice(board, player, remainingDice, <String, int>{});
+  }
+
+  static String _memoKey(BoardState board, List<int> remainingDice) {
+    final sortedDice = List<int>.from(remainingDice)..sort();
+    final buf = StringBuffer();
+    for (int i = 0; i < 24; i++) {
+      if (i > 0) buf.write(',');
+      buf.write(board.points[i]);
+    }
+    buf
+      ..write('|')
+      ..write(board.whiteBar)
+      ..write(',')
+      ..write(board.blackBar)
+      ..write(',')
+      ..write(board.whiteBorneOff)
+      ..write(',')
+      ..write(board.blackBorneOff)
+      ..write('|');
+    for (int i = 0; i < sortedDice.length; i++) {
+      if (i > 0) buf.write(',');
+      buf.write(sortedDice[i]);
+    }
+    return buf.toString();
+  }
+
+  static int _maxUsableDice(
+    BoardState board,
+    Player player,
+    List<int> remainingDice,
+    Map<String, int> memo,
+  ) {
     if (remainingDice.isEmpty || checkWinner(board) != null) return 0;
+
+    final key = _memoKey(board, remainingDice);
+    final cached = memo[key];
+    if (cached != null) return cached;
 
     final uniqueDice = remainingDice.toSet();
     var best = 0;
@@ -261,14 +302,18 @@ class BackgammonRules {
       final nextRemaining = _removeOne(remainingDice, die);
       for (final move in moves) {
         final nextBoard = applyMove(board, player, move);
-        final count = 1 + _maxUsableDice(nextBoard, player, nextRemaining);
+        final count = 1 + _maxUsableDice(nextBoard, player, nextRemaining, memo);
         if (count > best) {
           best = count;
           // Early exit if we can already use all remaining dice.
-          if (best == remainingDice.length) return best;
+          if (best == remainingDice.length) {
+            memo[key] = best;
+            return best;
+          }
         }
       }
     }
+    memo[key] = best;
     return best;
   }
 

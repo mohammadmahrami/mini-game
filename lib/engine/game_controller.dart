@@ -52,10 +52,28 @@ class _TurnStepSnapshot {
     required this.move,
   });
 
+  factory _TurnStepSnapshot.fromJson(Map<String, dynamic> json) {
+    return _TurnStepSnapshot(
+      player: Player.values.byName(json['player'] as String),
+      board: BoardState.fromJson(json['board'] as Map<String, dynamic>),
+      remainingDice: ((json['remainingDice'] as List<dynamic>?) ?? const [])
+          .map((e) => (e as num).toInt())
+          .toList(),
+      move: BackgammonMove.fromJson(json['move'] as Map<String, dynamic>),
+    );
+  }
+
   final Player player;
   final BoardState board;
   final List<int> remainingDice;
   final BackgammonMove move;
+
+  Map<String, dynamic> toJson() => {
+        'player': player.name,
+        'board': board.toJson(),
+        'remainingDice': remainingDice,
+        'move': move.toJson(),
+      };
 }
 
 /// Pure Dart controller managing a Backgammon match state machine.
@@ -108,6 +126,17 @@ class BackgammonGameController {
         winner: Player.values.byName(resJson['winner'] as String),
         winType: WinType.values.byName(resJson['winType'] as String),
       );
+    }
+    if (json['lastBlockedPlayer'] is String) {
+      controller._lastBlockedPlayer =
+          Player.values.byName(json['lastBlockedPlayer'] as String);
+    }
+    if (json['turnUndoStack'] is List<dynamic>) {
+      for (final item in json['turnUndoStack'] as List<dynamic>) {
+        if (item is Map<String, dynamic>) {
+          controller._turnUndoStack.add(_TurnStepSnapshot.fromJson(item));
+        }
+      }
     }
     if (controller._phase == GamePhase.moving &&
         controller._remainingDice.isNotEmpty) {
@@ -171,6 +200,10 @@ class BackgammonGameController {
         'remainingDice': _remainingDice,
         if (_lastOpeningRoll != null)
           'lastOpeningRoll': _lastOpeningRoll!.toJson(),
+        if (_lastBlockedPlayer != null)
+          'lastBlockedPlayer': _lastBlockedPlayer!.name,
+        if (_turnUndoStack.isNotEmpty)
+          'turnUndoStack': _turnUndoStack.map((s) => s.toJson()).toList(),
         if (_result != null)
           'result': {
             'winner': _result!.winner.name,

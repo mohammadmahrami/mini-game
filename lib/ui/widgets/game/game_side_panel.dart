@@ -25,6 +25,8 @@ class GameSidePanel extends StatelessWidget {
     required this.onUndo,
     required this.onConfirmTurn,
     required this.onReset,
+    this.tabletopMode = false,
+    this.isAiTurn = false,
   });
 
   final BoardPalette palette;
@@ -41,17 +43,29 @@ class GameSidePanel extends StatelessWidget {
   final VoidCallback onUndo;
   final VoidCallback onConfirmTurn;
   final VoidCallback onReset;
+  final bool tabletopMode;
+  final bool isAiTurn;
 
   @override
   Widget build(BuildContext context) {
     final isOpeningRoll = game.phase == GamePhase.openingRoll;
-    final canRoll = game.phase == GamePhase.waitingForRoll;
-    final canUndo = game.canUndo;
-    final canConfirmTurn = game.canConfirmTurn;
+    final canRoll = game.phase == GamePhase.waitingForRoll && !isAiTurn;
+    final canUndo = game.canUndo && !isAiTurn;
+    final canConfirmTurn = game.canConfirmTurn && !isAiTurn;
     final undoCount = game.undoCount;
 
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final panelWidth = screenWidth < 700 ? 118.0 : 132.0;
+    final panelWidth = screenWidth < 700 ? 126.0 : 142.0;
+
+    final blackCard = _SidePlayerCard(
+      palette: palette,
+      player: Player.black,
+      name: match.blackName,
+      score: match.blackScore,
+      isActive: !isOpeningRoll &&
+          game.currentPlayer == Player.black &&
+          game.phase != GamePhase.gameOver,
+    );
 
     return Container(
       width: panelWidth,
@@ -83,7 +97,7 @@ class GameSidePanel extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Top utility & scoreboard section
+                  // Top utility & player score cards
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -106,15 +120,9 @@ class GameSidePanel extends StatelessWidget {
                             game.phase != GamePhase.gameOver,
                       ),
                       const SizedBox(height: 5),
-                      _SidePlayerCard(
-                        palette: palette,
-                        player: Player.black,
-                        name: match.blackName,
-                        score: match.blackScore,
-                        isActive: !isOpeningRoll &&
-                            game.currentPlayer == Player.black &&
-                            game.phase != GamePhase.gameOver,
-                      ),
+                      tabletopMode
+                          ? RotatedBox(quarterTurns: 2, child: blackCard)
+                          : blackCard,
                       const SizedBox(height: 5),
                       Center(
                         child: Text(
@@ -129,7 +137,7 @@ class GameSidePanel extends StatelessWidget {
                     ],
                   ),
 
-                  // Middle dice & status section
+                  // Middle dice & multi-line status section
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     child: Column(
@@ -137,11 +145,11 @@ class GameSidePanel extends StatelessWidget {
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 5,
+                            horizontal: 7,
+                            vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: palette.woodFrameDark.withValues(alpha: 0.7),
+                            color: palette.woodFrameDark.withValues(alpha: 0.72),
                             borderRadius: BorderRadius.circular(9),
                             border: Border.all(
                               color: palette.goldDark.withValues(alpha: 0.45),
@@ -150,11 +158,12 @@ class GameSidePanel extends StatelessWidget {
                           child: Text(
                             statusText,
                             textAlign: TextAlign.center,
-                            maxLines: 2,
+                            maxLines: 3,
+                            softWrap: true,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 10.5,
-                              height: 1.3,
+                              height: 1.38,
                               fontWeight: FontWeight.w600,
                               color: palette.textCream,
                             ),
@@ -184,7 +193,7 @@ class GameSidePanel extends StatelessWidget {
                           height: 36,
                           child: ElevatedButton.icon(
                             key: const ValueKey('opening_roll_button'),
-                            onPressed: onOpeningRoll,
+                            onPressed: isAiTurn ? null : onOpeningRoll,
                             style: ElevatedButton.styleFrom(
                               padding:
                                   const EdgeInsets.symmetric(horizontal: 6),
@@ -383,8 +392,8 @@ class _CompactIconButton extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
         child: Container(
-          width: 25,
-          height: 25,
+          width: 26,
+          height: 26,
           decoration: BoxDecoration(
             color: palette.woodFrameDark.withValues(alpha: 0.8),
             borderRadius: BorderRadius.circular(8),
@@ -417,56 +426,62 @@ class _SidePlayerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 140),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-      decoration: BoxDecoration(
-        color: isActive
-            ? palette.woodFrameMid
-            : palette.woodFrameDark.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
+    return Tooltip(
+      message: name,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+        decoration: BoxDecoration(
           color: isActive
-              ? palette.goldBright
-              : palette.goldDark.withValues(alpha: 0.38),
-          width: isActive ? 1.5 : 0.9,
+              ? palette.woodFrameMid
+              : palette.woodFrameDark.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isActive
+                ? palette.goldBright
+                : palette.goldDark.withValues(alpha: 0.38),
+            width: isActive ? 1.5 : 0.9,
+          ),
         ),
-      ),
-      child: Row(
-        children: [
-          CheckerWidget(player: player, size: 15),
-          const SizedBox(width: 5),
-          Expanded(
-            child: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-                color: isActive ? palette.goldBright : palette.textCream,
+        child: Row(
+          children: [
+            CheckerWidget(player: player, size: 15),
+            const SizedBox(width: 5),
+            Expanded(
+              child: Text(
+                name,
+                maxLines: 2,
+                softWrap: true,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  height: 1.22,
+                  fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
+                  color: isActive ? palette.goldBright : palette.textCream,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 4),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-            decoration: BoxDecoration(
-              color: isActive
-                  ? palette.goldAccent
-                  : palette.woodDarkest.withValues(alpha: 0.85),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              toPersianDigits(score),
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                color: isActive ? palette.woodDarkest : palette.textCream,
+            const SizedBox(width: 4),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+              decoration: BoxDecoration(
+                color: isActive
+                    ? palette.goldAccent
+                    : palette.woodDarkest.withValues(alpha: 0.85),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                toPersianDigits(score),
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  color: isActive ? palette.woodDarkest : palette.textCream,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

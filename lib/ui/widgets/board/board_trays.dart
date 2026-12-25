@@ -128,6 +128,8 @@ class CarvedBearOffTray extends StatelessWidget {
     required this.isHighlighted,
     required this.pulseAnimation,
     required this.onTap,
+    this.showTurnHalo = true,
+    this.rotateBlackPocket = false,
   });
 
   final BoardPalette palette;
@@ -137,11 +139,26 @@ class CarvedBearOffTray extends StatelessWidget {
   final bool isHighlighted;
   final Animation<double> pulseAnimation;
   final VoidCallback onTap;
+  final bool showTurnHalo;
+  final bool rotateBlackPocket;
 
   @override
   Widget build(BuildContext context) {
     final blackActive = isHighlighted && currentPlayer == Player.black;
     final whiteActive = isHighlighted && currentPlayer == Player.white;
+    final blackTurn = showTurnHalo && currentPlayer == Player.black;
+    final whiteTurn = showTurnHalo && currentPlayer == Player.white;
+
+    final blackPocket = _WoodenBearOffPocket(
+      palette: palette,
+      label: 'مشکی',
+      count: blackBorneOff,
+      player: Player.black,
+      isHighlighted: blackActive,
+      isTurnOwner: blackTurn,
+      isDimmed: showTurnHalo && !blackTurn,
+      pulseAnimation: pulseAnimation,
+    );
 
     return GestureDetector(
       key: const ValueKey('bear_off_tray'),
@@ -152,14 +169,9 @@ class CarvedBearOffTray extends StatelessWidget {
         child: Column(
           children: [
             Expanded(
-              child: _WoodenBearOffPocket(
-                palette: palette,
-                label: 'مشکی',
-                count: blackBorneOff,
-                player: Player.black,
-                isHighlighted: blackActive,
-                pulseAnimation: pulseAnimation,
-              ),
+              child: rotateBlackPocket
+                  ? RotatedBox(quarterTurns: 2, child: blackPocket)
+                  : blackPocket,
             ),
             const SizedBox(height: 6),
             Expanded(
@@ -169,6 +181,8 @@ class CarvedBearOffTray extends StatelessWidget {
                 count: whiteBorneOff,
                 player: Player.white,
                 isHighlighted: whiteActive,
+                isTurnOwner: whiteTurn,
+                isDimmed: showTurnHalo && !whiteTurn,
                 pulseAnimation: pulseAnimation,
               ),
             ),
@@ -186,6 +200,8 @@ class _WoodenBearOffPocket extends StatelessWidget {
     required this.count,
     required this.player,
     required this.isHighlighted,
+    required this.isTurnOwner,
+    required this.isDimmed,
     required this.pulseAnimation,
   });
 
@@ -194,98 +210,119 @@ class _WoodenBearOffPocket extends StatelessWidget {
   final int count;
   final Player player;
   final bool isHighlighted;
+  final bool isTurnOwner;
+  final bool isDimmed;
   final Animation<double> pulseAnimation;
 
   @override
   Widget build(BuildContext context) {
     final isWhite = player == Player.white;
-    return AnimatedBuilder(
-      animation: pulseAnimation,
-      builder: (context, child) {
-        return Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
-          decoration: BoxDecoration(
-            color: isHighlighted
-                ? palette.emeraldHighlight
-                    .withValues(alpha: 0.34 + pulseAnimation.value * 0.18)
-                : palette.woodDarkest.withValues(alpha: 0.88),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
+    return AnimatedOpacity(
+      opacity: isDimmed ? 0.72 : 1.0,
+      duration: const Duration(milliseconds: 180),
+      child: AnimatedBuilder(
+        animation: pulseAnimation,
+        builder: (context, child) {
+          return Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+            decoration: BoxDecoration(
               color: isHighlighted
-                  ? Colors.white
-                  : palette.goldDark.withValues(alpha: 0.55),
-              width: isHighlighted ? 2.0 : 1.0,
+                  ? palette.emeraldHighlight
+                      .withValues(alpha: 0.34 + pulseAnimation.value * 0.18)
+                  : palette.woodDarkest.withValues(alpha: 0.88),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: isHighlighted
+                    ? Colors.white
+                    : isTurnOwner
+                        ? palette.goldBright
+                        : palette.goldDark.withValues(alpha: 0.45),
+                width: isHighlighted
+                    ? 2.0
+                    : isTurnOwner
+                        ? 1.7
+                        : 1.0,
+              ),
+              boxShadow: isTurnOwner && !isHighlighted
+                  ? [
+                      BoxShadow(
+                        color: palette.goldBright.withValues(alpha: 0.35),
+                        blurRadius: 8,
+                        spreadRadius: 0.5,
+                      ),
+                    ]
+                  : null,
             ),
-          ),
-          child: Column(
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 9.5,
-                  color: palette.textMuted,
-                  fontWeight: FontWeight.bold,
+            child: Column(
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    color: isTurnOwner ? palette.goldBright : palette.textMuted,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                '${toPersianDigits(count)}/۱۵',
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.bold,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                  color: isHighlighted ? Colors.white : palette.goldBright,
+                const SizedBox(height: 2),
+                Text(
+                  '${toPersianDigits(count)}/۱۵',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.bold,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: isHighlighted ? Colors.white : palette.goldBright,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    for (int i = 0; i < count; i++)
-                      Expanded(
-                        child: Container(
-                          margin: const EdgeInsets.symmetric(vertical: 0.6),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(2),
-                            gradient: LinearGradient(
-                              colors: isWhite
-                                  ? [
-                                      palette.ivoryShadow,
-                                      palette.ivoryHighlight,
-                                      palette.ivoryShadow,
-                                    ]
-                                  : [
-                                      palette.ebonyShadow,
-                                      palette.ebonyHighlight,
-                                      palette.ebonyShadow,
-                                    ],
-                            ),
-                            border: Border.all(
-                              color: palette.woodDarkest,
-                              width: 0.4,
+                const SizedBox(height: 4),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      for (int i = 0; i < count; i++)
+                        Expanded(
+                          child: Container(
+                            margin: const EdgeInsets.symmetric(vertical: 0.6),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(2),
+                              gradient: LinearGradient(
+                                colors: isWhite
+                                    ? [
+                                        palette.ivoryShadow,
+                                        palette.ivoryHighlight,
+                                        palette.ivoryShadow,
+                                      ]
+                                    : [
+                                        palette.ebonyShadow,
+                                        palette.ebonyHighlight,
+                                        palette.ebonyShadow,
+                                      ],
+                              ),
+                              border: Border.all(
+                                color: palette.woodDarkest,
+                                width: 0.4,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    if (count < 15) Spacer(flex: 15 - count),
-                  ],
-                ),
-              ),
-              if (isHighlighted)
-                const Padding(
-                  padding: EdgeInsets.only(top: 2),
-                  child: Icon(
-                    Icons.exit_to_app_rounded,
-                    size: 14,
-                    color: Colors.white,
+                      if (count < 15) Spacer(flex: 15 - count),
+                    ],
                   ),
                 ),
-            ],
-          ),
-        );
-      },
+                if (isHighlighted)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 2),
+                    child: Icon(
+                      Icons.exit_to_app_rounded,
+                      size: 14,
+                      color: Colors.white,
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../engine/engine.dart';
@@ -10,16 +12,22 @@ import '../widgets/game/game_over_overlay.dart';
 import '../widgets/game/game_side_panel.dart';
 import '../widgets/scoreboard_dialog.dart';
 
-/// Landscape offline two-player Persian Backgammon screen ("تخت جمشید")
-/// with a narrow thumb-zone side control column, full-height responsive board,
-/// opening single-die roll, 120Hz glide animations, multi-step turn undo,
-/// sound effects, and automatic unfinished-game persistence.
+/// Landscape offline Persian Backgammon screen ("تخت جمشید"):
+/// - Supports both 2-player local (with optional Tabletop Mode 180° flip) and
+///   single-player vs built-in heuristic AI (Easy / Medium)
+/// - On-board Tap-to-Roll pill & active-turn golden glow
+/// - Narrow thumb-zone side control column + full-height responsive board
+/// - Opening single-die roll, 120Hz glide animations, multi-step turn undo,
+///   sound effects, and automatic unfinished-game persistence.
 class GameScreen extends StatefulWidget {
   const GameScreen({
     super.key,
     this.controller,
     this.matchController,
     this.requireOpeningRoll = true,
+    this.vsAi = false,
+    this.aiDifficulty = AiDifficulty.medium,
+    this.tabletopMode = false,
   });
 
   final BackgammonGameController? controller;
@@ -28,6 +36,14 @@ class GameScreen extends StatefulWidget {
   /// When [controller] is null, determines whether a fresh match starts with
   /// the opening single-die roll (قرعه تک‌تاس).
   final bool requireOpeningRoll;
+
+  /// When true, [Player.black] is played automatically by [BackgammonAi].
+  final bool vsAi;
+  final AiDifficulty aiDifficulty;
+
+  /// Rotates Black's score card, bear-off pocket, and on-board roll pill 180°
+  /// for two players sitting across from each other.
+  final bool tabletopMode;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -43,6 +59,15 @@ class _GameScreenState extends State<GameScreen> {
   int _flightSequence = 0;
   CheckerFlight? _lastFlight;
   bool _scoreRecordedForCurrentRound = false;
+  Timer? _aiTimer;
+  List<BackgammonMove> _pendingAiMoves = const [];
+
+  bool get _isAiActive =>
+      widget.vsAi &&
+      _game.phase != GamePhase.gameOver &&
+      _game.phase != GamePhase.openingRoll &&
+      _game.currentPlayer == Player.black &&
+      !_game.canConfirmTurn;
 
   @override
   void initState() {
@@ -52,6 +77,19 @@ class _GameScreenState extends State<GameScreen> {
     _match = widget.matchController ?? MatchController();
     _scoreRecordedForCurrentRound = _game.phase == GamePhase.gameOver;
     _syncAutoSelection();
+    _maybeScheduleAiTurn();
+  }
+
+  @override
+  void dispose() {
+    _cancelAiTimer();
+    super.dispose();
+  }
+
+  void _cancelAiTimer() {
+    _aiTimer?.cancel();
+    _aiTimer = null;
+    _pendingAiMoves = const [];
   }
 
   bool get _useOpeningRollOnReset =>
@@ -61,12 +99,17 @@ class _GameScreenState extends State<GameScreen> {
     if (_match.isMatchOver) {
       PrefsService.instance.clearSavedGameSession();
     } else {
-      PrefsService.instance.saveGameSession(_game, _match);
+      PrefsService.instance.saveGameSession(
+        _game,
+        _match,
+        vsAi: widget.vsAi,
+        aiDifficulty: widget.aiDifficulty,
+      );
     }
   }
 
   void _syncAutoSelection() {
-    if (_game.phase != GamePhase.moving) {
+    if (_game.phase != GamePhase.moving || _isAiActive) {
       _selectedSource = null;
       return;
     }
@@ -79,9 +122,96 @@ class _GameScreenState extends State<GameScreen> {
     }
   }
 
+  void _maybeScheduleAiTurn() {
+    if (!_isAiActive || !mounted) return;
+    if (_aiTimer != null && _aiTimer!.isActive) return;
+
+    if (_game.phase == GamePhase.waitingForRoll) {
+      _aiTimer = Timer(const Duration(milliseconds: 420), () {
+        if (!mounted || !_isAiActive) return;
+        _sound.play(GameSound.dice);
+        setState(() {
+          _game.rollDice();
+          _rollSequence++;
+          _selectedSource = null;
+        });
+        _persistSession();
+        if (_isAiActive && _game.phase == GamePhase.moving) {
+          _planAndExecuteAiMoves();
+        }
+      });
+    } else if (_game.phase == GamePhase.moving) {
+      _planAndExecuteAiMoves();
+    }
+  }
+
+  void _planAndExecuteAiMoves() {
+    _pendingAiMoves = List<BackgammonMove>.from(
+      BackgammonAi.chooseTurn(
+        _game.board,
+        Player.black,
+        _game.remainingDice,
+        difficulty: widget.aiDifficulty,
+      ),
+    );
+    _scheduleNextAiMove();
+  }
+
+  void _scheduleNextAiMove() {
+    if (!mounted || !_isAiActive || _pendingAiMoves.isEmpty) {
+      if (_game.canConfirmTurn && _game.undoOwner == Player.black) {
+        setState(() {
+          _game.confirmTurn();
+          _syncAutoSelection();
+        });
+        _persistSession();
+      }
+      return;
+    }
+
+    _aiTimer = Timer(const Duration(milliseconds: 340), () {
+      if (!mounted || _game.phase != GamePhase.moving) return;
+      final nextMove = _pendingAiMoves.removeAt(0);
+      setState(() {
+        final applied = _game.playMove(nextMove);
+        if (applied) {
+          _flightSequence++;
+          _lastFlight = CheckerFlight(
+            id: _flightSequence,
+            from: nextMove.from,
+            to: nextMove.to,
+            player: Player.black,
+            isHit: nextMove.isHit,
+            isBearOff: nextMove.isBearOff,
+          );
+          if (_game.phase == GamePhase.gameOver &&
+              _game.result != null &&
+              !_scoreRecordedForCurrentRound) {
+            _match.recordRound(_game.result!);
+            _scoreRecordedForCurrentRound = true;
+            _sound.play(GameSound.win);
+          } else if (_game.canConfirmTurn &&
+              _game.undoOwner == Player.black) {
+            // Lock AI's turn automatically so White can roll immediately.
+            _game.confirmTurn();
+          }
+        }
+        _selectedSource = null;
+        _syncAutoSelection();
+      });
+      _persistSession();
+
+      if (_game.phase == GamePhase.moving &&
+          _game.currentPlayer == Player.black &&
+          _pendingAiMoves.isNotEmpty) {
+        _scheduleNextAiMove();
+      }
+    });
+  }
+
   Map<int, List<BackgammonMove>> _destinationMap() {
     final source = _selectedSource;
-    if (source == null || _game.phase != GamePhase.moving) {
+    if (source == null || _game.phase != GamePhase.moving || _isAiActive) {
       return const {};
     }
     final map = <int, List<BackgammonMove>>{};
@@ -101,10 +231,11 @@ class _GameScreenState extends State<GameScreen> {
       _syncAutoSelection();
     });
     _persistSession();
+    _maybeScheduleAiTurn();
   }
 
   void _handleRollDice() {
-    if (_game.phase != GamePhase.waitingForRoll) return;
+    if (_game.phase != GamePhase.waitingForRoll || _isAiActive) return;
     _sound.play(GameSound.dice);
     setState(() {
       _game.rollDice();
@@ -113,10 +244,11 @@ class _GameScreenState extends State<GameScreen> {
       _syncAutoSelection();
     });
     _persistSession();
+    _maybeScheduleAiTurn();
   }
 
   void _handleTapPoint(int pointIndex) {
-    if (_game.phase != GamePhase.moving) return;
+    if (_game.phase != GamePhase.moving || _isAiActive) return;
 
     final destMap = _destinationMap();
     final movesToPoint = destMap[pointIndex];
@@ -138,7 +270,7 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _handleTapBar() {
-    if (_game.phase != GamePhase.moving) return;
+    if (_game.phase != GamePhase.moving || _isAiActive) return;
     if (!_game.movableSources.contains(barIndex)) return;
     setState(() {
       _selectedSource = _selectedSource == barIndex ? null : barIndex;
@@ -146,7 +278,7 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _handleTapBearOff() {
-    if (_game.phase != GamePhase.moving) return;
+    if (_game.phase != GamePhase.moving || _isAiActive) return;
     final destMap = _destinationMap();
     final bearOffMoves = destMap[bearOffIndex];
     if (bearOffMoves != null && bearOffMoves.isNotEmpty) {
@@ -184,6 +316,7 @@ class _GameScreenState extends State<GameScreen> {
       _syncAutoSelection();
     });
     _persistSession();
+    _maybeScheduleAiTurn();
   }
 
   void _handleFlightLanded(CheckerFlight flight) {
@@ -198,7 +331,7 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _handleUndo() {
-    if (!_game.canUndo) return;
+    if (!_game.canUndo || _isAiActive) return;
     final actingPlayer = _game.undoOwner ?? _game.currentPlayer;
     setState(() {
       final undone = _game.undoLastMove();
@@ -220,12 +353,13 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _handleConfirmTurn() {
-    if (!_game.canConfirmTurn) return;
+    if (!_game.canConfirmTurn || _isAiActive) return;
     setState(() {
       _game.confirmTurn();
       _selectedSource = null;
     });
     _persistSession();
+    _maybeScheduleAiTurn();
   }
 
   void _handleToggleMute() {
@@ -235,6 +369,7 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _handleNextRound() {
+    _cancelAiTimer();
     setState(() {
       _game.reset(requireOpeningRoll: _useOpeningRollOnReset);
       _selectedSource = null;
@@ -245,6 +380,7 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _handleNewMatch() {
+    _cancelAiTimer();
     setState(() {
       _match.clearScores();
       _game.reset(requireOpeningRoll: _useOpeningRollOnReset);
@@ -256,6 +392,7 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _handleClearScores() {
+    _cancelAiTimer();
     setState(() {
       _match.clearScores();
       if (_game.phase == GamePhase.gameOver) {
@@ -295,10 +432,16 @@ class _GameScreenState extends State<GameScreen> {
       }
       return '$winnerName برنده شد — ${winTypeTitle(res.winType)}';
     }
+    if (_isAiActive) {
+      return 'نوبت هوش مصنوعی...';
+    }
     if (_game.lastBlockedPlayer != null) {
       return '${_match.nameOf(_game.lastBlockedPlayer!)} حرکت نداشت — نوبت ${_match.nameOf(_game.currentPlayer)}';
     }
     if (_game.canConfirmTurn) {
+      if (widget.vsAi) {
+        return 'برای نوبت هوش مصنوعی «پایان نوبت» بزنید یا برگشت بزنید';
+      }
       return 'نوبت ${_match.nameOf(_game.currentPlayer)} (تاس یا برگشت)';
     }
     if (_game.phase == GamePhase.waitingForRoll) {
@@ -317,6 +460,7 @@ class _GameScreenState extends State<GameScreen> {
   Widget build(BuildContext context) {
     final p = BoardThemeScope.of(context);
     final destMap = _destinationMap();
+    final effectiveTabletop = widget.tabletopMode && !widget.vsAi;
 
     return Scaffold(
       body: Container(
@@ -340,6 +484,8 @@ class _GameScreenState extends State<GameScreen> {
                     statusText: _statusHint(),
                     rollSequence: _rollSequence,
                     isMuted: _sound.isMuted,
+                    tabletopMode: effectiveTabletop,
+                    isAiTurn: _isAiActive,
                     onBack: () => Navigator.of(context).pop(),
                     onToggleMute: _handleToggleMute,
                     onOpenScoreboard: _openScoreboard,
@@ -354,9 +500,18 @@ class _GameScreenState extends State<GameScreen> {
                       board: _game.board,
                       currentPlayer: _game.currentPlayer,
                       selectedSource: _selectedSource,
-                      movableSources: _game.movableSources,
+                      movableSources:
+                          _isAiActive ? const {} : _game.movableSources,
                       destinationMoves: destMap,
                       lastFlight: _lastFlight,
+                      phase: _game.phase,
+                      rolledDice: _game.rolledDice,
+                      remainingDice: _game.remainingDice,
+                      rollSequence: _rollSequence,
+                      tabletopMode: effectiveTabletop,
+                      isAiTurn: _isAiActive,
+                      onTapRollDice: _handleRollDice,
+                      onTapOpeningRoll: _handleOpeningRoll,
                       onFlightLanded: _handleFlightLanded,
                       onTapPoint: _handleTapPoint,
                       onTapBar: _handleTapBar,

@@ -5,7 +5,8 @@ import '../board_theme.dart';
 import 'prefs_backend_io.dart'
     if (dart.library.js_interop) 'prefs_backend_web.dart' as backend;
 
-/// Saved match setup preferences (player names, target score, board theme, and mute state).
+/// Saved match setup preferences (player names, target score, board theme,
+/// mute state, tabletop mode, and AI mode).
 class MatchPreferences {
   const MatchPreferences({
     required this.whiteName,
@@ -13,6 +14,9 @@ class MatchPreferences {
     required this.targetScore,
     required this.themeId,
     required this.isMuted,
+    this.tabletopMode = false,
+    this.vsAi = false,
+    this.aiDifficulty = AiDifficulty.medium,
   });
 
   final String whiteName;
@@ -20,6 +24,9 @@ class MatchPreferences {
   final int targetScore;
   final BoardThemeId themeId;
   final bool isMuted;
+  final bool tabletopMode;
+  final bool vsAi;
+  final AiDifficulty aiDifficulty;
 }
 
 /// Snapshot of an unfinished match persisted so players can resume seamlessly.
@@ -27,10 +34,14 @@ class SavedGameSession {
   const SavedGameSession({
     required this.game,
     required this.match,
+    this.vsAi = false,
+    this.aiDifficulty = AiDifficulty.medium,
   });
 
   final BackgammonGameController game;
   final MatchController match;
+  final bool vsAi;
+  final AiDifficulty aiDifficulty;
 }
 
 /// Zero-dependency persistence service backed by SharedPreferences on Android
@@ -45,6 +56,9 @@ class PrefsService {
   static const _keyTargetScore = 'target_score';
   static const _keyThemeId = 'theme_id';
   static const _keyIsMuted = 'is_muted';
+  static const _keyTabletopMode = 'tabletop_mode';
+  static const _keyVsAi = 'vs_ai';
+  static const _keyAiDifficulty = 'ai_difficulty';
   static const _keySavedGame = 'saved_game_v1';
 
   Future<MatchPreferences> loadMatchPreferences() async {
@@ -54,12 +68,18 @@ class PrefsService {
       backend.readPrefString(_keyTargetScore),
       backend.readPrefString(_keyThemeId),
       backend.readPrefString(_keyIsMuted),
+      backend.readPrefString(_keyTabletopMode),
+      backend.readPrefString(_keyVsAi),
+      backend.readPrefString(_keyAiDifficulty),
     ]);
     final whiteRaw = values[0];
     final blackRaw = values[1];
     final targetRaw = values[2];
     final themeRaw = values[3];
     final mutedRaw = values[4];
+    final tabletopRaw = values[5];
+    final vsAiRaw = values[6];
+    final aiDifficultyRaw = values[7];
 
     final whiteName = (whiteRaw != null && whiteRaw.trim().isNotEmpty)
         ? whiteRaw.trim()
@@ -74,6 +94,9 @@ class PrefsService {
         : 5;
     final themeId = BoardThemeId.fromStorageKey(themeRaw);
     final isMuted = mutedRaw == 'true';
+    final tabletopMode = tabletopRaw == 'true';
+    final vsAi = vsAiRaw == 'true';
+    final aiDifficulty = AiDifficulty.fromStorageKey(aiDifficultyRaw);
 
     return MatchPreferences(
       whiteName: whiteName,
@@ -81,6 +104,9 @@ class PrefsService {
       targetScore: targetScore,
       themeId: themeId,
       isMuted: isMuted,
+      tabletopMode: tabletopMode,
+      vsAi: vsAi,
+      aiDifficulty: aiDifficulty,
     );
   }
 
@@ -89,6 +115,9 @@ class PrefsService {
     required String blackName,
     required int targetScore,
     BoardThemeId? themeId,
+    bool? tabletopMode,
+    bool? vsAi,
+    AiDifficulty? aiDifficulty,
   }) async {
     final cleanWhite = whiteName.trim().isEmpty
         ? MatchController.defaultWhiteName
@@ -104,6 +133,22 @@ class PrefsService {
     if (themeId != null) {
       tasks.add(backend.writePrefString(_keyThemeId, themeId.storageKey));
     }
+    if (tabletopMode != null) {
+      tasks.add(
+        backend.writePrefString(
+          _keyTabletopMode,
+          tabletopMode ? 'true' : 'false',
+        ),
+      );
+    }
+    if (vsAi != null) {
+      tasks.add(backend.writePrefString(_keyVsAi, vsAi ? 'true' : 'false'));
+    }
+    if (aiDifficulty != null) {
+      tasks.add(
+        backend.writePrefString(_keyAiDifficulty, aiDifficulty.storageKey),
+      );
+    }
     await Future.wait(tasks);
   }
 
@@ -118,11 +163,21 @@ class PrefsService {
   Future<void> saveIsMuted(bool muted) =>
       backend.writePrefString(_keyIsMuted, muted ? 'true' : 'false');
 
+  Future<bool> loadTabletopMode() async {
+    final raw = await backend.readPrefString(_keyTabletopMode);
+    return raw == 'true';
+  }
+
+  Future<void> saveTabletopMode(bool enabled) =>
+      backend.writePrefString(_keyTabletopMode, enabled ? 'true' : 'false');
+
   /// Persists the current in-progress game & match state as compact JSON.
   Future<void> saveGameSession(
     BackgammonGameController game,
-    MatchController match,
-  ) async {
+    MatchController match, {
+    bool vsAi = false,
+    AiDifficulty aiDifficulty = AiDifficulty.medium,
+  }) async {
     if (match.isMatchOver) {
       await clearSavedGameSession();
       return;
@@ -130,6 +185,8 @@ class PrefsService {
     final payload = jsonEncode({
       'game': game.toJson(),
       'match': match.toJson(),
+      'vsAi': vsAi,
+      'aiDifficulty': aiDifficulty.storageKey,
     });
     await backend.writePrefString(_keySavedGame, payload);
   }
@@ -150,7 +207,15 @@ class PrefsService {
       final game = BackgammonGameController.fromJson(gameJson);
       final match = MatchController.fromJson(matchJson);
       if (match.isMatchOver) return null;
-      return SavedGameSession(game: game, match: match);
+      final vsAi = (decoded['vsAi'] as bool?) ?? false;
+      final aiDifficulty =
+          AiDifficulty.fromStorageKey(decoded['aiDifficulty'] as String?);
+      return SavedGameSession(
+        game: game,
+        match: match,
+        vsAi: vsAi,
+        aiDifficulty: aiDifficulty,
+      );
     } catch (_) {
       return null;
     }
