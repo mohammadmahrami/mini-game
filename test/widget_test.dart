@@ -5,11 +5,12 @@ import 'package:persian_backgammon/main.dart';
 import 'package:persian_backgammon/ui/board_theme.dart';
 import 'package:persian_backgammon/ui/screens/game_screen.dart';
 import 'package:persian_backgammon/ui/sound/sound_service.dart';
+import 'package:persian_backgammon/ui/storage/prefs_service.dart';
 import 'package:persian_backgammon/ui/theme.dart';
 
 void main() {
   testWidgets(
-      'Home screen shows publisher credit, About dialog, 4 themes, custom names & target',
+      'Minimal home screen supports Settings sheet, Rules, About, 4 themes & opening roll',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(844, 390);
     tester.view.devicePixelRatio = 1.0;
@@ -18,11 +19,19 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
 
+    await tester.runAsync(() => PrefsService.instance.clearSavedGameSession());
     await tester.pumpWidget(const PersianBackgammonApp());
     await tester.pumpAndSettle();
 
     expect(find.text('تخت جمشید'), findsOneWidget);
     expect(find.text('ناشر و تولیدکننده: محمد محرمی'), findsOneWidget);
+
+    // Open Rules dialog.
+    await tester.tap(find.byKey(const ValueKey('rules_sheet_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('قوانین تخته‌نرد ایرانی'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('rules_close_button')));
+    await tester.pumpAndSettle();
 
     // Open About dialog and verify publisher credit.
     await tester.tap(find.byKey(const ValueKey('about_game_button')));
@@ -40,7 +49,9 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // Enter custom player names and select target 3.
+    // Open Settings bottom sheet to edit player names.
+    await tester.tap(find.byKey(const ValueKey('settings_sheet_button')));
+    await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('white_name_field')),
       'آرش',
@@ -49,6 +60,10 @@ void main() {
       find.byKey(const ValueKey('black_name_field')),
       'سهراب',
     );
+    await tester.tap(find.byKey(const ValueKey('settings_done_button')));
+    await tester.pumpAndSettle();
+
+    // Quick-select target 3 on Home screen and start game.
     await tester.tap(find.byKey(const ValueKey('target_3')));
     await tester.pumpAndSettle();
 
@@ -58,6 +73,7 @@ void main() {
     expect(find.text('آرش'), findsOneWidget);
     expect(find.text('سهراب'), findsOneWidget);
     expect(find.text('هدف ۳'), findsOneWidget);
+    expect(find.byKey(const ValueKey('opening_roll_button')), findsOneWidget);
 
     // Open Scoreboard dialog and verify round table & actions.
     await tester.tap(find.byKey(const ValueKey('scoreboard_button')));
@@ -68,6 +84,44 @@ void main() {
 
     await tester.tap(find.text('بستن'));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('Home screen shows Resume button when an unfinished game is saved',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(844, 390);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final savedGame = BackgammonGameController();
+    savedGame.rollDice(die1: 4, die2: 1);
+    final savedMatch = MatchController(
+      whiteName: 'کاوه',
+      blackName: 'رستم',
+      targetScore: 5,
+    );
+    savedMatch.recordRound(
+      const GameResult(winner: Player.white, winType: WinType.normal),
+    );
+    await tester.runAsync(
+      () => PrefsService.instance.saveGameSession(savedGame, savedMatch),
+    );
+
+    await tester.pumpWidget(const PersianBackgammonApp());
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('resume_game_button')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('resume_game_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('کاوه'), findsOneWidget);
+    expect(find.text('رستم'), findsOneWidget);
+    expect(find.byKey(const ValueKey('roll_dice_button')), findsOneWidget);
   });
 
   testWidgets('Undo button reverses mid-turn move and Mute toggles cleanly',

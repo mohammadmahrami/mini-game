@@ -1,0 +1,82 @@
+name: CI & GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-and-pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze_and_test:
+    name: Analyze & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Static analysis
+        run: flutter analyze
+
+      - name: Run unit and widget tests
+        run: flutter test
+
+  deploy_web:
+    name: Build & Deploy Web to gh-pages
+    needs: analyze_and_test
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Flutter Web (Release)
+        run: flutter build web --release --base-href '/takht-e-jamshid/'
+
+      - name: Configure self-hosted CanvasKit and .nojekyll
+        run: |
+          touch build/web/.nojekyll
+          python3 -c '
+          from pathlib import Path
+          p = Path("build/web/flutter_bootstrap.js")
+          text = p.read_text(encoding="utf-8")
+          if "canvasKitBaseUrl" not in text:
+              text = text.replace(
+                  "_flutter.loader.load({",
+                  "_flutter.loader.load({\n  config: { canvasKitBaseUrl: \"canvaskit/\" },"
+              )
+              p.write_text(text, encoding="utf-8")
+          '
+
+      - name: Deploy to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./build/web
+          publish_branch: gh-pages
+          force_orphan: false
+          commit_message: "chore: deploy web build for ${{ github.sha }}"

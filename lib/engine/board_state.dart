@@ -5,10 +5,6 @@ import 'player.dart';
 /// Points are indexed `0..23` (corresponding to Points 1..24):
 /// - Positive values represent White checkers (`+1..+15`).
 /// - Negative values represent Black checkers (`-1..-15`).
-///
-/// Movement direction:
-/// - White moves from high index to low index (`23 -> 0`), home board is `0..5`.
-/// - Black moves from low index to high index (`0 -> 23`), home board is `18..23`.
 class BoardState {
   BoardState({
     required List<int> points,
@@ -40,11 +36,30 @@ class BoardState {
   /// Empty board useful for unit tests and custom scenarios.
   factory BoardState.empty() => BoardState(points: List<int>.filled(24, 0));
 
+  factory BoardState.fromJson(Map<String, dynamic> json) {
+    final rawPoints = (json['points'] as List<dynamic>).cast<num>();
+    return BoardState(
+      points: rawPoints.map((n) => n.toInt()).toList(growable: false),
+      whiteBar: (json['whiteBar'] as num?)?.toInt() ?? 0,
+      blackBar: (json['blackBar'] as num?)?.toInt() ?? 0,
+      whiteBorneOff: (json['whiteBorneOff'] as num?)?.toInt() ?? 0,
+      blackBorneOff: (json['blackBorneOff'] as num?)?.toInt() ?? 0,
+    );
+  }
+
   final List<int> points;
   final int whiteBar;
   final int blackBar;
   final int whiteBorneOff;
   final int blackBorneOff;
+
+  Map<String, dynamic> toJson() => {
+        'points': points,
+        'whiteBar': whiteBar,
+        'blackBar': blackBar,
+        'whiteBorneOff': whiteBorneOff,
+        'blackBorneOff': blackBorneOff,
+      };
 
   int barCount(Player player) =>
       player == Player.white ? whiteBar : blackBar;
@@ -52,7 +67,6 @@ class BoardState {
   int borneOffCount(Player player) =>
       player == Player.white ? whiteBorneOff : blackBorneOff;
 
-  /// Number of [player]'s checkers on [pointIndex] (`>= 0`).
   int countAt(int pointIndex, Player player) {
     final val = points[pointIndex];
     if (player == Player.white) {
@@ -64,15 +78,12 @@ class BoardState {
   int opponentCountAt(int pointIndex, Player player) =>
       countAt(pointIndex, player.opponent);
 
-  /// A point is blocked if the opponent owns 2 or more checkers on it.
   bool isBlockedFor(int pointIndex, Player player) =>
       opponentCountAt(pointIndex, player) >= 2;
 
-  /// True if the opponent has exactly 1 checker (a blot) on [pointIndex].
   bool hasBlotOfOpponent(int pointIndex, Player player) =>
       opponentCountAt(pointIndex, player) == 1;
 
-  /// Whether [checkerOwner] has at least one checker inside [homeOwner]'s home board.
   bool hasCheckerInHomeOf(Player checkerOwner, Player homeOwner) {
     final start = homeOwner == Player.white ? 0 : 18;
     final end = homeOwner == Player.white ? 5 : 23;
@@ -82,7 +93,6 @@ class BoardState {
     return false;
   }
 
-  /// Total checkers for [player] across board, bar, and borne off (always 15 in valid games).
   int totalCheckers(Player player) {
     var total = barCount(player) + borneOffCount(player);
     for (int i = 0; i < 24; i++) {

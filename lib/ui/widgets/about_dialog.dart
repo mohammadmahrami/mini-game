@@ -84,7 +84,7 @@ class TakhtehAboutDialog extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'تخته‌نرد ایرانی خصوصی • نسخه ۱.۰.۰',
+                          'تخته‌نرد ایرانی خصوصی • نسخه ۱.۱.۰',
                           style: TextStyle(
                             fontSize: 11.5,
                             color: p.textMuted,

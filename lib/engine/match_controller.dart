@@ -24,12 +24,32 @@ class RoundRecord {
     required this.blackTotalAfter,
   });
 
+  factory RoundRecord.fromJson(Map<String, dynamic> json) {
+    return RoundRecord(
+      roundNumber: (json['roundNumber'] as num).toInt(),
+      winner: Player.values.byName(json['winner'] as String),
+      winType: WinType.values.byName(json['winType'] as String),
+      pointsAwarded: (json['pointsAwarded'] as num).toInt(),
+      whiteTotalAfter: (json['whiteTotalAfter'] as num).toInt(),
+      blackTotalAfter: (json['blackTotalAfter'] as num).toInt(),
+    );
+  }
+
   final int roundNumber;
   final Player winner;
   final WinType winType;
   final int pointsAwarded;
   final int whiteTotalAfter;
   final int blackTotalAfter;
+
+  Map<String, dynamic> toJson() => {
+        'roundNumber': roundNumber,
+        'winner': winner.name,
+        'winType': winType.name,
+        'pointsAwarded': pointsAwarded,
+        'whiteTotalAfter': whiteTotalAfter,
+        'blackTotalAfter': blackTotalAfter,
+      };
 }
 
 /// Pure Dart match state manager tracking player names, target score (e.g. 3/5/7),
@@ -42,6 +62,23 @@ class MatchController {
   })  : _whiteName = _sanitizeName(whiteName, defaultWhiteName),
         _blackName = _sanitizeName(blackName, defaultBlackName),
         _targetScore = targetScore > 0 ? targetScore : 5;
+
+  factory MatchController.fromJson(Map<String, dynamic> json) {
+    final controller = MatchController(
+      whiteName: (json['whiteName'] as String?) ?? defaultWhiteName,
+      blackName: (json['blackName'] as String?) ?? defaultBlackName,
+      targetScore: (json['targetScore'] as num?)?.toInt() ?? 5,
+    );
+    controller._whiteScore = (json['whiteScore'] as num?)?.toInt() ?? 0;
+    controller._blackScore = (json['blackScore'] as num?)?.toInt() ?? 0;
+    final rawRounds = (json['rounds'] as List<dynamic>?) ?? const [];
+    for (final item in rawRounds) {
+      if (item is Map<String, dynamic>) {
+        controller._rounds.add(RoundRecord.fromJson(item));
+      }
+    }
+    return controller;
+  }
 
   static const String defaultWhiteName = 'سفید';
   static const String defaultBlackName = 'مشکی';
@@ -67,7 +104,6 @@ class MatchController {
   int scoreOf(Player player) =>
       player == Player.white ? _whiteScore : _blackScore;
 
-  /// Winner of the overall match once a player reaches [targetScore], or `null`.
   Player? get matchWinner {
     if (_whiteScore >= _targetScore) return Player.white;
     if (_blackScore >= _targetScore) return Player.black;
@@ -76,7 +112,15 @@ class MatchController {
 
   bool get isMatchOver => matchWinner != null;
 
-  /// Records a completed round, awards 1/2/3 points, and appends to [rounds].
+  Map<String, dynamic> toJson() => {
+        'whiteName': _whiteName,
+        'blackName': _blackName,
+        'targetScore': _targetScore,
+        'whiteScore': _whiteScore,
+        'blackScore': _blackScore,
+        'rounds': _rounds.map((r) => r.toJson()).toList(),
+      };
+
   RoundRecord recordRound(GameResult result) {
     final pts = pointsForWinType(result.winType);
     if (result.winner == Player.white) {
@@ -97,14 +141,12 @@ class MatchController {
     return record;
   }
 
-  /// Clears all scores and round history without changing names or target.
   void clearScores() {
     _whiteScore = 0;
     _blackScore = 0;
     _rounds.clear();
   }
 
-  /// Starts a fresh match with optional updated player names and target score.
   void startNewMatch({
     String? whiteName,
     String? blackName,

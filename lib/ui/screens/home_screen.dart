@@ -6,14 +6,17 @@ import '../persian_text.dart';
 import '../storage/prefs_service.dart';
 import '../widgets/about_dialog.dart';
 import '../widgets/checker_widget.dart';
+import '../widgets/home/rules_dialog.dart';
+import '../widgets/home/settings_sheet.dart';
+import '../widgets/home/theme_preview_card.dart';
 import '../widgets/khatam_painter.dart';
 import 'game_screen.dart';
 
-/// Handcrafted Persian home screen for "تخت جمشید" featuring:
-/// - Editable persisted player names
-/// - Selectable match target (3, 5, 7)
-/// - 4 authentic Persian board themes with miniature visual previews
-/// - Publisher/creator credit ("محمد محرمی") and About dialog
+/// Minimal, uncluttered Persian home screen for "تخت جمشید":
+/// - Main view: Title, Primary Play (+ Resume unfinished game if present),
+///   quick target-score chips, and 4 visual theme previews.
+/// - Secondary details (player names, sound toggle, rules, about) live cleanly
+///   in Bottom Sheets and Modals.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -27,20 +30,27 @@ class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _blackNameController =
       TextEditingController(text: MatchController.defaultBlackName);
   int _targetScore = 5;
+  SavedGameSession? _savedSession;
 
   @override
   void initState() {
     super.initState();
-    _loadSavedPrefs();
+    _loadSavedData();
   }
 
-  Future<void> _loadSavedPrefs() async {
-    final prefs = await PrefsService.instance.loadMatchPreferences();
+  Future<void> _loadSavedData() async {
+    final results = await Future.wait<Object?>([
+      PrefsService.instance.loadMatchPreferences(),
+      PrefsService.instance.loadGameSession(),
+    ]);
+    final prefs = results[0]! as MatchPreferences;
+    final session = results[1] as SavedGameSession?;
     if (!mounted) return;
     setState(() {
       _whiteNameController.text = prefs.whiteName;
       _blackNameController.text = prefs.blackName;
       _targetScore = prefs.targetScore;
+      _savedSession = session;
     });
   }
 
@@ -53,18 +63,60 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _startGame() {
+  Future<void> _startNewGame() async {
     final activeTheme = BoardThemeScope.of(context).id;
     _persistPrefs(activeTheme);
+    PrefsService.instance.clearSavedGameSession();
     final match = MatchController(
       whiteName: _whiteNameController.text,
       blackName: _blackNameController.text,
       targetScore: _targetScore,
     );
-    Navigator.of(context).push(
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => GameScreen(matchController: match),
+        builder: (_) => GameScreen(
+          matchController: match,
+          requireOpeningRoll: true,
+        ),
       ),
+    );
+    await _loadSavedData();
+  }
+
+  Future<void> _resumeSavedGame() async {
+    final session = _savedSession;
+    if (session == null) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => GameScreen(
+          controller: session.game,
+          matchController: session.match,
+          requireOpeningRoll: true,
+        ),
+      ),
+    );
+    await _loadSavedData();
+  }
+
+  void _openSettingsSheet() {
+    final activeTheme = BoardThemeScope.of(context).id;
+    showHomeSettingsSheet(
+      context: context,
+      whiteNameController: _whiteNameController,
+      blackNameController: _blackNameController,
+      initialTargetScore: _targetScore,
+      onTargetScoreChanged: (target) {
+        if (!mounted) return;
+        setState(() => _targetScore = target);
+      },
+      onChanged: () => _persistPrefs(activeTheme),
+    );
+  }
+
+  void _openRulesDialog() {
+    showDialog<void>(
+      context: context,
+      builder: (_) => const RulesDialog(),
     );
   }
 
@@ -86,6 +138,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final p = BoardThemeScope.of(context);
     final themeScope = BoardThemeScope.maybeScope(context);
+    final saved = _savedSession;
 
     return Scaffold(
       body: Container(
@@ -101,7 +154,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Container(
-                constraints: const BoxConstraints(maxWidth: 680),
+                constraints: const BoxConstraints(maxWidth: 660),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
                   gradient: LinearGradient(
@@ -126,112 +179,110 @@ class _HomeScreenState extends State<HomeScreen> {
                     stripWidth: 5.5,
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 14, 22, 12),
+                    padding: const EdgeInsets.fromLTRB(22, 15, 22, 13),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Header row: Title + Emblem + About button
-                        Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const CheckerWidget(
-                                  player: Player.white,
-                                  size: 23,
-                                ),
-                                const SizedBox(width: 8),
-                                const KhatamStarEmblem(size: 32),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'تخت جمشید',
-                                  style: TextStyle(
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.bold,
-                                    color: p.goldBright,
-                                    shadows: const [
-                                      Shadow(
-                                        color: Colors.black87,
-                                        blurRadius: 5,
-                                        offset: Offset(0, 2),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                const CheckerWidget(
-                                  player: Player.black,
-                                  size: 23,
-                                ),
-                              ],
-                            ),
-                            Align(
-                              alignment: AlignmentDirectional.centerEnd,
-                              child: OutlinedButton.icon(
-                                key: const ValueKey('about_game_button'),
-                                onPressed: _openAboutDialog,
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: p.goldBright,
-                                  side: BorderSide(
-                                    color: p.goldAccent.withValues(alpha: 0.6),
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
-                                  ),
-                                  minimumSize: const Size(0, 28),
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(9),
-                                  ),
-                                ),
-                                icon: const Icon(
-                                  Icons.info_outline_rounded,
-                                  size: 14,
-                                ),
-                                label: const Text(
-                                  'درباره بازی',
-                                  style: TextStyle(fontSize: 11),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        // Player names + Target score row
+                        // Minimal Brand Header
                         Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Expanded(
-                              flex: 3,
-                              child: _PlayerNameField(
-                                fieldKey: const ValueKey('white_name_field'),
-                                controller: _whiteNameController,
-                                player: Player.white,
-                                label: 'نام بازیکن سفید',
-                                palette: p,
-                                onChanged: (_) => _persistPrefs(p.id),
+                            const CheckerWidget(
+                              player: Player.white,
+                              size: 23,
+                            ),
+                            const SizedBox(width: 8),
+                            const KhatamStarEmblem(size: 32),
+                            const SizedBox(width: 8),
+                            Text(
+                              'تخت جمشید',
+                              style: TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                color: p.goldBright,
+                                shadows: const [
+                                  Shadow(
+                                    color: Colors.black87,
+                                    blurRadius: 5,
+                                    offset: Offset(0, 2),
+                                  ),
+                                ],
                               ),
                             ),
                             const SizedBox(width: 8),
+                            const CheckerWidget(
+                              player: Player.black,
+                              size: 23,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+
+                        // Primary CTA row + Quick target score selector
+                        Row(
+                          children: [
+                            if (saved != null) ...[
+                              Expanded(
+                                flex: 5,
+                                child: SizedBox(
+                                  height: 42,
+                                  child: ElevatedButton.icon(
+                                    key: const ValueKey('resume_game_button'),
+                                    onPressed: _resumeSavedGame,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: p.emeraldHighlight,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                      ),
+                                    ),
+                                    icon: const Icon(
+                                      Icons.restore_rounded,
+                                      size: 20,
+                                    ),
+                                    label: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        'ادامه بازی (${toPersianDigits(saved.match.whiteScore)}-${toPersianDigits(saved.match.blackScore)})',
+                                        style: const TextStyle(fontSize: 13.5),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
                             Expanded(
-                              flex: 3,
-                              child: _PlayerNameField(
-                                fieldKey: const ValueKey('black_name_field'),
-                                controller: _blackNameController,
-                                player: Player.black,
-                                label: 'نام بازیکن مشکی',
-                                palette: p,
-                                onChanged: (_) => _persistPrefs(p.id),
+                              flex: 5,
+                              child: SizedBox(
+                                height: 42,
+                                child: ElevatedButton.icon(
+                                  key: const ValueKey('start_game_button'),
+                                  onPressed: _startNewGame,
+                                  style: ElevatedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.play_arrow_rounded,
+                                    size: 24,
+                                  ),
+                                  label: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      saved != null ? 'بازی جدید' : 'شروع بازی',
+                                      style: const TextStyle(fontSize: 15),
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                             const SizedBox(width: 10),
-                            // Match target selector
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 4,
+                                horizontal: 8,
+                                vertical: 5,
                               ),
                               decoration: BoxDecoration(
                                 color: p.woodDarkest.withValues(alpha: 0.7),
@@ -254,7 +305,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   const SizedBox(width: 5),
                                   for (final target
                                       in MatchController.availableTargets) ...[
-                                    _TargetChip(
+                                    TargetScoreChip(
                                       chipKey: ValueKey('target_$target'),
                                       target: target,
                                       isSelected: _targetScore == target,
@@ -273,13 +324,14 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 10),
-                        // 4 Board Themes with miniature visual previews
+                        const SizedBox(height: 11),
+
+                        // Quick Theme Selector (4 miniature visual previews)
                         Row(
                           children: [
                             for (int i = 0; i < BoardThemes.all.length; i++) ...[
                               Expanded(
-                                child: _ThemePreviewCard(
+                                child: ThemePreviewCard(
                                   cardKey: ValueKey(
                                     'theme_${BoardThemes.all[i].id.storageKey}',
                                   ),
@@ -297,34 +349,44 @@ class _HomeScreenState extends State<HomeScreen> {
                           ],
                         ),
                         const SizedBox(height: 11),
-                        // Start button + Publisher credit row
+
+                        // Minimal Footer: Settings / Rules / About + Publisher credit
                         Row(
                           children: [
-                            Expanded(
-                              flex: 5,
-                              child: SizedBox(
-                                height: 40,
-                                child: ElevatedButton.icon(
-                                  key: const ValueKey('start_game_button'),
-                                  onPressed: _startGame,
-                                  icon: const Icon(
-                                    Icons.play_arrow_rounded,
-                                    size: 24,
-                                  ),
-                                  label: const Text(
-                                    'شروع بازی',
-                                    style: TextStyle(fontSize: 15.5),
-                                  ),
-                                ),
-                              ),
+                            _HomeFooterButton(
+                              buttonKey: const ValueKey('settings_sheet_button'),
+                              icon: Icons.tune_rounded,
+                              label: 'تنظیمات',
+                              palette: p,
+                              onTap: _openSettingsSheet,
                             ),
-                            const SizedBox(width: 14),
-                            Text(
-                              'ناشر و تولیدکننده: محمد محرمی',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: p.textMuted,
+                            const SizedBox(width: 6),
+                            _HomeFooterButton(
+                              buttonKey: const ValueKey('rules_sheet_button'),
+                              icon: Icons.menu_book_rounded,
+                              label: 'قوانین',
+                              palette: p,
+                              onTap: _openRulesDialog,
+                            ),
+                            const SizedBox(width: 6),
+                            _HomeFooterButton(
+                              buttonKey: const ValueKey('about_game_button'),
+                              icon: Icons.info_outline_rounded,
+                              label: 'درباره بازی',
+                              palette: p,
+                              onTap: _openAboutDialog,
+                            ),
+                            const Spacer(),
+                            Flexible(
+                              child: Text(
+                                'ناشر و تولیدکننده: محمد محرمی',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: p.textMuted,
+                                ),
                               ),
                             ),
                           ],
@@ -342,284 +404,40 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _ThemePreviewCard extends StatelessWidget {
-  const _ThemePreviewCard({
-    required this.cardKey,
-    required this.themePalette,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  final Key cardKey;
-  final BoardPalette themePalette;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final active = BoardThemeScope.of(context);
-    return InkWell(
-      key: cardKey,
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(11),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 120),
-        padding: const EdgeInsets.all(5),
-        decoration: BoxDecoration(
-          color: active.woodDarkest.withValues(alpha: isSelected ? 0.92 : 0.65),
-          borderRadius: BorderRadius.circular(11),
-          border: Border.all(
-            color: isSelected
-                ? active.goldBright
-                : active.goldDark.withValues(alpha: 0.45),
-            width: isSelected ? 1.8 : 1.0,
-          ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Miniature board swatch
-            Container(
-              height: 40,
-              width: double.infinity,
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                color: themePalette.woodFrameDark,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: themePalette.goldAccent,
-                  width: 1.0,
-                ),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(3.5),
-                child: CustomPaint(
-                  painter: _MiniBoardSwatchPainter(themePalette),
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (isSelected) ...[
-                  Icon(
-                    Icons.check_circle_rounded,
-                    size: 12,
-                    color: active.goldBright,
-                  ),
-                  const SizedBox(width: 3),
-                ],
-                Flexible(
-                  child: Text(
-                    themePalette.shortTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight:
-                          isSelected ? FontWeight.bold : FontWeight.w500,
-                      color: isSelected ? active.goldBright : active.textCream,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MiniBoardSwatchPainter extends CustomPainter {
-  const _MiniBoardSwatchPainter(this.p);
-
-  final BoardPalette p;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Playing surface
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..color = p.boardSurfaceMid,
-    );
-
-    // 4 mini triangles top & bottom
-    final colW = size.width / 4;
-    for (int i = 0; i < 4; i++) {
-      final isDarkTop = i.isEven;
-      final topPath = Path()
-        ..moveTo(i * colW, 0)
-        ..lineTo((i + 1) * colW, 0)
-        ..lineTo((i + 0.5) * colW, size.height * 0.44)
-        ..close();
-      canvas.drawPath(
-        topPath,
-        Paint()..color = isDarkTop ? p.triangleDarkTop : p.triangleLightTop,
-      );
-
-      final botPath = Path()
-        ..moveTo(i * colW, size.height)
-        ..lineTo((i + 1) * colW, size.height)
-        ..lineTo((i + 0.5) * colW, size.height * 0.56)
-        ..close();
-      canvas.drawPath(
-        botPath,
-        Paint()..color = isDarkTop ? p.triangleLightTop : p.triangleDarkTop,
-      );
-    }
-
-    // Center mini bar
-    canvas.drawRect(
-      Rect.fromCenter(
-        center: Offset(size.width / 2, size.height / 2),
-        width: 4,
-        height: size.height,
-      ),
-      Paint()..color = p.woodDarkest,
-    );
-
-    // Two mini checkers (ivory & ebony)
-    final r = size.height * 0.19;
-    final whitePos = Offset(size.width * 0.25, size.height * 0.72);
-    final blackPos = Offset(size.width * 0.75, size.height * 0.28);
-
-    canvas.drawCircle(whitePos, r, Paint()..color = p.ivoryBase);
-    canvas.drawCircle(
-      whitePos,
-      r,
-      Paint()
-        ..color = p.ivoryRim
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0,
-    );
-
-    canvas.drawCircle(blackPos, r, Paint()..color = p.ebonyBase);
-    canvas.drawCircle(
-      blackPos,
-      r,
-      Paint()
-        ..color = p.ebonyRim
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _MiniBoardSwatchPainter oldDelegate) =>
-      oldDelegate.p.id != p.id;
-}
-
-class _PlayerNameField extends StatelessWidget {
-  const _PlayerNameField({
-    required this.fieldKey,
-    required this.controller,
-    required this.player,
+class _HomeFooterButton extends StatelessWidget {
+  const _HomeFooterButton({
+    required this.buttonKey,
+    required this.icon,
     required this.label,
     required this.palette,
-    required this.onChanged,
-  });
-
-  final Key fieldKey;
-  final TextEditingController controller;
-  final Player player;
-  final String label;
-  final BoardPalette palette;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextField(
-      key: fieldKey,
-      controller: controller,
-      maxLength: 16,
-      onChanged: onChanged,
-      style: TextStyle(
-        color: palette.textCream,
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
-      ),
-      decoration: InputDecoration(
-        counterText: '',
-        labelText: label,
-        labelStyle: TextStyle(
-          color: palette.textMuted,
-          fontSize: 11.5,
-        ),
-        filled: true,
-        fillColor: palette.woodDarkest.withValues(alpha: 0.72),
-        isDense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-        prefixIcon: Padding(
-          padding: const EdgeInsets.all(7),
-          child: CheckerWidget(player: player, size: 17),
-        ),
-        prefixIconConstraints:
-            const BoxConstraints(minWidth: 30, minHeight: 30),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(
-            color: palette.goldDark.withValues(alpha: 0.65),
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(
-            color: palette.goldBright,
-            width: 1.5,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _TargetChip extends StatelessWidget {
-  const _TargetChip({
-    required this.chipKey,
-    required this.target,
-    required this.isSelected,
-    required this.palette,
     required this.onTap,
   });
 
-  final Key chipKey;
-  final int target;
-  final bool isSelected;
+  final Key buttonKey;
+  final IconData icon;
+  final String label;
   final BoardPalette palette;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      key: chipKey,
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 110),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? palette.goldAccent
-              : palette.woodFrameDark.withValues(alpha: 0.8),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: isSelected
-                ? palette.goldBright
-                : palette.goldDark.withValues(alpha: 0.5),
-            width: isSelected ? 1.4 : 0.9,
-          ),
+    return OutlinedButton.icon(
+      key: buttonKey,
+      onPressed: onTap,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: palette.goldBright,
+        side: BorderSide(
+          color: palette.goldAccent.withValues(alpha: 0.55),
         ),
-        child: Text(
-          toPersianDigits(target),
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.bold,
-            color: isSelected ? palette.woodDarkest : palette.textCream,
-          ),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        minimumSize: const Size(0, 30),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(9),
         ),
       ),
+      icon: Icon(icon, size: 14),
+      label: Text(label, style: const TextStyle(fontSize: 11)),
     );
   }
 }

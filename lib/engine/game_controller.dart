@@ -7,9 +7,41 @@ import 'player.dart';
 import 'win_type.dart';
 
 enum GamePhase {
+  openingRoll,
   waitingForRoll,
   moving,
   gameOver,
+}
+
+/// Result of the single-die opening roll (قرعه تاس اول) used to decide
+/// which player moves first. Ties must be re-rolled.
+class OpeningRollResult {
+  const OpeningRollResult({
+    required this.whiteDie,
+    required this.blackDie,
+  });
+
+  factory OpeningRollResult.fromJson(Map<String, dynamic> json) {
+    return OpeningRollResult(
+      whiteDie: (json['whiteDie'] as num).toInt(),
+      blackDie: (json['blackDie'] as num).toInt(),
+    );
+  }
+
+  final int whiteDie;
+  final int blackDie;
+
+  bool get isTie => whiteDie == blackDie;
+
+  Player? get starter {
+    if (isTie) return null;
+    return whiteDie > blackDie ? Player.white : Player.black;
+  }
+
+  Map<String, dynamic> toJson() => {
+        'whiteDie': whiteDie,
+        'blackDie': blackDie,
+      };
 }
 
 class _TurnStepSnapshot {
@@ -32,20 +64,72 @@ class BackgammonGameController {
   BackgammonGameController({
     BoardState? initialBoard,
     Player startingPlayer = Player.white,
+    bool requireOpeningRoll = false,
     Random? random,
   })  : _board = initialBoard ?? BoardState.initial(),
         _currentPlayer = startingPlayer,
+        _phase = requireOpeningRoll
+            ? GamePhase.openingRoll
+            : GamePhase.waitingForRoll,
         _random = random ?? Random();
+
+  factory BackgammonGameController.fromJson(
+    Map<String, dynamic> json, {
+    Random? random,
+  }) {
+    final board = BoardState.fromJson(json['board'] as Map<String, dynamic>);
+    final currentPlayer = Player.values.byName(
+      (json['currentPlayer'] as String?) ?? Player.white.name,
+    );
+    final phase = GamePhase.values.byName(
+      (json['phase'] as String?) ?? GamePhase.waitingForRoll.name,
+    );
+    final controller = BackgammonGameController(
+      initialBoard: board,
+      startingPlayer: currentPlayer,
+      random: random,
+    );
+    controller._phase = phase;
+    controller._rolledDice = ((json['rolledDice'] as List<dynamic>?) ?? const [])
+        .map((e) => (e as num).toInt())
+        .toList();
+    controller._remainingDice =
+        ((json['remainingDice'] as List<dynamic>?) ?? const [])
+            .map((e) => (e as num).toInt())
+            .toList();
+    if (json['lastOpeningRoll'] is Map<String, dynamic>) {
+      controller._lastOpeningRoll = OpeningRollResult.fromJson(
+        json['lastOpeningRoll'] as Map<String, dynamic>,
+      );
+    }
+    if (json['result'] is Map<String, dynamic>) {
+      final resJson = json['result'] as Map<String, dynamic>;
+      controller._result = GameResult(
+        winner: Player.values.byName(resJson['winner'] as String),
+        winType: WinType.values.byName(resJson['winType'] as String),
+      );
+    }
+    if (controller._phase == GamePhase.moving &&
+        controller._remainingDice.isNotEmpty) {
+      controller._cachedLegalMoves = BackgammonRules.legalFirstMoves(
+        controller._board,
+        controller._currentPlayer,
+        controller._remainingDice,
+      );
+    }
+    return controller;
+  }
 
   final Random _random;
 
   BoardState _board;
   Player _currentPlayer;
-  GamePhase _phase = GamePhase.waitingForRoll;
+  GamePhase _phase;
   List<int> _rolledDice = const [];
   List<int> _remainingDice = const [];
   GameResult? _result;
   Player? _lastBlockedPlayer;
+  OpeningRollResult? _lastOpeningRoll;
   List<BackgammonMove> _cachedLegalMoves = const [];
   final List<_TurnStepSnapshot> _turnUndoStack = [];
 
@@ -56,20 +140,15 @@ class BackgammonGameController {
   List<int> get remainingDice => List.unmodifiable(_remainingDice);
   GameResult? get result => _result;
   Player? get lastBlockedPlayer => _lastBlockedPlayer;
+  OpeningRollResult? get lastOpeningRoll => _lastOpeningRoll;
 
-  /// True while one or more moves from the current/just-finished turn can be undone
-  /// (remains true after the final move until the turn is confirmed or the next player rolls).
   bool get canUndo => _phase != GamePhase.gameOver && _turnUndoStack.isNotEmpty;
 
-  /// Number of moves that can currently be undone one-by-one.
   int get undoCount => _phase != GamePhase.gameOver ? _turnUndoStack.length : 0;
 
-  /// Player whose moves are currently on the undo stack, or `null` if empty.
   Player? get undoOwner =>
       _turnUndoStack.isNotEmpty ? _turnUndoStack.last.player : null;
 
-  /// True when a player has finished moving all playable dice and can either
-  /// undo their moves or explicitly confirm/end the turn (or let the next player roll).
   bool get canConfirmTurn =>
       _phase == GamePhase.waitingForRoll && _turnUndoStack.isNotEmpty;
 
@@ -79,22 +158,67 @@ class BackgammonGameController {
   List<BackgammonMove> get legalMoves =>
       _phase == GamePhase.moving ? _cachedLegalMoves : const [];
 
-  /// Set of source points (or [barIndex]) that have at least one legal move.
   Set<int> get movableSources => legalMoves.map((m) => m.from).toSet();
 
-  /// Legal moves originating from [from] (point index `0..23` or [barIndex]).
   List<BackgammonMove> legalMovesFrom(int from) =>
       legalMoves.where((m) => m.from == from).toList();
 
-  /// Explicitly commits/finalizes the finished turn so previous moves can no longer be undone.
+  Map<String, dynamic> toJson() => {
+        'board': _board.toJson(),
+        'currentPlayer': _currentPlayer.name,
+        'phase': _phase.name,
+        'rolledDice': _rolledDice,
+        'remainingDice': _remainingDice,
+        if (_lastOpeningRoll != null)
+          'lastOpeningRoll': _lastOpeningRoll!.toJson(),
+        if (_result != null)
+          'result': {
+            'winner': _result!.winner.name,
+            'winType': _result!.winType.name,
+          },
+      };
+
+  /// Performs the single-die opening roll (قرعه تاس اول) for both players.
+  /// - If tied, stays in [GamePhase.openingRoll] so players re-roll.
+  /// - Otherwise, the player with the higher die starts immediately using both rolled dice.
+  OpeningRollResult rollOpeningDice({int? whiteDie, int? blackDie}) {
+    final w = whiteDie ?? (_random.nextInt(6) + 1);
+    final b = blackDie ?? (_random.nextInt(6) + 1);
+    assert(w >= 1 && w <= 6 && b >= 1 && b <= 6);
+
+    final roll = OpeningRollResult(whiteDie: w, blackDie: b);
+    _lastOpeningRoll = roll;
+    _rolledDice = [w, b];
+    _lastBlockedPlayer = null;
+    _turnUndoStack.clear();
+
+    if (roll.isTie) {
+      _remainingDice = const [];
+      _cachedLegalMoves = const [];
+      _phase = GamePhase.openingRoll;
+      return roll;
+    }
+
+    _currentPlayer = roll.starter!;
+    _remainingDice = [w, b];
+    _cachedLegalMoves =
+        BackgammonRules.legalFirstMoves(_board, _currentPlayer, _remainingDice);
+    if (_cachedLegalMoves.isEmpty) {
+      _lastBlockedPlayer = _currentPlayer;
+      _remainingDice = const [];
+      _currentPlayer = _currentPlayer.opponent;
+      _phase = GamePhase.waitingForRoll;
+    } else {
+      _phase = GamePhase.moving;
+    }
+    return roll;
+  }
+
   void confirmTurn() {
     if (!canConfirmTurn) return;
     _turnUndoStack.clear();
   }
 
-  /// Rolls two dice (or uses [die1]/[die2] for deterministic testing).
-  /// Rolling commits any pending finished turn of the previous player.
-  /// Doubles grant 4 moves. If no legal move exists, automatically passes turn.
   void rollDice({int? die1, int? die2}) {
     if (_phase != GamePhase.waitingForRoll) return;
 
@@ -111,7 +235,6 @@ class BackgammonGameController {
         BackgammonRules.legalFirstMoves(_board, _currentPlayer, _remainingDice);
 
     if (_cachedLegalMoves.isEmpty) {
-      // No legal moves for current player -> pass turn automatically.
       _lastBlockedPlayer = _currentPlayer;
       _remainingDice = const [];
       _currentPlayer = _currentPlayer.opponent;
@@ -121,15 +244,12 @@ class BackgammonGameController {
     }
   }
 
-  /// Executes [move] if it is currently legal. Returns true if applied.
   bool playMove(BackgammonMove move) {
     if (_phase != GamePhase.moving) return false;
     if (!_cachedLegalMoves.contains(move)) return false;
 
     final actingPlayer = _currentPlayer;
 
-    // Save snapshot so the player can undo even after finishing all dice,
-    // until either [confirmTurn] is tapped or the opponent rolls.
     _turnUndoStack.add(
       _TurnStepSnapshot(
         player: actingPlayer,
@@ -145,7 +265,6 @@ class BackgammonGameController {
     _remainingDice = updatedRemaining;
     _lastBlockedPlayer = null;
 
-    // Check for win immediately.
     final winResult = BackgammonRules.checkWinner(_board);
     if (winResult != null) {
       _result = winResult;
@@ -167,7 +286,6 @@ class BackgammonGameController {
         BackgammonRules.legalFirstMoves(_board, actingPlayer, _remainingDice);
 
     if (_cachedLegalMoves.isEmpty) {
-      // Remaining dice cannot be played -> pass turn (still undoable before next roll).
       _lastBlockedPlayer = actingPlayer;
       _remainingDice = const [];
       _currentPlayer = actingPlayer.opponent;
@@ -177,9 +295,6 @@ class BackgammonGameController {
     return true;
   }
 
-  /// Undoes the most recent move — works both mid-turn AND after the final move
-  /// of the turn (before [confirmTurn] or the next player's [rollDice]).
-  /// Restores the acting player, board (including hit & borne-off checkers), and die.
   BackgammonMove? undoLastMove() {
     if (!canUndo) return null;
 
@@ -194,18 +309,21 @@ class BackgammonGameController {
     return snapshot.move;
   }
 
-  /// Resets the match to the standard starting position.
   void reset({
     BoardState? initialBoard,
     Player startingPlayer = Player.white,
+    bool requireOpeningRoll = false,
   }) {
     _board = initialBoard ?? BoardState.initial();
     _currentPlayer = startingPlayer;
-    _phase = GamePhase.waitingForRoll;
+    _phase = requireOpeningRoll
+        ? GamePhase.openingRoll
+        : GamePhase.waitingForRoll;
     _rolledDice = const [];
     _remainingDice = const [];
     _result = null;
     _lastBlockedPlayer = null;
+    _lastOpeningRoll = null;
     _cachedLegalMoves = const [];
     _turnUndoStack.clear();
   }

@@ -1,21 +1,36 @@
+import 'dart:convert';
+
 import '../../engine/engine.dart';
 import '../board_theme.dart';
 import 'prefs_backend_io.dart'
     if (dart.library.js_interop) 'prefs_backend_web.dart' as backend;
 
-/// Saved match setup preferences (player names, target score, and board theme).
+/// Saved match setup preferences (player names, target score, board theme, and mute state).
 class MatchPreferences {
   const MatchPreferences({
     required this.whiteName,
     required this.blackName,
     required this.targetScore,
     required this.themeId,
+    required this.isMuted,
   });
 
   final String whiteName;
   final String blackName;
   final int targetScore;
   final BoardThemeId themeId;
+  final bool isMuted;
+}
+
+/// Snapshot of an unfinished match persisted so players can resume seamlessly.
+class SavedGameSession {
+  const SavedGameSession({
+    required this.game,
+    required this.match,
+  });
+
+  final BackgammonGameController game;
+  final MatchController match;
 }
 
 /// Zero-dependency persistence service backed by SharedPreferences on Android
@@ -29,12 +44,22 @@ class PrefsService {
   static const _keyBlackName = 'black_name';
   static const _keyTargetScore = 'target_score';
   static const _keyThemeId = 'theme_id';
+  static const _keyIsMuted = 'is_muted';
+  static const _keySavedGame = 'saved_game_v1';
 
   Future<MatchPreferences> loadMatchPreferences() async {
-    final whiteRaw = await backend.readPrefString(_keyWhiteName);
-    final blackRaw = await backend.readPrefString(_keyBlackName);
-    final targetRaw = await backend.readPrefString(_keyTargetScore);
-    final themeRaw = await backend.readPrefString(_keyThemeId);
+    final values = await Future.wait<String?>([
+      backend.readPrefString(_keyWhiteName),
+      backend.readPrefString(_keyBlackName),
+      backend.readPrefString(_keyTargetScore),
+      backend.readPrefString(_keyThemeId),
+      backend.readPrefString(_keyIsMuted),
+    ]);
+    final whiteRaw = values[0];
+    final blackRaw = values[1];
+    final targetRaw = values[2];
+    final themeRaw = values[3];
+    final mutedRaw = values[4];
 
     final whiteName = (whiteRaw != null && whiteRaw.trim().isNotEmpty)
         ? whiteRaw.trim()
@@ -48,12 +73,14 @@ class PrefsService {
         ? parsedTarget
         : 5;
     final themeId = BoardThemeId.fromStorageKey(themeRaw);
+    final isMuted = mutedRaw == 'true';
 
     return MatchPreferences(
       whiteName: whiteName,
       blackName: blackName,
       targetScore: targetScore,
       themeId: themeId,
+      isMuted: isMuted,
     );
   }
 
@@ -82,4 +109,53 @@ class PrefsService {
 
   Future<void> saveTheme(BoardThemeId themeId) =>
       backend.writePrefString(_keyThemeId, themeId.storageKey);
+
+  Future<bool> loadIsMuted() async {
+    final raw = await backend.readPrefString(_keyIsMuted);
+    return raw == 'true';
+  }
+
+  Future<void> saveIsMuted(bool muted) =>
+      backend.writePrefString(_keyIsMuted, muted ? 'true' : 'false');
+
+  /// Persists the current in-progress game & match state as compact JSON.
+  Future<void> saveGameSession(
+    BackgammonGameController game,
+    MatchController match,
+  ) async {
+    if (match.isMatchOver) {
+      await clearSavedGameSession();
+      return;
+    }
+    final payload = jsonEncode({
+      'game': game.toJson(),
+      'match': match.toJson(),
+    });
+    await backend.writePrefString(_keySavedGame, payload);
+  }
+
+  /// Restores the last saved unfinished game session, or `null` if none exists.
+  Future<SavedGameSession?> loadGameSession() async {
+    final raw = await backend.readPrefString(_keySavedGame);
+    if (raw == null || raw.trim().isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) return null;
+      final gameJson = decoded['game'];
+      final matchJson = decoded['match'];
+      if (gameJson is! Map<String, dynamic> ||
+          matchJson is! Map<String, dynamic>) {
+        return null;
+      }
+      final game = BackgammonGameController.fromJson(gameJson);
+      final match = MatchController.fromJson(matchJson);
+      if (match.isMatchOver) return null;
+      return SavedGameSession(game: game, match: match);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> clearSavedGameSession() =>
+      backend.writePrefString(_keySavedGame, '');
 }

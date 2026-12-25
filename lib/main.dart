@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'ui/board_theme.dart';
 import 'ui/screens/home_screen.dart';
+import 'ui/sound/sound_service.dart';
 import 'ui/storage/prefs_service.dart';
 import 'ui/theme.dart';
 
@@ -34,11 +35,12 @@ class _PersianBackgammonAppState extends State<PersianBackgammonApp> {
   void initState() {
     super.initState();
     _themeId = widget.initialTheme;
-    _loadSavedTheme();
+    _loadSavedStartupPrefs();
   }
 
-  Future<void> _loadSavedTheme() async {
+  Future<void> _loadSavedStartupPrefs() async {
     final prefs = await PrefsService.instance.loadMatchPreferences();
+    SoundService.instance.setMuted(prefs.isMuted, persist: false);
     if (!mounted) return;
     if (prefs.themeId != _themeId) {
       setState(() => _themeId = prefs.themeId);
