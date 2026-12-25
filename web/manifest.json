@@ -1,14 +1,25 @@
 {
-    "name": "تخت جمشید",
+    "id": "/takht-e-jamshid/",
+    "name": "تخت جمشید — تخته‌نرد ایرانی",
     "short_name": "تخت جمشید",
+    "lang": "fa",
+    "dir": "rtl",
     "start_url": ".",
+    "scope": ".",
     "display": "standalone",
+    "display_override": ["fullscreen", "standalone"],
     "background_color": "#140B06",
     "theme_color": "#3C1F10",
-    "description": "تخت جمشید — تخته‌نرد ایرانی دو نفره آفلاین",
+    "description": "تخت جمشید — بازی تخته‌نرد ایرانی دو نفره آفلاین با طراحی خاتم‌کاری و ۴ تم",
     "orientation": "landscape",
+    "categories": ["games", "board"],
     "prefer_related_applications": false,
     "icons": [
+        {
+            "src": "icons/apple-touch-icon.png",
+            "sizes": "180x180",
+            "type": "image/png"
+        },
         {
             "src": "icons/Icon-192.png",
             "sizes": "192x192",

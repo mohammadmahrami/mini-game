@@ -9,6 +9,12 @@
 </p>
 
 <p align="center">
+  <a href="https://mohammadmahrami.github.io/takht-e-jamshid/"><strong>🎮 اجرای نسخه وب (آیفون و همه گوشی‌ها) | Play Online</strong></a>
+  &nbsp;•&nbsp;
+  <a href="https://github.com/mohammadmahrami/takht-e-jamshid/releases/tag/v1.0.0"><strong>📲 دانلود APK اندروید</strong></a>
+</p>
+
+<p align="center">
   <a href="#فارسی">فارسی</a> • <a href="#english">English</a>
 </p>
 
@@ -67,6 +73,15 @@
 | سبز نمدی قهوه‌خانه‌ای |
 | :---: |
 | ![تم سبز نمدی قهوه‌خانه‌ای](screenshots/theme_ghahvekhaneh_green.png) |
+
+### 🌐 بازی آنلاین در مرورگر (آیفون و همه گوشی‌ها)
+برای بازی بدون نیاز به نصب روی آیفون، اندروید یا کامپیوتر، کافی است لینک زیر را باز کنید:
+
+**https://mohammadmahrami.github.io/takht-e-jamshid/**
+
+- در **آیفون (Safari)**، گوشی را افقی بچرخانید تا تخته به‌صورت کامل و روان نمایش داده شود؛ صدا با اولین لمس فعال می‌شود.
+- **افزودن به صفحه اصلی آیفون (تمام‌صفحه):** در Safari روی دکمه **Share** (اشتراک‌گذاری) بزنید و گزینه **Add to Home Screen** (افزودن به صفحه اصلی) را انتخاب کنید تا مثل یک اپ تمام‌صفحه با آیکن اختصاصی اجرا شود.
+- هر ۴ تم، نام بازیکن‌ها، جدول امتیاز مسابقه و برگشت کامل حرکت‌ها دقیقاً مثل نسخه اندروید در مرورگر کار می‌کنند و ذخیره می‌شوند.
 
 ### 📲 نصب روی گوشی اندروید
 1. از بخش **Releases** همین مخزن، فایل سبک **`app-arm64-v8a-release.apk`** (حدود **۱۶.۹ مگابایت** — مناسب بیش از ۹۵٪ گوشی‌های اندرویدی امروزی) را دانلود کنید.
@@ -149,6 +164,15 @@ Selectable with live miniature previews on the home screen (and persisted across
 | Teahouse Felt Green |
 | :---: |
 | ![Teahouse Felt Green](screenshots/theme_ghahvekhaneh_green.png) |
+
+### 🌐 Play in Browser (iPhone & All Devices)
+Friends can play immediately without installing anything by opening:
+
+**https://mohammadmahrami.github.io/takht-e-jamshid/**
+
+- On **iPhone (Safari)**, rotate the phone to landscape for the best full-board experience; wooden sound effects unlock automatically on the first touch.
+- **Add to Home Screen (Fullscreen PWA):** Tap **Share** in Safari → **Add to Home Screen** to launch Takht-e Jamshid fullscreen with its custom app icon.
+- All 4 themes, editable persisted player names, match scoreboard, and full-turn Undo work just like the Android app.
 
 ### 📲 Android Installation
 1. Open the **Releases** section of this repository and download **`app-arm64-v8a-release.apk`** (~**16.9 MB**, recommended for most modern 64-bit Android phones).

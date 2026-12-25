@@ -1,8 +1,10 @@
 // Lightweight Web Audio API synthesizer for authentic wooden Persian Backgammon sounds.
+// Includes iOS Safari first-touch unlock so audio works cleanly on iPhone & iPad.
 (function () {
   var ctx = null;
+  var unlocked = false;
 
-  function getContext() {
+  function ensureContext() {
     if (!ctx) {
       var AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return null;
@@ -13,6 +15,47 @@
     }
     return ctx;
   }
+
+  function unlockAudio() {
+    try {
+      var audio = ensureContext();
+      if (!audio) return;
+      // Play a silent 1-sample buffer inside the user gesture to unlock iOS Safari AudioContext.
+      var buffer = audio.createBuffer(1, 1, 22050);
+      var source = audio.createBufferSource();
+      source.buffer = buffer;
+      source.connect(audio.destination);
+      if (source.start) {
+        source.start(0);
+      } else if (source.noteOn) {
+        source.noteOn(0);
+      }
+      if (audio.state === 'running') {
+        unlocked = true;
+        detachUnlockListeners();
+      }
+    } catch (_) {}
+  }
+
+  function detachUnlockListeners() {
+    window.removeEventListener('touchstart', unlockAudio, true);
+    window.removeEventListener('touchend', unlockAudio, true);
+    window.removeEventListener('pointerdown', unlockAudio, true);
+    window.removeEventListener('click', unlockAudio, true);
+  }
+
+  // Listen for the first user gesture on capture phase (iOS Safari requirement).
+  window.addEventListener('touchstart', unlockAudio, { passive: true, capture: true });
+  window.addEventListener('touchend', unlockAudio, { passive: true, capture: true });
+  window.addEventListener('pointerdown', unlockAudio, { passive: true, capture: true });
+  window.addEventListener('click', unlockAudio, { passive: true, capture: true });
+
+  // Re-resume cleanly when returning from background on iOS.
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && ctx && ctx.state === 'suspended') {
+      ctx.resume().catch(function () {});
+    }
+  });
 
   function playWoodTap(audio, startTime, freqStart, freqEnd, gainPeak, duration) {
     var osc = audio.createOscillator();
@@ -71,7 +114,8 @@
 
   window.takhtehPlaySound = function (type) {
     try {
-      var audio = getContext();
+      if (!unlocked) unlockAudio();
+      var audio = ensureContext();
       if (!audio) return;
       var now = audio.currentTime;
 
