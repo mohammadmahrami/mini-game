@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../games/mensch/ui/mensch_screen.dart';
+import '../games/snakes_and_ladders/ui/snakes_screen.dart';
 import '../games/takht_e_jamshid/ui/screens/home_screen.dart';
 
 /// Preferred screen orientation for a registered mini-game.
@@ -51,25 +53,27 @@ class GameRegistry {
       badgeLabel: 'آماده بازی',
       builder: (_) => const HomeScreen(),
     ),
-    const GameEntry(
+    GameEntry(
       id: 'snakes_and_ladders',
       titleFa: 'مار و پله',
-      subtitleFa: 'بازی کلاسیک خانوادگی',
+      subtitleFa: 'کلاسیک ۱۰×۱۰ • ۲ تا ۴ نفره و هوش مصنوعی',
       icon: Icons.stairs_rounded,
       orientation: GameOrientation.portrait,
-      isAvailable: false,
-      accentColor: Color(0xFF289691),
-      badgeLabel: 'به‌زودی',
+      isAvailable: true,
+      accentColor: const Color(0xFF289691),
+      badgeLabel: 'آماده بازی',
+      builder: (_) => const SnakesEntryScreen(),
     ),
-    const GameEntry(
+    GameEntry(
       id: 'ludo_mench',
       titleFa: 'منچ',
-      subtitleFa: 'چهارنفره آفلاین روی یک گوشی',
+      subtitleFa: 'چهارنفره آفلاین با هوش مصنوعی و خانه‌های امن',
       icon: Icons.grid_view_rounded,
       orientation: GameOrientation.portrait,
-      isAvailable: false,
-      accentColor: Color(0xFF428AE0),
-      badgeLabel: 'به‌زودی',
+      isAvailable: true,
+      accentColor: const Color(0xFF428AE0),
+      badgeLabel: 'آماده بازی',
+      builder: (_) => const MenschEntryScreen(),
     ),
   ]);
 

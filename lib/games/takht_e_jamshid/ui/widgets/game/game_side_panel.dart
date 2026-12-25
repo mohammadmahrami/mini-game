@@ -25,6 +25,7 @@ class GameSidePanel extends StatelessWidget {
     required this.onUndo,
     required this.onConfirmTurn,
     required this.onReset,
+    required this.onEndGame,
     this.tabletopMode = false,
     this.isAiTurn = false,
   });
@@ -43,6 +44,7 @@ class GameSidePanel extends StatelessWidget {
   final VoidCallback onUndo;
   final VoidCallback onConfirmTurn;
   final VoidCallback onReset;
+  final VoidCallback onEndGame;
   final bool tabletopMode;
   final bool isAiTurn;
 
@@ -290,6 +292,34 @@ class GameSidePanel extends StatelessWidget {
                                   ? 'برگشت (${toPersianDigits(undoCount)})'
                                   : 'برگشت',
                               style: const TextStyle(fontSize: 11.5),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      SizedBox(
+                        height: 30,
+                        child: TextButton.icon(
+                          key: const ValueKey('end_game_button'),
+                          onPressed: onEndGame,
+                          style: TextButton.styleFrom(
+                            foregroundColor:
+                                Colors.redAccent.shade100.withValues(alpha: 0.92),
+                            padding: const EdgeInsets.symmetric(horizontal: 5),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(9),
+                              side: BorderSide(
+                                color: Colors.redAccent.withValues(alpha: 0.35),
+                              ),
+                            ),
+                          ),
+                          icon: const Icon(Icons.exit_to_app_rounded, size: 13),
+                          label: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'پایان و بازی جدید',
+                              style: TextStyle(fontSize: 10.5),
                             ),
                           ),
                         ),

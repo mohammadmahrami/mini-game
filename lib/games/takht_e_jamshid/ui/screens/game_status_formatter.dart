@@ -10,9 +10,15 @@ String formatBackgammonStatusHint({
   required int? selectedSource,
 }) {
   if (game.phase == GamePhase.openingRoll) {
+    if (game.pendingHumanOpeningDie != null) {
+      return 'تاس شما: ${toPersianDigits(game.pendingHumanOpeningDie!)} — قرعه هوش مصنوعی...';
+    }
     final opening = game.lastOpeningRoll;
     if (opening != null && opening.isTie) {
       return 'مساوی (${toPersianDigits(opening.whiteDie)})! دوباره قرعه بیندازید';
+    }
+    if (vsAi) {
+      return 'قرعه شروع: ابتدا شما تاس بیندازید';
     }
     return 'قرعه تک‌تاس برای شروع بازی';
   }

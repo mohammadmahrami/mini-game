@@ -76,6 +76,8 @@ class PrefsService {
   static const _keyAmoledDark = 'app_amoled_dark';
   static const _keyLastUpdateCheckMs = 'last_update_check_ms';
   static const _keySavedGame = 'saved_game_v1';
+  static const _keySavedSnakesGame = 'saved_snakes_game_v1';
+  static const _keySavedMenschGame = 'saved_mensch_game_v1';
 
   Future<MatchPreferences> loadMatchPreferences() async {
     final values = await Future.wait<String?>([
@@ -295,4 +297,26 @@ class PrefsService {
 
   Future<void> clearSavedGameSession() =>
       backend.writePrefString(_keySavedGame, '');
+
+  Future<void> saveSnakesSessionJson(String json) =>
+      backend.writePrefString(_keySavedSnakesGame, json);
+
+  Future<String?> loadSnakesSessionJson() async {
+    final raw = await backend.readPrefString(_keySavedSnakesGame);
+    return (raw != null && raw.trim().isNotEmpty) ? raw : null;
+  }
+
+  Future<void> clearSnakesSession() =>
+      backend.writePrefString(_keySavedSnakesGame, '');
+
+  Future<void> saveMenschSessionJson(String json) =>
+      backend.writePrefString(_keySavedMenschGame, json);
+
+  Future<String?> loadMenschSessionJson() async {
+    final raw = await backend.readPrefString(_keySavedMenschGame);
+    return (raw != null && raw.trim().isNotEmpty) ? raw : null;
+  }
+
+  Future<void> clearMenschSession() =>
+      backend.writePrefString(_keySavedMenschGame, '');
 }

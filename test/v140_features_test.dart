@@ -76,11 +76,11 @@ not-a-valid-hash  broken.apk
   });
 
   group('v1.4.0 GameRegistry', () {
-    test('Registers Takht-e Jamshid as active landscape game and upcoming items',
+    test('Registers Takht-e Jamshid, Snakes & Ladders, and Mensch as active games',
         () {
-      expect(GameRegistry.games, isNotEmpty);
-      expect(GameRegistry.availableGames.length, 1);
-      expect(GameRegistry.upcomingGames, isNotEmpty);
+      expect(GameRegistry.games.length, 3);
+      expect(GameRegistry.availableGames.length, 3);
+      expect(GameRegistry.upcomingGames, isEmpty);
 
       final takht = GameRegistry.findById('takht_e_jamshid');
       expect(takht, isNotNull);
@@ -89,10 +89,18 @@ not-a-valid-hash  broken.apk
       expect(takht.orientation, GameOrientation.landscape);
       expect(takht.builder, isNotNull);
 
-      for (final upcoming in GameRegistry.upcomingGames) {
-        expect(upcoming.isAvailable, isFalse);
-        expect(upcoming.badgeLabel, 'به‌زودی');
-      }
+      final snakes = GameRegistry.findById('snakes_and_ladders');
+      expect(snakes, isNotNull);
+      expect(snakes!.isAvailable, isTrue);
+      expect(snakes.orientation, GameOrientation.portrait);
+      expect(snakes.builder, isNotNull);
+
+      final mensch = GameRegistry.findById('ludo_mench');
+      expect(mensch, isNotNull);
+      expect(mensch!.isAvailable, isTrue);
+      expect(mensch.orientation, GameOrientation.portrait);
+      expect(mensch.builder, isNotNull);
+
       expect(GameRegistry.findById('nonexistent_game'), isNull);
     });
   });
@@ -115,7 +123,8 @@ not-a-valid-hash  broken.apk
 
       expect(find.text(AppConfig.appName), findsOneWidget);
       expect(find.text('تخت جمشید'), findsOneWidget);
-      expect(find.text('به‌زودی'), findsAtLeastNWidgets(1));
+      expect(find.text('مار و پله'), findsOneWidget);
+      expect(find.text('منچ'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('game_card_takht_e_jamshid')),
         findsOneWidget,

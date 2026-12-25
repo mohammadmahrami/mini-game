@@ -27,7 +27,7 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog>
   bool _isDownloading = false;
   bool _awaitingInstallPermission = false;
   String? _pendingVerifiedApkPath;
-  double _progress = 0.0;
+  DownloadProgress? _downloadProgress;
   String? _statusMessage;
   bool _isError = false;
 
@@ -90,7 +90,7 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog>
     setState(() {
       _isDownloading = true;
       _awaitingInstallPermission = false;
-      _progress = 0.0;
+      _downloadProgress = null;
       _isError = false;
       _statusMessage = 'در حال آماده‌سازی دانلود...';
     });
@@ -100,7 +100,7 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog>
         widget.info,
         onProgress: (p) {
           if (!mounted) return;
-          setState(() => _progress = p);
+          setState(() => _downloadProgress = p);
         },
         onPhaseChanged: (phaseMsg) {
           if (!mounted) return;
@@ -144,7 +144,9 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog>
   @override
   Widget build(BuildContext context) {
     final c = AppThemeScope.colorsOf(context);
-    final percentText = toPersianDigits((_progress * 100).round());
+    final dp = _downloadProgress;
+    final progressValue = dp?.fraction ?? 0.0;
+    final percentText = toPersianDigits((progressValue * 100).round());
     final sizeMb = widget.info.apkSizeBytes > 0
         ? (widget.info.apkSizeBytes / (1024 * 1024)).toStringAsFixed(1)
         : null;
@@ -279,15 +281,15 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog>
                   ClipRRect(
                     borderRadius: BorderRadius.circular(6),
                     child: LinearProgressIndicator(
-                      value: _progress > 0 ? _progress : null,
+                      value: progressValue > 0 ? progressValue : null,
                       minHeight: 7,
                       backgroundColor: c.surfaceElevated,
                       color: c.success,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 5),
                   Text(
-                    _progress > 0
+                    progressValue > 0
                         ? '${_statusMessage ?? 'در حال دانلود...'} ($percentText٪)'
                         : (_statusMessage ?? 'در حال آماده‌سازی...'),
                     textAlign: TextAlign.center,
@@ -297,6 +299,24 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog>
                       color: c.success,
                     ),
                   ),
+                  if (dp != null && dp.receivedBytes > 0) ...[
+                    const SizedBox(height: 2),
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Text(
+                        dp.speedLabel.isNotEmpty
+                            ? '${dp.sizeLabel}  •  ${dp.speedLabel}'
+                            : dp.sizeLabel,
+                        key: const ValueKey('update_download_metrics'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: c.textMuted,
+                        ),
+                      ),
+                    ),
+                  ],
                 ] else if (_statusMessage != null)
                   Text(
                     _statusMessage!,

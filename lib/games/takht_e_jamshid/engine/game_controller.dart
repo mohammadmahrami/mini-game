@@ -120,6 +120,10 @@ class BackgammonGameController {
         json['lastOpeningRoll'] as Map<String, dynamic>,
       );
     }
+    if (json['pendingHumanOpeningDie'] is num) {
+      controller._pendingHumanOpeningDie =
+          (json['pendingHumanOpeningDie'] as num).toInt();
+    }
     if (json['result'] is Map<String, dynamic>) {
       final resJson = json['result'] as Map<String, dynamic>;
       controller._result = GameResult(
@@ -159,6 +163,7 @@ class BackgammonGameController {
   GameResult? _result;
   Player? _lastBlockedPlayer;
   OpeningRollResult? _lastOpeningRoll;
+  int? _pendingHumanOpeningDie;
   List<BackgammonMove> _cachedLegalMoves = const [];
   final List<_TurnStepSnapshot> _turnUndoStack = [];
 
@@ -170,6 +175,7 @@ class BackgammonGameController {
   GameResult? get result => _result;
   Player? get lastBlockedPlayer => _lastBlockedPlayer;
   OpeningRollResult? get lastOpeningRoll => _lastOpeningRoll;
+  int? get pendingHumanOpeningDie => _pendingHumanOpeningDie;
 
   bool get canUndo => _phase != GamePhase.gameOver && _turnUndoStack.isNotEmpty;
 
@@ -200,6 +206,8 @@ class BackgammonGameController {
         'remainingDice': _remainingDice,
         if (_lastOpeningRoll != null)
           'lastOpeningRoll': _lastOpeningRoll!.toJson(),
+        if (_pendingHumanOpeningDie != null)
+          'pendingHumanOpeningDie': _pendingHumanOpeningDie,
         if (_lastBlockedPlayer != null)
           'lastBlockedPlayer': _lastBlockedPlayer!.name,
         if (_turnUndoStack.isNotEmpty)
@@ -211,6 +219,31 @@ class BackgammonGameController {
           },
       };
 
+  /// Step 1 of a two-step fair opening roll (used vs AI): rolls ONLY the
+  /// human player's die first and waits for [resolveAiOpeningDie].
+  int rollHumanOpeningDie({int? whiteDie}) {
+    final w = whiteDie ?? (_random.nextInt(6) + 1);
+    assert(w >= 1 && w <= 6);
+    _pendingHumanOpeningDie = w;
+    _lastOpeningRoll = null;
+    _rolledDice = [w];
+    _remainingDice = const [];
+    _cachedLegalMoves = const [];
+    _lastBlockedPlayer = null;
+    _turnUndoStack.clear();
+    _phase = GamePhase.openingRoll;
+    return w;
+  }
+
+  /// Step 2 of a two-step fair opening roll (used vs AI): rolls the AI's die
+  /// against [pendingHumanOpeningDie] and determines who starts. If tied,
+  /// [pendingHumanOpeningDie] resets to `null` so the human rolls first again.
+  OpeningRollResult resolveAiOpeningDie({int? blackDie}) {
+    final w = _pendingHumanOpeningDie ?? (_random.nextInt(6) + 1);
+    _pendingHumanOpeningDie = null;
+    return rollOpeningDice(whiteDie: w, blackDie: blackDie);
+  }
+
   /// Performs the single-die opening roll (قرعه تاس اول) for both players.
   /// - If tied, stays in [GamePhase.openingRoll] so players re-roll.
   /// - Otherwise, the player with the higher die starts immediately using both rolled dice.
@@ -220,6 +253,7 @@ class BackgammonGameController {
     assert(w >= 1 && w <= 6 && b >= 1 && b <= 6);
 
     final roll = OpeningRollResult(whiteDie: w, blackDie: b);
+    _pendingHumanOpeningDie = null;
     _lastOpeningRoll = roll;
     _rolledDice = [w, b];
     _lastBlockedPlayer = null;
@@ -357,6 +391,7 @@ class BackgammonGameController {
     _result = null;
     _lastBlockedPlayer = null;
     _lastOpeningRoll = null;
+    _pendingHumanOpeningDie = null;
     _cachedLegalMoves = const [];
     _turnUndoStack.clear();
   }

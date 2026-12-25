@@ -94,7 +94,7 @@ class UpdateService {
 
   Future<InstallAttemptResult> downloadAndInstall(
     ReleaseUpdateInfo info, {
-    required void Function(double progress) onProgress,
+    required void Function(DownloadProgress progress) onProgress,
     void Function(String phaseMessage)? onPhaseChanged,
   }) {
     return backend.downloadAndInstallApk(

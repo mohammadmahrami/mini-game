@@ -10,7 +10,9 @@ void main() {
   group('v1.6.0 Repo Branding & mini-game APK Parsing', () {
     test('AppConfig points to mini-game repository and URLs', () {
       expect(AppConfig.appName, 'Mini Game');
-      expect(AppConfig.appVersion, '1.6.0');
+      final parsed = SemVer.tryParse(AppConfig.appVersion);
+      expect(parsed, isNotNull);
+      expect(parsed!.compareTo(const SemVer(1, 6, 0)), greaterThanOrEqualTo(0));
       expect(AppConfig.githubRepo, 'mini-game');
       expect(
         AppConfig.latestReleaseApiUrl,

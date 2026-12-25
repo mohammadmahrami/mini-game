@@ -35,8 +35,11 @@ class GameAiRunner {
   bool get isAiControllingTurn =>
       vsAi &&
       game.phase != GamePhase.gameOver &&
-      (game.phase == GamePhase.openingRoll ||
-          (game.currentPlayer == Player.black && !game.canConfirmTurn));
+      ((game.phase == GamePhase.openingRoll &&
+              game.pendingHumanOpeningDie != null) ||
+          (game.phase != GamePhase.openingRoll &&
+              game.currentPlayer == Player.black &&
+              !game.canConfirmTurn));
 
   void cancel() {
     _sessionToken++;
@@ -54,10 +57,15 @@ class GameAiRunner {
     final token = _sessionToken;
 
     if (game.phase == GamePhase.openingRoll) {
-      final delayMs = game.lastOpeningRoll?.isTie == true ? 650 : 520;
-      _timer = Timer(Duration(milliseconds: delayMs), () {
+      // Fair opening roll: wait until the human rolls first, then AI rolls
+      // after a short natural pause (~500 ms).
+      if (game.pendingHumanOpeningDie == null) return;
+      _timer = Timer(const Duration(milliseconds: 500), () {
         if (!isMounted() || token != _sessionToken) return;
-        if (game.phase != GamePhase.openingRoll) return;
+        if (game.phase != GamePhase.openingRoll ||
+            game.pendingHumanOpeningDie == null) {
+          return;
+        }
         onRollOpening();
         scheduleIfNeeded();
       });

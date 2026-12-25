@@ -237,7 +237,7 @@ void main() {
     });
 
     testWidgets(
-        'AI auto-triggers opening roll on fresh single-player game and disposes cleanly',
+        'Fair opening roll waits for human tap first, then AI rolls and disposes cleanly',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(844, 390);
       tester.view.devicePixelRatio = 1.0;
@@ -271,7 +271,17 @@ void main() {
       );
 
       expect(game.phase, GamePhase.openingRoll);
-      await tester.pump(const Duration(milliseconds: 650));
+      // AI must NOT roll before the human taps!
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(game.pendingHumanOpeningDie, isNull);
+      expect(game.lastOpeningRoll, isNull);
+
+      // Human taps opening roll first; after ~500ms AI resolves its die.
+      await tester.tap(find.byKey(const ValueKey('opening_roll_button')));
+      await tester.pump();
+      expect(game.pendingHumanOpeningDie, isNotNull);
+
+      await tester.pump(const Duration(milliseconds: 600));
       expect(game.lastOpeningRoll, isNotNull);
 
       // Pump past any follow-up timers and dispose cleanly without error.

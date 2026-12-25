@@ -13,7 +13,7 @@ Future<Map<String, dynamic>?> fetchLatestReleaseJson({
 
 Future<InstallAttemptResult> downloadAndInstallApk(
   ReleaseUpdateInfo info, {
-  required void Function(double progress) onProgress,
+  required void Function(DownloadProgress progress) onProgress,
   void Function(String phaseMessage)? onPhaseChanged,
 }) async {
   throw UnsupportedError('In-app APK updates are only supported on Android.');

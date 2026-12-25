@@ -120,6 +120,153 @@ class ChecksumMismatchException implements Exception {
   String toString() => message;
 }
 
+/// Live progress snapshot emitted during APK download (throttled for 60/120Hz UI).
+class DownloadProgress {
+  const DownloadProgress({
+    required this.receivedBytes,
+    required this.totalBytes,
+    this.bytesPerSecond = 0.0,
+  });
+
+  final int receivedBytes;
+  final int totalBytes;
+  final double bytesPerSecond;
+
+  double get fraction =>
+      totalBytes > 0 ? (receivedBytes / totalBytes).clamp(0.0, 1.0) : 0.0;
+
+  /// Human-readable downloaded / total size, e.g. `"8.4 / 18.4 MB"`.
+  String get sizeLabel {
+    final receivedMb = (receivedBytes / (1024 * 1024)).toStringAsFixed(1);
+    if (totalBytes > 0) {
+      final totalMb = (totalBytes / (1024 * 1024)).toStringAsFixed(1);
+      return '$receivedMb / $totalMb MB';
+    }
+    return '$receivedMb MB';
+  }
+
+  /// Human-readable live throughput, e.g. `"4.2 MB/s"` or `"650 KB/s"`.
+  String get speedLabel {
+    if (bytesPerSecond <= 0) return '';
+    if (bytesPerSecond >= 1024 * 1024) {
+      return '${(bytesPerSecond / (1024 * 1024)).toStringAsFixed(1)} MB/s';
+    }
+    return '${(bytesPerSecond / 1024).round()} KB/s';
+  }
+}
+
+/// Inclusive byte range (`start..end`) for parallel HTTP Range downloading.
+class ByteRange {
+  const ByteRange(this.start, this.end);
+
+  final int start;
+  final int end;
+
+  int get length => end - start + 1;
+  String get headerValue => 'bytes=$start-$end';
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ByteRange && start == other.start && end == other.end;
+
+  @override
+  int get hashCode => Object.hash(start, end);
+
+  @override
+  String toString() => 'ByteRange($start-$end)';
+}
+
+/// Splits [totalBytes] into up to [partCount] contiguous inclusive [ByteRange]s
+/// covering `[0, totalBytes - 1]` with zero gaps and zero overlaps.
+List<ByteRange> splitIntoByteRanges(int totalBytes, int partCount) {
+  if (totalBytes <= 0 || partCount <= 0) return const [];
+  final effectiveParts = partCount > totalBytes ? totalBytes : partCount;
+  final baseSize = totalBytes ~/ effectiveParts;
+  final remainder = totalBytes % effectiveParts;
+
+  final ranges = <ByteRange>[];
+  var offset = 0;
+  for (var i = 0; i < effectiveParts; i++) {
+    final size = baseSize + (i < remainder ? 1 : 0);
+    final end = offset + size - 1;
+    ranges.add(ByteRange(offset, end));
+    offset = end + 1;
+  }
+  return ranges;
+}
+
+/// Throttles download progress callbacks and computes smoothed throughput so
+/// high-speed chunk streams never flood Flutter's widget tree with `setState`.
+class ProgressThrottler {
+  ProgressThrottler({
+    this.minIntervalMs = 150,
+    this.minDeltaFraction = 0.015,
+  });
+
+  final int minIntervalMs;
+  final double minDeltaFraction;
+
+  int? _lastEmitMs;
+  int _lastEmitBytes = 0;
+  double _lastEmitFraction = -1.0;
+  double _smoothedBps = 0.0;
+
+  /// Returns a [DownloadProgress] if the update should be forwarded to UI,
+  /// or `null` if it should be coalesced.
+  DownloadProgress? record({
+    required int receivedBytes,
+    required int totalBytes,
+    required int nowMs,
+    bool force = false,
+  }) {
+    final fraction =
+        totalBytes > 0 ? (receivedBytes / totalBytes).clamp(0.0, 1.0) : 0.0;
+    final isComplete = totalBytes > 0 && receivedBytes >= totalBytes;
+
+    if (_lastEmitMs == null) {
+      _lastEmitMs = nowMs;
+      _lastEmitBytes = receivedBytes;
+      _lastEmitFraction = fraction;
+      return DownloadProgress(
+        receivedBytes: receivedBytes,
+        totalBytes: totalBytes,
+        bytesPerSecond: 0.0,
+      );
+    }
+
+    final elapsedMs = nowMs - _lastEmitMs!;
+    final deltaFraction = (fraction - _lastEmitFraction).abs();
+
+    final shouldEmit = force ||
+        isComplete ||
+        elapsedMs >= minIntervalMs ||
+        (deltaFraction >= minDeltaFraction && elapsedMs >= 50);
+
+    if (!shouldEmit) return null;
+
+    if (elapsedMs > 0) {
+      final deltaBytes = receivedBytes - _lastEmitBytes;
+      if (deltaBytes >= 0) {
+        final instantBps = (deltaBytes * 1000.0) / elapsedMs;
+        _smoothedBps = _smoothedBps <= 0
+            ? instantBps
+            : (_smoothedBps * 0.65) + (instantBps * 0.35);
+      }
+    }
+
+    _lastEmitMs = nowMs;
+    _lastEmitBytes = receivedBytes;
+    _lastEmitFraction = fraction;
+
+    return DownloadProgress(
+      receivedBytes: receivedBytes,
+      totalBytes: totalBytes,
+      bytesPerSecond: _smoothedBps,
+    );
+  }
+}
+
 /// Result of attempting to download/install an APK update.
 class InstallAttemptResult {
   const InstallAttemptResult({

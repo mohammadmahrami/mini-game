@@ -278,3 +278,50 @@ class _DiePipsPainter extends CustomPainter {
       oldDelegate.dieColors.pipColor != dieColors.pipColor ||
       oldDelegate.dieColors.onePipColor != dieColors.onePipColor;
 }
+
+/// Reusable single 3D-shaded die shared across Mini Game's portrait games
+/// (Snakes & Ladders, Mensch) using the user's selected [DiceColorId].
+class DieWidget extends StatelessWidget {
+  const DieWidget({
+    super.key,
+    required this.value,
+    this.size = 44,
+  });
+
+  final int value;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = BoardThemeScope.of(context);
+    final diceColorId = BoardThemeScope.diceColorOf(context);
+    final dieColors = DiceColors.of(diceColorId, p);
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(size * 0.24),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [dieColors.top, dieColors.mid, dieColors.bottom],
+        ),
+        border: Border.all(
+          color: p.goldBright,
+          width: 1.5,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.38),
+            blurRadius: 5,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: CustomPaint(
+        painter: _DiePipsPainter(value.clamp(1, 6), dieColors),
+      ),
+    );
+  }
+}

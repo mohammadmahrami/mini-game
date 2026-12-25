@@ -338,15 +338,27 @@ class _FeaturedGameCard extends StatelessWidget {
                     width: 50,
                     height: 50,
                     decoration: BoxDecoration(
-                      color: colors.isDark
-                          ? const Color(0xFF241108)
-                          : colors.accent.withValues(alpha: 0.12),
+                      color: game.id == 'takht_e_jamshid'
+                          ? (colors.isDark
+                              ? const Color(0xFF241108)
+                              : colors.accent.withValues(alpha: 0.12))
+                          : game.accentColor.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: colors.accent.withValues(alpha: 0.55),
+                        color: game.id == 'takht_e_jamshid'
+                            ? colors.accent.withValues(alpha: 0.55)
+                            : game.accentColor.withValues(alpha: 0.55),
                       ),
                     ),
-                    child: const Center(child: KhatamStarEmblem(size: 30)),
+                    child: Center(
+                      child: game.id == 'takht_e_jamshid'
+                          ? const KhatamStarEmblem(size: 30)
+                          : Icon(
+                              game.icon,
+                              size: 28,
+                              color: game.accentColor,
+                            ),
+                    ),
                   ),
                   const SizedBox(width: 14),
                   Expanded(

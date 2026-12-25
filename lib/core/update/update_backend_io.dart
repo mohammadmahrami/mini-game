@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart';
 
 import '../config/app_config.dart';
@@ -10,7 +11,18 @@ import 'update_models.dart';
 
 const _updaterChannel = MethodChannel('com.takhteh.persian_backgammon/updater');
 
+const int _parallelConnections = 4;
+const int _minParallelSizeBytes = 512 * 1024; // 512 KB
+
 bool get isInAppUpdateSupported => Platform.isAndroid;
+
+/// Top-level isolate entry point that computes the lowercase SHA-256 hex digest
+/// of [filePath] without blocking the Flutter UI isolate.
+Future<String> computeFileSha256InIsolate(String filePath) async {
+  final file = File(filePath);
+  final digest = await sha256.bind(file.openRead()).first;
+  return digest.toString();
+}
 
 Future<Map<String, dynamic>?> fetchDeviceUpdateInfo() async {
   if (!Platform.isAndroid) return null;
@@ -62,22 +74,249 @@ Future<String?> _fetchTextFile(
   }
 }
 
-class _SingleDigestSink implements Sink<Digest> {
-  Digest? value;
+class _ProbeResult {
+  const _ProbeResult({
+    required this.finalUri,
+    required this.totalBytes,
+    required this.supportsRanges,
+  });
 
-  @override
-  void add(Digest data) => value = data;
-
-  @override
-  void close() {}
+  final Uri finalUri;
+  final int totalBytes;
+  final bool supportsRanges;
 }
 
-/// Downloads [info.apkUrl] into `<cacheDir>/updates/<apkFileName>`, verifies
-/// its SHA-256 digest against `checksums.txt` (when attached to the release),
-/// and invokes Android's FileProvider package installer.
+/// Follows GitHub Release -> CDN redirects manually and probes whether the
+/// final CDN URL supports `HTTP Range` requests plus its exact byte length.
+Future<_ProbeResult> _probeDownloadTarget(
+  HttpClient client,
+  Uri initialUri,
+  int fallbackTotalBytes,
+) async {
+  var currentUri = initialUri;
+  const maxRedirects = 8;
+
+  for (var hop = 0; hop < maxRedirects; hop++) {
+    final req = await client.openUrl('HEAD', currentUri);
+    req.followRedirects = false;
+    req.headers.set(HttpHeaders.userAgentHeader, 'MiniGame-App');
+    req.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
+    final res = await req.close();
+    await res.drain<void>();
+
+    if (res.isRedirect) {
+      final location = res.headers.value(HttpHeaders.locationHeader);
+      if (location != null && location.isNotEmpty) {
+        currentUri = currentUri.resolve(location);
+        continue;
+      }
+    }
+
+    if (res.statusCode == 200) {
+      final acceptRanges =
+          res.headers.value(HttpHeaders.acceptRangesHeader)?.toLowerCase() ??
+              '';
+      final length =
+          res.contentLength > 0 ? res.contentLength : fallbackTotalBytes;
+      return _ProbeResult(
+        finalUri: currentUri,
+        totalBytes: length,
+        supportsRanges: acceptRanges.contains('bytes') && length > 0,
+      );
+    }
+
+    // Some CDNs disallow HEAD (403/405); probe with a 1-byte Range GET instead.
+    break;
+  }
+
+  try {
+    final rangeReq = await client.getUrl(currentUri);
+    rangeReq.followRedirects = true;
+    rangeReq.headers.set(HttpHeaders.userAgentHeader, 'MiniGame-App');
+    rangeReq.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
+    rangeReq.headers.set(HttpHeaders.rangeHeader, 'bytes=0-0');
+    final rangeRes = await rangeReq.close();
+    await rangeRes.drain<void>();
+    if (rangeRes.statusCode == 206) {
+      final contentRange =
+          rangeRes.headers.value(HttpHeaders.contentRangeHeader) ?? '';
+      final slashIdx = contentRange.lastIndexOf('/');
+      final parsedTotal = slashIdx != -1
+          ? int.tryParse(contentRange.substring(slashIdx + 1).trim())
+          : null;
+      final total = (parsedTotal != null && parsedTotal > 0)
+          ? parsedTotal
+          : fallbackTotalBytes;
+      return _ProbeResult(
+        finalUri: currentUri,
+        totalBytes: total,
+        supportsRanges: total > 0,
+      );
+    }
+  } catch (_) {
+    // Fall back to single-stream download.
+  }
+
+  return _ProbeResult(
+    finalUri: currentUri,
+    totalBytes: fallbackTotalBytes,
+    supportsRanges: false,
+  );
+}
+
+/// Downloads [targetUri] in parallel using HTTP Range requests into temp part
+/// files and merges them into [targetFile]. Throws on any mismatch so the
+/// caller can fall back cleanly to single-stream download.
+Future<void> _downloadParallelRanges({
+  required HttpClient client,
+  required Uri targetUri,
+  required int totalBytes,
+  required Directory updatesDir,
+  required File targetFile,
+  required void Function(DownloadProgress progress) onProgress,
+}) async {
+  final ranges = splitIntoByteRanges(totalBytes, _parallelConnections);
+  final partFiles = <File>[
+    for (var i = 0; i < ranges.length; i++)
+      File('${updatesDir.path}${Platform.pathSeparator}part_$i.tmp'),
+  ];
+
+  final throttler = ProgressThrottler();
+  final stopwatch = Stopwatch()..start();
+  var totalReceived = 0;
+
+  try {
+    await Future.wait<void>([
+      for (var i = 0; i < ranges.length; i++)
+        () async {
+          final range = ranges[i];
+          final partFile = partFiles[i];
+          final req = await client.getUrl(targetUri);
+          req.headers.set(HttpHeaders.userAgentHeader, 'MiniGame-App');
+          req.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
+          req.headers.set(HttpHeaders.rangeHeader, range.headerValue);
+          final res = await req.close();
+          if (res.statusCode != 206) {
+            await res.drain<void>();
+            throw HttpException(
+              'Range request not honored (HTTP ${res.statusCode})',
+            );
+          }
+
+          var partBytes = 0;
+          final sink = partFile.openWrite();
+          try {
+            await for (final chunk in res) {
+              sink.add(chunk);
+              partBytes += chunk.length;
+              totalReceived += chunk.length;
+              final update = throttler.record(
+                receivedBytes: totalReceived,
+                totalBytes: totalBytes,
+                nowMs: stopwatch.elapsedMilliseconds,
+              );
+              if (update != null) {
+                onProgress(update);
+              }
+            }
+          } finally {
+            await sink.close();
+          }
+          if (partBytes != range.length) {
+            throw HttpException(
+              'Incomplete part $i: got $partBytes / ${range.length}',
+            );
+          }
+        }(),
+    ]);
+
+    // Merge parts sequentially into targetFile using buffered streaming.
+    final outSink = targetFile.openWrite();
+    try {
+      for (final partFile in partFiles) {
+        await outSink.addStream(partFile.openRead());
+      }
+    } finally {
+      await outSink.close();
+    }
+
+    final finalProgress = throttler.record(
+      receivedBytes: totalBytes,
+      totalBytes: totalBytes,
+      nowMs: stopwatch.elapsedMilliseconds,
+      force: true,
+    );
+    if (finalProgress != null) {
+      onProgress(finalProgress);
+    }
+  } finally {
+    for (final partFile in partFiles) {
+      try {
+        if (partFile.existsSync()) partFile.deleteSync();
+      } catch (_) {}
+    }
+  }
+}
+
+/// Buffered single-stream download with `Accept-Encoding: identity` and
+/// throttled progress callbacks.
+Future<void> _downloadSingleStream({
+  required HttpClient client,
+  required Uri targetUri,
+  required int fallbackTotalBytes,
+  required File targetFile,
+  required void Function(DownloadProgress progress) onProgress,
+}) async {
+  final request = await client.getUrl(targetUri);
+  request.headers.set(HttpHeaders.userAgentHeader, 'MiniGame-App');
+  request.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
+  final response = await request.close();
+  if (response.statusCode != 200) {
+    throw HttpException('خطا در دانلود فایل (کد ${response.statusCode})');
+  }
+
+  final totalBytes =
+      response.contentLength > 0 ? response.contentLength : fallbackTotalBytes;
+  final throttler = ProgressThrottler();
+  final stopwatch = Stopwatch()..start();
+  var received = 0;
+
+  final sink = targetFile.openWrite();
+  try {
+    await for (final chunk in response) {
+      sink.add(chunk);
+      received += chunk.length;
+      final update = throttler.record(
+        receivedBytes: received,
+        totalBytes: totalBytes,
+        nowMs: stopwatch.elapsedMilliseconds,
+      );
+      if (update != null) {
+        onProgress(update);
+      }
+    }
+  } finally {
+    await sink.close();
+  }
+
+  final finalProgress = throttler.record(
+    receivedBytes: totalBytes > 0 ? totalBytes : received,
+    totalBytes: totalBytes > 0 ? totalBytes : received,
+    nowMs: stopwatch.elapsedMilliseconds,
+    force: true,
+  );
+  if (finalProgress != null) {
+    onProgress(finalProgress);
+  }
+}
+
+/// Downloads [info.apkUrl] into `<cacheDir>/updates/<apkFileName>` using
+/// parallel HTTP Range connections (with automatic single-stream fallback),
+/// verifies SHA-256 off the main isolate via [compute], and invokes Android's
+/// FileProvider package installer.
 Future<InstallAttemptResult> downloadAndInstallApk(
   ReleaseUpdateInfo info, {
-  required void Function(double progress) onProgress,
+  required void Function(DownloadProgress progress) onProgress,
   void Function(String phaseMessage)? onPhaseChanged,
 }) async {
   final devInfo = await fetchDeviceUpdateInfo();
@@ -110,12 +349,15 @@ Future<InstallAttemptResult> downloadAndInstallApk(
     await updatesDir.create(recursive: true);
   }
 
-  // Clean up any older cached APKs before downloading the new one.
+  // Clean up any older cached APKs or leftover temp parts before downloading.
   for (final entity in updatesDir.listSync()) {
-    if (entity is File && entity.path.toLowerCase().endsWith('.apk')) {
-      try {
-        entity.deleteSync();
-      } catch (_) {}
+    if (entity is File) {
+      final lower = entity.path.toLowerCase();
+      if (lower.endsWith('.apk') || lower.endsWith('.tmp')) {
+        try {
+          entity.deleteSync();
+        } catch (_) {}
+      }
     }
   }
 
@@ -124,45 +366,57 @@ Future<InstallAttemptResult> downloadAndInstallApk(
       File('${updatesDir.path}${Platform.pathSeparator}$safeName');
 
   onPhaseChanged?.call('در حال دانلود نسخه جدید...');
-  final digestOutput = _SingleDigestSink();
-  final hashSink = sha256.startChunkedConversion(digestOutput);
 
-  final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
+  final client = HttpClient()
+    ..connectionTimeout = const Duration(seconds: 12)
+    ..maxConnectionsPerHost = _parallelConnections + 2
+    ..autoUncompress = false;
+
   try {
-    final request = await client.getUrl(Uri.parse(info.apkUrl));
-    request.headers.set(HttpHeaders.userAgentHeader, 'MiniGame-App');
-    final response = await request.close();
-    if (response.statusCode != 200) {
-      throw HttpException('خطا در دانلود فایل (کد ${response.statusCode})');
+    final initialUri = Uri.parse(info.apkUrl);
+    final probe =
+        await _probeDownloadTarget(client, initialUri, info.apkSizeBytes);
+
+    var downloaded = false;
+    if (probe.supportsRanges && probe.totalBytes >= _minParallelSizeBytes) {
+      try {
+        await _downloadParallelRanges(
+          client: client,
+          targetUri: probe.finalUri,
+          totalBytes: probe.totalBytes,
+          updatesDir: updatesDir,
+          targetFile: targetFile,
+          onProgress: onProgress,
+        );
+        downloaded = true;
+      } catch (_) {
+        // Clean partial target and fall back to single-stream download.
+        try {
+          if (targetFile.existsSync()) targetFile.deleteSync();
+        } catch (_) {}
+      }
     }
 
-    final totalBytes =
-        response.contentLength > 0 ? response.contentLength : info.apkSizeBytes;
-    var received = 0;
-    final sink = targetFile.openWrite();
-    try {
-      await for (final chunk in response) {
-        sink.add(chunk);
-        hashSink.add(chunk);
-        received += chunk.length;
-        if (totalBytes > 0) {
-          onProgress((received / totalBytes).clamp(0.0, 1.0));
-        }
-      }
-      await sink.flush();
-    } finally {
-      await sink.close();
+    if (!downloaded) {
+      await _downloadSingleStream(
+        client: client,
+        targetUri: probe.finalUri,
+        fallbackTotalBytes: probe.totalBytes,
+        targetFile: targetFile,
+        onProgress: onProgress,
+      );
     }
-    hashSink.close();
-    onProgress(1.0);
   } finally {
     client.close(force: true);
   }
 
-  // 2. Verify SHA-256 before launching Android package installer.
+  // 2. Verify SHA-256 in a background isolate so UI never freezes at 100%.
   if (expectedSha256 != null) {
     onPhaseChanged?.call('در حال بررسی اصالت فایل دانلودشده (SHA-256)...');
-    final actualSha256 = digestOutput.value?.toString() ?? '';
+    final actualSha256 = await compute(
+      computeFileSha256InIsolate,
+      targetFile.path,
+    );
     if (!ChecksumVerifier.matches(actualSha256, expectedSha256)) {
       try {
         if (targetFile.existsSync()) targetFile.deleteSync();

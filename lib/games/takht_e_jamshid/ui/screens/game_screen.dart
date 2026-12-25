@@ -69,7 +69,7 @@ class _GameScreenState extends State<GameScreen> {
       difficulty: widget.aiDifficulty,
       game: _game,
       isMounted: () => mounted,
-      onRollOpening: _performOpeningRoll,
+      onRollOpening: _performAiOpeningRoll,
       onRollForAi: _performAiDiceRoll,
       onApplyAiMove: _performAiMove,
       onConfirmAiTurn: _performAiConfirmTurn,
@@ -114,7 +114,22 @@ class _GameScreenState extends State<GameScreen> {
   void _performOpeningRoll() {
     _sound.play(GameSound.dice);
     setState(() {
-      _game.rollOpeningDice();
+      if (widget.vsAi) {
+        _game.rollHumanOpeningDie();
+      } else {
+        _game.rollOpeningDice();
+      }
+      _rollSequence++;
+      _selectedSource = null;
+      _syncAutoSelection();
+    });
+    _persistSession();
+  }
+
+  void _performAiOpeningRoll() {
+    _sound.play(GameSound.dice);
+    setState(() {
+      _game.resolveAiOpeningDie();
       _rollSequence++;
       _selectedSource = null;
       _syncAutoSelection();
@@ -185,7 +200,7 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _handleOpeningRoll() {
-    if (_game.phase != GamePhase.openingRoll) return;
+    if (_game.phase != GamePhase.openingRoll || _isAiActive) return;
     _performOpeningRoll();
     _aiRunner.scheduleIfNeeded();
   }
@@ -363,6 +378,51 @@ class _GameScreenState extends State<GameScreen> {
     _persistSession();
   }
 
+  Future<void> _confirmEndGameAndExit() async {
+    final p = BoardThemeScope.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: p.woodDarkest,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: p.goldAccent.withValues(alpha: 0.5)),
+        ),
+        title: Text(
+          'پایان بازی و شروع جدید',
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.bold,
+            color: p.goldBright,
+          ),
+        ),
+        content: Text(
+          'بازی فعلی به پایان می‌رسد و ذخیره آن پاک می‌شود تا بتوانید بازی جدیدی شروع کنید. مطمئن هستید؟',
+          style: TextStyle(fontSize: 12.5, height: 1.5, color: p.textCream),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text('انصراف', style: TextStyle(color: p.textMuted)),
+          ),
+          ElevatedButton(
+            key: const ValueKey('confirm_end_game_button'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent.shade700,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('پایان بازی'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    _aiRunner.cancel();
+    PrefsService.instance.clearSavedGameSession();
+    Navigator.of(context).pop();
+  }
+
   void _openScoreboard() {
     showDialog<void>(
       context: context,
@@ -418,6 +478,7 @@ class _GameScreenState extends State<GameScreen> {
                     onUndo: _handleUndo,
                     onConfirmTurn: _handleConfirmTurn,
                     onReset: _handleNewMatch,
+                    onEndGame: _confirmEndGameAndExit,
                   ),
                   Expanded(
                     child: BackgammonBoard(
