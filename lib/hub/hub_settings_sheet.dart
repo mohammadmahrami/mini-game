@@ -8,11 +8,12 @@ import '../core/theme/app_theme.dart';
 import '../core/theme/board_theme.dart';
 import '../core/widgets/dice_color_picker.dart';
 import '../core/widgets/update_check_row.dart';
+import 'settings/hub_theme_controls.dart';
+import 'settings/hub_toggle_tile.dart';
 
-/// General Mini Game settings bottom sheet featuring:
-/// - Live ThemeMode selector (System / Dark / Light)
-/// - Live 5-palette Accent Color picker
-/// - Global Sound toggle, Shared Dice Color picker & Android Update Check
+/// General Mini Game settings bottom sheet (modularized for maintainability):
+/// Language (FA/EN), ThemeMode, AMOLED Dark, 5 Accents, Sound, Haptics,
+/// Shared Dice Color, and Android Update Check.
 Future<void> showHubSettingsSheet(BuildContext context) {
   final boardPalette = BoardThemeScope.of(context);
   final boardScope = BoardThemeScope.maybeScope(context);
@@ -59,11 +60,8 @@ Future<void> showHubSettingsSheet(BuildContext context) {
                   children: [
                     Row(
                       children: [
-                        Icon(
-                          Icons.settings_rounded,
-                          color: c.accentStrong,
-                          size: 21,
-                        ),
+                        Icon(Icons.settings_rounded,
+                            color: c.accentStrong, size: 21),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -81,13 +79,10 @@ Future<void> showHubSettingsSheet(BuildContext context) {
                         ),
                         IconButton(
                           key: const ValueKey('hub_settings_close_button'),
-                          tooltip: 'بستن',
+                          tooltip: en ? 'Close' : 'بستن',
                           onPressed: () => Navigator.of(sheetContext).pop(),
-                          icon: Icon(
-                            Icons.close_rounded,
-                            color: c.textPrimary,
-                            size: 20,
-                          ),
+                          icon: Icon(Icons.close_rounded,
+                              color: c.textPrimary, size: 20),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(
                             minWidth: 32,
@@ -97,61 +92,16 @@ Future<void> showHubSettingsSheet(BuildContext context) {
                       ],
                     ),
                     const SizedBox(height: 12),
-
-                    // Language switcher (FA RTL / EN LTR)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: c.surfaceMuted,
-                        borderRadius: BorderRadius.circular(11),
-                        border: Border.all(color: c.border),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.translate_rounded,
-                            size: 19,
-                            color: c.accentStrong,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              en ? 'Language' : 'زبان برنامه',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                                color: c.textPrimary,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          for (final loc in AppLocale.values)
-                            Padding(
-                              padding: const EdgeInsetsDirectional.only(start: 4),
-                              child: ChoiceChip(
-                                key: ValueKey('hub_lang_${loc.storageKey}'),
-                                label: Text(
-                                  loc.label,
-                                  style: const TextStyle(fontSize: 11.5),
-                                ),
-                                selected: activeLocale == loc,
-                                visualDensity: VisualDensity.compact,
-                                onSelected: (_) {
-                                  localeScope?.onSelectLocale(loc);
-                                  setModalState(() {});
-                                },
-                              ),
-                            ),
-                        ],
-                      ),
+                    HubLanguageCard(
+                      colors: c,
+                      selectedLocale: activeLocale,
+                      onSelectLocale: (loc) {
+                        localeScope?.onSelectLocale(loc);
+                        setModalState(() {});
+                      },
                     ),
                     const SizedBox(height: 10),
-
-                    // ThemeMode selector (System / Dark / Light)
-                    _AppearanceModeCard(
+                    HubAppearanceModeCard(
                       colors: c,
                       selectedMode: activeMode,
                       onSelectMode: (mode) {
@@ -160,20 +110,28 @@ Future<void> showHubSettingsSheet(BuildContext context) {
                       },
                     ),
                     const SizedBox(height: 10),
-
-                    // Pure Black / AMOLED Dark toggle
-                    _AmoledDarkTile(
+                    HubToggleTile(
+                      tileKey: const ValueKey('hub_amoled_dark_toggle'),
                       colors: c,
-                      enabled: isAmoledDark,
+                      icon: Icons.contrast_rounded,
+                      title: en
+                          ? 'Pure Black (AMOLED Dark)'
+                          : 'دارک کامل (AMOLED مشکی)',
+                      subtitle: en
+                          ? 'True neutral black background keeping your accent color'
+                          : 'پس‌زمینه مشکی خالص خنثی با حفظ رنگ تم انتخابی شما',
+                      isActive: isAmoledDark,
+                      useAccentBadge: true,
+                      badgeText: isAmoledDark
+                          ? (en ? 'On' : 'روشن')
+                          : (en ? 'Off' : 'خاموش'),
                       onTap: () {
                         appScope?.onToggleAmoledDark(!isAmoledDark);
                         setModalState(() {});
                       },
                     ),
                     const SizedBox(height: 10),
-
-                    // Accent color palette picker (5 curated palettes)
-                    _AccentPaletteCard(
+                    HubAccentPaletteCard(
                       colors: c,
                       selectedAccent: activeAccent,
                       onSelectAccent: (accent) {
@@ -182,156 +140,40 @@ Future<void> showHubSettingsSheet(BuildContext context) {
                       },
                     ),
                     const SizedBox(height: 10),
-
-                    // Global sound toggle
-                    InkWell(
-                      key: const ValueKey('hub_settings_mute_toggle'),
+                    HubToggleTile(
+                      tileKey: const ValueKey('hub_settings_mute_toggle'),
+                      colors: c,
+                      icon: isMuted
+                          ? Icons.volume_off_rounded
+                          : Icons.volume_up_rounded,
+                      title: en ? 'Game Sound Effects' : 'افکت‌های صوتی بازی‌ها',
+                      isActive: !isMuted,
+                      badgeText: isMuted
+                          ? (en ? 'Muted' : 'بی‌صدا')
+                          : (en ? 'On' : 'روشن'),
                       onTap: () {
                         final next = !isMuted;
                         SoundService.instance.setMuted(next);
                         setModalState(() => isMuted = next);
                       },
-                      borderRadius: BorderRadius.circular(11),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: c.surfaceMuted,
-                          borderRadius: BorderRadius.circular(11),
-                          border: Border.all(
-                            color: isMuted ? c.border : c.borderStrong,
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              isMuted
-                                  ? Icons.volume_off_rounded
-                                  : Icons.volume_up_rounded,
-                              size: 20,
-                              color: isMuted ? c.textMuted : c.accentStrong,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                en ? 'Game Sound Effects' : 'افکت‌های صوتی بازی‌ها',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: c.textPrimary,
-                                ),
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isMuted
-                                    ? c.surfaceElevated
-                                    : c.successBg,
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: isMuted
-                                      ? c.border
-                                      : c.success.withValues(alpha: 0.6),
-                                ),
-                              ),
-                              child: Text(
-                                isMuted
-                                    ? (en ? 'Muted' : 'بی‌صدا')
-                                    : (en ? 'On' : 'روشن'),
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: isMuted ? c.textMuted : c.success,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                     ),
                     const SizedBox(height: 10),
-
-                    // Haptic feedback toggle
-                    InkWell(
-                      key: const ValueKey('hub_settings_haptics_toggle'),
+                    HubToggleTile(
+                      tileKey: const ValueKey('hub_settings_haptics_toggle'),
+                      colors: c,
+                      icon: Icons.vibration_rounded,
+                      title: en ? 'Haptic Feedback' : 'ویبره لمسی سبک',
+                      isActive: hapticsEnabled,
+                      badgeText: hapticsEnabled
+                          ? (en ? 'On' : 'روشن')
+                          : (en ? 'Off' : 'خاموش'),
                       onTap: () {
                         final next = !hapticsEnabled;
                         HapticsService.instance.setEnabled(next);
                         setModalState(() => hapticsEnabled = next);
                       },
-                      borderRadius: BorderRadius.circular(11),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: c.surfaceMuted,
-                          borderRadius: BorderRadius.circular(11),
-                          border: Border.all(
-                            color: hapticsEnabled ? c.borderStrong : c.border,
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.vibration_rounded,
-                              size: 20,
-                              color: hapticsEnabled
-                                  ? c.accentStrong
-                                  : c.textMuted,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                en ? 'Haptic Feedback' : 'ویبره لمسی سبک',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: c.textPrimary,
-                                ),
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: hapticsEnabled
-                                    ? c.successBg
-                                    : c.surfaceElevated,
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: hapticsEnabled
-                                      ? c.success.withValues(alpha: 0.6)
-                                      : c.border,
-                                ),
-                              ),
-                              child: Text(
-                                hapticsEnabled
-                                    ? (en ? 'On' : 'روشن')
-                                    : (en ? 'Off' : 'خاموش'),
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.bold,
-                                  color:
-                                      hapticsEnabled ? c.success : c.textMuted,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                     ),
                     const SizedBox(height: 10),
-
                     DiceColorPickerCard(
                       selectedColor: diceColor,
                       palette: boardPalette,
@@ -340,7 +182,6 @@ Future<void> showHubSettingsSheet(BuildContext context) {
                           setModalState(() => diceColor = next),
                     ),
                     const SizedBox(height: 10),
-
                     UpdateCheckRow(
                       palette: boardPalette,
                       appColors: c,
@@ -348,16 +189,12 @@ Future<void> showHubSettingsSheet(BuildContext context) {
                       closeSheetOnUpdate: true,
                     ),
                     const SizedBox(height: 12),
-
                     Text(
                       en
                           ? '${AppConfig.appName} • v${AppConfig.appVersion} • Creator: ${AppConfig.creatorNameEn}'
                           : '${AppConfig.appName} • نسخه ${AppConfig.appVersion} • ناشر و تولیدکننده: ${AppConfig.creatorNameFa}',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: c.textMuted,
-                      ),
+                      style: TextStyle(fontSize: 11, color: c.textMuted),
                     ),
                   ],
                 ),
@@ -368,341 +205,4 @@ Future<void> showHubSettingsSheet(BuildContext context) {
       );
     },
   );
-}
-
-class _AppearanceModeCard extends StatelessWidget {
-  const _AppearanceModeCard({
-    required this.colors,
-    required this.selectedMode,
-    required this.onSelectMode,
-  });
-
-  final AppResolvedColors colors;
-  final ThemeMode selectedMode;
-  final ValueChanged<ThemeMode> onSelectMode;
-
-  @override
-  Widget build(BuildContext context) {
-    final options = <(ThemeMode, IconData)>[
-      (ThemeMode.system, Icons.brightness_auto_rounded),
-      (ThemeMode.dark, Icons.dark_mode_rounded),
-      (ThemeMode.light, Icons.light_mode_rounded),
-    ];
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: colors.surfaceMuted,
-        borderRadius: BorderRadius.circular(11),
-        border: Border.all(color: colors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            AppL10n.t(context, 'حالت روشنایی برنامه:', 'Appearance Mode:'),
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: colors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              for (int i = 0; i < options.length; i++) ...[
-                Expanded(
-                  child: _ThemeModeButton(
-                    buttonKey: ValueKey(
-                      'theme_mode_${themeModeToStorageKey(options[i].$1)}',
-                    ),
-                    label: AppL10n.themeModeLabel(context, options[i].$1),
-                    icon: options[i].$2,
-                    isSelected: selectedMode == options[i].$1,
-                    colors: colors,
-                    onTap: () => onSelectMode(options[i].$1),
-                  ),
-                ),
-                if (i < options.length - 1) const SizedBox(width: 6),
-              ],
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ThemeModeButton extends StatelessWidget {
-  const _ThemeModeButton({
-    required this.buttonKey,
-    required this.label,
-    required this.icon,
-    required this.isSelected,
-    required this.colors,
-    required this.onTap,
-  });
-
-  final Key buttonKey;
-  final String label;
-  final IconData icon;
-  final bool isSelected;
-  final AppResolvedColors colors;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      key: buttonKey,
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(9),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 120),
-        padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 6),
-        decoration: BoxDecoration(
-          color: isSelected ? colors.accent : colors.surfaceElevated,
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(
-            color: isSelected ? colors.accentStrong : colors.border,
-            width: isSelected ? 1.4 : 0.9,
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 15,
-              color: isSelected ? colors.onAccent : colors.textMuted,
-            ),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  color: isSelected ? colors.onAccent : colors.textPrimary,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AmoledDarkTile extends StatelessWidget {
-  const _AmoledDarkTile({
-    required this.colors,
-    required this.enabled,
-    required this.onTap,
-  });
-
-  final AppResolvedColors colors;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      key: const ValueKey('hub_amoled_dark_toggle'),
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(11),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-        decoration: BoxDecoration(
-          color: colors.surfaceMuted,
-          borderRadius: BorderRadius.circular(11),
-          border: Border.all(
-            color: enabled ? colors.borderStrong : colors.border,
-            width: enabled ? 1.3 : 1.0,
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              Icons.contrast_rounded,
-              size: 19,
-              color: enabled ? colors.accentStrong : colors.textMuted,
-            ),
-            const SizedBox(width: 9),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    AppL10n.t(
-                      context,
-                      'دارک کامل (AMOLED مشکی)',
-                      'Pure Black (AMOLED Dark)',
-                    ),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: enabled ? colors.accentStrong : colors.textPrimary,
-                    ),
-                  ),
-                  Text(
-                    AppL10n.t(
-                      context,
-                      'پس‌زمینه مشکی خالص خنثی با حفظ رنگ تم انتخابی شما',
-                      'True neutral black background keeping your accent color',
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      color: colors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-              decoration: BoxDecoration(
-                color: enabled ? colors.accent : colors.surfaceElevated,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: enabled ? colors.accentStrong : colors.border,
-                ),
-              ),
-              child: Text(
-                enabled
-                    ? AppL10n.t(context, 'روشن', 'On')
-                    : AppL10n.t(context, 'خاموش', 'Off'),
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: enabled ? colors.onAccent : colors.textMuted,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AccentPaletteCard extends StatelessWidget {
-  const _AccentPaletteCard({
-    required this.colors,
-    required this.selectedAccent,
-    required this.onSelectAccent,
-  });
-
-  final AppResolvedColors colors;
-  final AppAccentId selectedAccent;
-  final ValueChanged<AppAccentId> onSelectAccent;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: colors.surfaceMuted,
-        borderRadius: BorderRadius.circular(11),
-        border: Border.all(color: colors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            AppL10n.t(context, 'رنگ تم اپلیکیشن:', 'Accent Color:'),
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: colors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final spec in AppAccents.all)
-                _AccentChip(
-                  chipKey: ValueKey('app_accent_${spec.id.storageKey}'),
-                  spec: spec,
-                  isSelected: selectedAccent == spec.id,
-                  colors: colors,
-                  onTap: () => onSelectAccent(spec.id),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AccentChip extends StatelessWidget {
-  const _AccentChip({
-    required this.chipKey,
-    required this.spec,
-    required this.isSelected,
-    required this.colors,
-    required this.onTap,
-  });
-
-  final Key chipKey;
-  final AppAccentSpec spec;
-  final bool isSelected;
-  final AppResolvedColors colors;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      key: chipKey,
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(9),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 120),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? colors.accent.withValues(alpha: colors.isDark ? 0.26 : 0.14)
-              : colors.surfaceElevated,
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(
-            color: isSelected ? colors.accentStrong : colors.border,
-            width: isSelected ? 1.4 : 0.9,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 12,
-              height: 12,
-              decoration: BoxDecoration(
-                color: spec.swatch,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.7),
-                  width: 0.9,
-                ),
-              ),
-            ),
-            const SizedBox(width: 5),
-            Text(
-              spec.id.titleFa,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? colors.accentStrong : colors.textPrimary,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

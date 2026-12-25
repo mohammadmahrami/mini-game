@@ -15,11 +15,11 @@ import 'package:persian_backgammon/main.dart';
 
 void main() {
   group('v1.8.0 Localization (FA/EN) & Always-English Digits (0-9)', () {
-    test('toPersianDigits always outputs Western English digits (0-9)', () {
-      expect(toPersianDigits(0), '0');
-      expect(toPersianDigits(15), '15');
-      expect(toPersianDigits(100), '100');
-      expect(toPersianDigits(2026), '2026');
+    test('formatDigits always outputs Western English digits (0-9)', () {
+      expect(formatDigits(0), '0');
+      expect(formatDigits(15), '15');
+      expect(formatDigits(100), '100');
+      expect(formatDigits(2026), '2026');
     });
 
     test('AppLocale & PrefsService persist FA/EN selection cleanly', () async {
@@ -115,6 +115,7 @@ void main() {
               controller: game,
               matchController: MatchController(),
               requireOpeningRoll: false,
+              autoMoveSingle: true,
             ),
           ),
         ),

@@ -1,15 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../../core/l10n/app_l10n.dart';
 import '../../../../../core/theme/board_theme.dart';
 import '../khatam_painter.dart';
 
-/// Concise Persian Backgammon rules modal dialog.
+/// Concise bilingual Backgammon rules modal dialog (Western digits 0-9).
 class RulesDialog extends StatelessWidget {
   const RulesDialog({super.key});
 
   @override
   Widget build(BuildContext context) {
     final p = BoardThemeScope.of(context);
+    final en = AppL10n.isEn(context);
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -54,7 +56,7 @@ class RulesDialog extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'قوانین تخته‌نرد ایرانی',
+                        en ? 'Persian Backgammon Rules' : 'قوانین تخته‌نرد ایرانی',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -68,7 +70,7 @@ class RulesDialog extends StatelessWidget {
                       key: const ValueKey('rules_close_button'),
                       onPressed: () => Navigator.of(context).pop(),
                       child: Text(
-                        'بستن',
+                        en ? 'Close' : 'بستن',
                         style: TextStyle(
                           color: p.goldBright,
                           fontWeight: FontWeight.bold,
@@ -85,27 +87,31 @@ class RulesDialog extends StatelessWidget {
                       children: [
                         _RuleBullet(
                           palette: p,
-                          title: 'قرعه شروع و تاس جفت:',
-                          body:
-                              'ابتدای دست با قرعه تک‌تاس شروع‌کننده مشخص می‌شود و همان دو تاس حرکت اول است. هر تاس جفت معادل ۴ حرکت هم‌اندازه است.',
+                          title: en ? 'Opening Roll & Doubles:' : 'قرعه شروع و تاس جفت:',
+                          body: en
+                              ? 'A single-die opening roll decides who starts using both dice. Doubles grant 4 moves of that value.'
+                              : 'ابتدای دست با قرعه تک‌تاس شروع‌کننده مشخص می‌شود و همان دو تاس حرکت اول است. هر تاس جفت معادل 4 حرکت هم‌اندازه است.',
                         ),
                         _RuleBullet(
                           palette: p,
-                          title: 'زدن مهره و بار (Bar):',
-                          body:
-                              'فرود آمدن روی مهره تک حریف، آن را به بار وسط می‌فرستد. بازیکن تا همه مهره‌های روی بار را وارد تخته نکند، اجازه حرکت دیگری ندارد.',
+                          title: en ? 'Hitting & Bar:' : 'زدن مهره و بار (Bar):',
+                          body: en
+                              ? 'Landing on a single opponent checker (blot) sends it to the bar. You must re-enter all bar checkers before other moves.'
+                              : 'فرود آمدن روی مهره تک حریف، آن را به بار وسط می‌فرستد. بازیکن تا همه مهره‌های روی بار را وارد تخته نکند، اجازه حرکت دیگری ندارد.',
                         ),
                         _RuleBullet(
                           palette: p,
-                          title: 'خروج مهره (Bearing Off):',
-                          body:
-                              'تنها زمانی که هر ۱۵ مهره شما در ۶ خانه خودی جمع شوند، می‌توانید مهره‌ها را از تخته خارج کنید.',
+                          title: en ? 'Bearing Off:' : 'خروج مهره (Bearing Off):',
+                          body: en
+                              ? 'You may bear off only when all 15 of your checkers are inside your 6-point home board.'
+                              : 'تنها زمانی که هر 15 مهره شما در 6 خانه خودی جمع شوند، می‌توانید مهره‌ها را از تخته خارج کنید.',
                         ),
                         _RuleBullet(
                           palette: p,
-                          title: 'امتیازدهی پایان دست:',
-                          body:
-                              'برد عادی ۱ امتیاز، مارس (حریف هیچ مهره‌ای خارج نکرده) ۲ امتیاز، و سگ‌مارس (حریف مهره‌ای در بار یا خانه شما دارد) ۳ امتیاز دارد.',
+                          title: en ? 'Match Scoring:' : 'امتیازدهی پایان دست:',
+                          body: en
+                              ? 'Single win: 1 pt, Gammon (opponent bore off 0): 2 pts, Backgammon (opponent has checker on bar or your home): 3 pts.'
+                              : 'برد عادی 1 امتیاز، مارس (حریف هیچ مهره‌ای خارج نکرده) 2 امتیاز، و سگ‌مارس (حریف مهره‌ای در بار یا خانه شما دارد) 3 امتیاز دارد.',
                         ),
                       ],
                     ),

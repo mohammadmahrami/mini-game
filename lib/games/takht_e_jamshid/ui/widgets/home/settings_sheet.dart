@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../../core/l10n/app_l10n.dart';
 import '../../../../../core/sound/sound_service.dart';
 import '../../../../../core/storage/prefs_service.dart';
 import '../../../../../core/theme/board_theme.dart';
@@ -19,6 +20,8 @@ Future<void> showHomeSettingsSheet({
   required ValueChanged<int> onTargetScoreChanged,
   bool initialTabletopMode = false,
   ValueChanged<bool>? onTabletopModeChanged,
+  bool initialAutoMoveSingle = false,
+  ValueChanged<bool>? onAutoMoveSingleChanged,
   required VoidCallback onChanged,
 }) {
   final palette = BoardThemeScope.of(context);
@@ -31,6 +34,7 @@ Future<void> showHomeSettingsSheet({
       int targetScore = initialTargetScore;
       bool isMuted = SoundService.instance.isMuted;
       bool tabletopMode = initialTabletopMode;
+      bool autoMoveSingle = initialAutoMoveSingle;
       DiceColorId diceColor = themeScope?.diceColorId ?? DiceColorId.classic;
 
       return StatefulBuilder(
@@ -165,6 +169,17 @@ Future<void> showHomeSettingsSheet({
                           PrefsService.instance.saveTabletopMode(next);
                           onTabletopModeChanged?.call(next);
                           setModalState(() => tabletopMode = next);
+                        },
+                      ),
+                      const SizedBox(height: 10),
+                      _AutoMoveSingleTile(
+                        palette: palette,
+                        enabled: autoMoveSingle,
+                        onTap: () {
+                          final next = !autoMoveSingle;
+                          PrefsService.instance.saveAutoMoveSingle(next);
+                          onAutoMoveSingleChanged?.call(next);
+                          setModalState(() => autoMoveSingle = next);
                         },
                       ),
                       const SizedBox(height: 10),
@@ -347,7 +362,7 @@ class _TabletopModeTile extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    'چرخش ۱۸۰ درجه کارت و دکمه تاس بازیکن مشکی برای بازی روبه‌روی هم',
+                    'چرخش 180 درجه کارت و دکمه تاس بازیکن مشکی برای بازی روبه‌روی هم',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -369,6 +384,99 @@ class _TabletopModeTile extends StatelessWidget {
               ),
               child: Text(
                 enabled ? 'روشن' : 'خاموش',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: enabled ? Colors.white : palette.textMuted,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AutoMoveSingleTile extends StatelessWidget {
+  const _AutoMoveSingleTile({
+    required this.palette,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final BoardPalette palette;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final en = AppL10n.isEn(context);
+    return InkWell(
+      key: const ValueKey('settings_auto_move_single_toggle'),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(11),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: palette.woodDarkest.withValues(alpha: 0.72),
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(
+            color: enabled
+                ? palette.goldBright
+                : palette.goldDark.withValues(alpha: 0.5),
+            width: enabled ? 1.4 : 1.0,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.touch_app_rounded,
+              size: 18,
+              color: enabled ? palette.goldBright : palette.textMuted,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    en
+                        ? 'Auto-move single legal move'
+                        : 'حرکت خودکار تک‌مقصد',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: enabled ? palette.goldBright : palette.textCream,
+                    ),
+                  ),
+                  Text(
+                    en
+                        ? 'Off (default): always show green target highlight first'
+                        : 'خاموش (پیش‌فرض): همیشه اول مقصد سبز نمایش داده می‌شود',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: palette.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              decoration: BoxDecoration(
+                color: enabled
+                    ? palette.emeraldHighlight
+                    : palette.woodFrameDark,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                enabled
+                    ? (en ? 'On' : 'روشن')
+                    : (en ? 'Off' : 'خاموش'),
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,

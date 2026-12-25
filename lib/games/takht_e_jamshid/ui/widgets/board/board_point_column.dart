@@ -116,18 +116,18 @@ class BoardPointColumn extends StatelessWidget {
                     isTop: isTop,
                     isDark: isDarkTriangle,
                     highlightColor: isSelected
-                        ? palette.goldBright.withValues(alpha: 0.42)
+                        ? palette.goldBright.withValues(alpha: 0.45)
                         : isDestination
                             ? (isHitDest
-                                    ? palette.hitHighlight
-                                    : palette.emeraldHighlight)
-                                .withValues(alpha: 0.38)
+                                    ? const Color(0xFFFF5252)
+                                    : const Color(0xFF00E676))
+                                .withValues(alpha: 0.36)
                             : null,
                     highlightBorderColor: isDestination
                         ? (isHitDest
-                                ? palette.hitHighlight
-                                : palette.emeraldBright)
-                            .withValues(alpha: 0.9)
+                                ? const Color(0xFFFF8A80)
+                                : const Color(0xFF69F0AE))
+                            .withValues(alpha: 0.96)
                         : null,
                   ),
                 ),
@@ -147,63 +147,91 @@ class BoardPointColumn extends StatelessWidget {
                   ),
                 ),
               if (isDestination)
-                Positioned(
-                  top: isTop
-                      ? (visibleCount == 0
-                          ? 10
-                          : math.min(
-                              height - checkerSize * 0.8,
-                              3 + visibleCount * step * 0.7,
-                            ))
-                      : null,
-                  bottom: isTop
-                      ? null
-                      : (visibleCount == 0
-                          ? 10
-                          : math.min(
-                              height - checkerSize * 0.8,
-                              3 + visibleCount * step * 0.7,
-                            )),
-                  child: AnimatedBuilder(
-                    animation: pulseAnimation,
-                    builder: (context, _) {
-                      final scale = 0.95 + pulseAnimation.value * 0.14;
-                      return Transform.scale(
-                        scale: scale,
-                        child: Container(
-                          width: checkerSize * 0.72,
-                          height: checkerSize * 0.72,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: isHitDest
-                                ? palette.hitHighlight
-                                : palette.emeraldHighlight,
-                            border: Border.all(
-                              color: Colors.white,
-                              width: 2.2,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.55),
-                                blurRadius: 5,
+                Builder(
+                  builder: (_) {
+                    final distinctDice = destMoves!
+                        .map((m) => m.dieUsed)
+                        .toSet()
+                        .toList()
+                      ..sort();
+                    final dieLabel = distinctDice.length == 1
+                        ? '${distinctDice.first}'
+                        : distinctDice.join('/');
+                    return Positioned(
+                      top: isTop
+                          ? (visibleCount == 0
+                              ? 10
+                              : math.min(
+                                  height - checkerSize * 0.8,
+                                  3 + visibleCount * step * 0.7,
+                                ))
+                          : null,
+                      bottom: isTop
+                          ? null
+                          : (visibleCount == 0
+                              ? 10
+                              : math.min(
+                                  height - checkerSize * 0.8,
+                                  3 + visibleCount * step * 0.7,
+                                )),
+                      child: AnimatedBuilder(
+                        animation: pulseAnimation,
+                        builder: (context, _) {
+                          final scale = 0.96 + pulseAnimation.value * 0.12;
+                          return Transform.scale(
+                            scale: scale,
+                            child: Container(
+                              key: ValueKey('dest_marker_$pointIndex'),
+                              width: checkerSize * 0.78,
+                              height: checkerSize * 0.78,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: isHitDest
+                                    ? const Color(0xFFE53935)
+                                    : const Color(0xFF00C853),
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 2.3,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: (isHitDest
+                                            ? const Color(0xFFFF5252)
+                                            : const Color(0xFF00E676))
+                                        .withValues(alpha: 0.75),
+                                    blurRadius: 10,
+                                    spreadRadius: 1.2,
+                                  ),
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.45),
+                                    blurRadius: 4,
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                          child: Center(
-                            child: Icon(
-                              isHitDest
-                                  ? Icons.gps_fixed_rounded
-                                  : (isTop
-                                      ? Icons.arrow_downward_rounded
-                                      : Icons.arrow_upward_rounded),
-                              size: checkerSize * 0.4,
-                              color: Colors.white,
+                              child: Center(
+                                child: Text(
+                                  dieLabel,
+                                  style: TextStyle(
+                                    fontFamily: kPersianFontFamily,
+                                    fontSize: (checkerSize * 0.34).clamp(
+                                      9.5,
+                                      14.0,
+                                    ),
+                                    fontWeight: FontWeight.w900,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures()
+                                    ],
+                                    color: Colors.white,
+                                    height: 1.0,
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
+                          );
+                        },
+                      ),
+                    );
+                  },
                 ),
             ],
           );

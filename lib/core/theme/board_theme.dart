@@ -215,7 +215,7 @@ class BoardPalette {
 class BoardThemes {
   const BoardThemes._();
 
-  /// ۱) چوب کلاسیک خاتم‌کاری
+  /// 1) چوب کلاسیک خاتم‌کاری
   static const BoardPalette classicWood = BoardPalette(
     id: BoardThemeId.classicWood,
     title: 'چوب کلاسیک خاتم‌کاری',
@@ -265,7 +265,7 @@ class BoardThemes {
     frameGrainLight: Color(0x12D9A648),
   );
 
-  /// ۲) فیروزه‌ای ایرانی
+  /// 2) فیروزه‌ای ایرانی
   static const BoardPalette persianTurquoise = BoardPalette(
     id: BoardThemeId.persianTurquoise,
     title: 'فیروزه‌ای ایرانی',
@@ -315,7 +315,7 @@ class BoardThemes {
     frameGrainLight: Color(0x162BC4BE),
   );
 
-  /// ۳) شب تخت جمشید (سنگ تیره و طلایی)
+  /// 3) شب تخت جمشید (سنگ تیره و طلایی)
   static const BoardPalette persepolisNight = BoardPalette(
     id: BoardThemeId.persepolisNight,
     title: 'شب تخت جمشید',
@@ -365,7 +365,7 @@ class BoardThemes {
     frameGrainLight: Color(0x14FFE394),
   );
 
-  /// ۴) سبز نمدی قهوه‌خانه‌ای
+  /// 4) سبز نمدی قهوه‌خانه‌ای
   static const BoardPalette ghahvekhanehGreen = BoardPalette(
     id: BoardThemeId.ghahvekhanehGreen,
     title: 'سبز نمدی قهوه‌خانه‌ای',

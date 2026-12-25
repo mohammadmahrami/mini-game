@@ -84,7 +84,7 @@ class ScoreboardDialog extends StatelessWidget {
                           border: Border.all(color: p.goldDark),
                         ),
                         child: Text(
-                          'هدف: ${toPersianDigits(match.targetScore)} امتیاز',
+                          'هدف: ${formatDigits(match.targetScore)} امتیاز',
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
@@ -225,7 +225,7 @@ class ScoreboardDialog extends StatelessWidget {
                                             SizedBox(
                                               width: 40,
                                               child: Text(
-                                                toPersianDigits(r.roundNumber),
+                                                formatDigits(r.roundNumber),
                                                 textAlign: TextAlign.center,
                                                 style: TextStyle(
                                                   fontSize: 12,
@@ -278,7 +278,7 @@ class ScoreboardDialog extends StatelessWidget {
                                             SizedBox(
                                               width: 52,
                                               child: Text(
-                                                '+${toPersianDigits(r.pointsAwarded)}',
+                                                '+${formatDigits(r.pointsAwarded)}',
                                                 textAlign: TextAlign.center,
                                                 style: TextStyle(
                                                   fontSize: 12.5,
@@ -290,7 +290,7 @@ class ScoreboardDialog extends StatelessWidget {
                                             Expanded(
                                               flex: 2,
                                               child: Text(
-                                                '${toPersianDigits(r.whiteTotalAfter)} - ${toPersianDigits(r.blackTotalAfter)}',
+                                                '${formatDigits(r.whiteTotalAfter)} - ${formatDigits(r.blackTotalAfter)}',
                                                 textAlign: TextAlign.center,
                                                 style: TextStyle(
                                                   fontSize: 12,
@@ -456,7 +456,7 @@ class _PlayerTotalCard extends StatelessWidget {
                   ),
                 ),
               Text(
-                '${toPersianDigits(score)} / ${toPersianDigits(target)}',
+                '${formatDigits(score)} / ${formatDigits(target)}',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,

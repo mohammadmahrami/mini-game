@@ -93,7 +93,7 @@ class GameOverOverlay extends StatelessWidget {
                     Text(
                       isMatchOver
                           ? '$winnerName برنده کل مسابقه شد!'
-                          : '$winnerName برنده دست ${toPersianDigits(match.rounds.length)} شد!',
+                          : '$winnerName برنده دست ${formatDigits(match.rounds.length)} شد!',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 20,
@@ -113,7 +113,7 @@ class GameOverOverlay extends StatelessWidget {
                         border: Border.all(color: palette.emeraldBright),
                       ),
                       child: Text(
-                        '${winTypeTitle(result.winType)} (+${toPersianDigits(winTypePoints(result.winType))} امتیاز)',
+                        '${winTypeTitle(result.winType)} (+${formatDigits(winTypePoints(result.winType))} امتیاز)',
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
@@ -123,7 +123,7 @@ class GameOverOverlay extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '${match.whiteName}: ${toPersianDigits(match.whiteScore)}   |   ${match.blackName}: ${toPersianDigits(match.blackScore)}   (هدف: ${toPersianDigits(match.targetScore)})',
+                      '${match.whiteName}: ${formatDigits(match.whiteScore)}   |   ${match.blackName}: ${formatDigits(match.blackScore)}   (هدف: ${formatDigits(match.targetScore)})',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12.5,

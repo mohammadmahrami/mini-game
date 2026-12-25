@@ -46,22 +46,26 @@
 
 **Mini Game** یک اپلیکیشن ماژولار، رایگان و کاملاً آفلاین است که بازی‌های کلاسیک و دورهمی را در یک محیط مدرن، سریع و بدون هیچ‌گونه تبلیغ، سکه یا خرید درون‌برنامه‌ای گرد هم می‌آورد. هر بازی به‌صورت مستقل در پوشه `lib/games/` قرار می‌گیرد تا افزودن بازی‌های جدید در نسخه‌های بعدی به‌سادگی انجام شود.
 
-### ✨ ویژگی‌های نسخه `v1.8.0`
-- **بزرگ‌تر، خلوت‌تر و سریع‌تر شدن هر ۳ بازی روی موبایل**:
-  - **تخت جمشید**: پنل کناری فشرده‌تر، حاشیه کمتر اطراف تخته، منوی آیکونی جمع‌وجور و **حرکت سریع تک‌لمس** (اگر مهره فقط ۱ حرکت مجاز دارد)
-  - **مار و پله و منچ**: استفاده حداکثری از عرض گوشی، اعداد پرکنتراست و چیدمان غیرهم‌پوشان چند مهره هم‌خانه در منچ
-- **پشتیبانی دو زبانه فارسی (RTL) و انگلیسی (LTR)** با **ارقام همیشه انگلیسی (`0-9`)** در کل برنامه
-- **ویبره لمسی سبک (`HapticFeedback`)** با کلید روشن/خاموش و **آمار آفلاین بردها** برای هر ۳ بازی (قابل مشاهده و ریست در Hub)
-- **آپدیتر درون‌برنامه‌ای فوق‌سریع اندروید** (دانلود موازی ۴ کانکشنه `HTTP Range` + تأیید SHA-256 روی `Isolate` مجزا)
-- **تم‌های Light / Dark / System + دارک کامل (AMOLED مشکی)** با ۵ پالت رنگی و رنگ تاس مشترک
+### ✨ ویژگی‌های نسخه `v1.9.0` (نسخه نهایی آفلاین)
+- **5 بازی کامل آفلاین در Mini Game Hub**:
+  - **تخت جمشید (تخته‌نرد ایرانی)**: اصلاح کامل نمایش سبز مقصدهای مجاز برای هر دو بازیکن (نمایش عدد تاس روی مقصد + گزینه اختیاری حرکت خودکار تک‌مقصد)
+  - **مار و پله**: تخته کلاسیک 10x10، 2 تا 4 نفره، تاس جایزه روی 6 و پایان دقیق 100
+  - **منچ**: تخته کلاسیک 4 رنگ، 2 تا 4 نفره، خانه‌های امن ستاره‌دار و چیدمان غیرهم‌پوشان چند مهره هم‌خانه
+  - **چهار در یک (Connect 4)**: شبکه 7x6 با انیمیشن سقوط مهره، درخشش 4 مهره برنده، برگشت حرکت و هوش مصنوعی 3 سطحی (سخت با Minimax + alpha-beta)
+  - **اتللو (Othello / Reversi)**: صفحه 8x8 با انیمیشن برگشت مهره، پیش‌نمایش تعداد مهره‌های قابل برگشت، رد خودکار نوبت و هوش مصنوعی وزنی 3 سطحی
+- **دو زبانه کامل فارسی (RTL) / انگلیسی (LTR)** با **ارقام همیشه انگلیسی (`0-9`)** در تمام بخش‌های برنامه
+- **ویبره لمسی سبک (`HapticFeedback`)** و **آمار آفلاین بردها** برای هر 5 بازی (قابل مشاهده و ریست در Hub)
+- **آپدیتر درون‌برنامه‌ای فوق‌سریع اندروید** (`HTTP Range` موازی + SHA-256 روی `Isolate`) و تم‌های **Light / Dark / AMOLED**
 
 ### 🎮 بازی‌های موجود در Mini Game
 
 | بازی | وضعیت | توضیحات |
 | :---: | :---: | :--- |
-| **تخت جمشید** (تخته‌نرد ایرانی) | ✅ آماده بازی | قوانین کامل تخته‌نرد ایرانی، دونفره (با حالت رومیزی ۱۸۰°)، هوش مصنوعی آفلاین ۳ سطحی (ساده، متوسط، سخت روی Isolate)، قرعه شروع منصفانه، ۴ تم اصیل چوبی/خاتم‌کاری، انیمیشن ۱۲۰ هرتز، برگشت کامل حرکت، دکمه پایان بازی و ذخیره خودکار |
-| **مار و پله** | ✅ آماده بازی | تخته کلاسیک ۱۰×۱۰ با رسم اختصاصی مار و نردبان، ۲ تا ۴ نفره (انسان/هوش مصنوعی)، تاس جایزه روی ۶، گزینه شروع با ۶، پایان دقیق ۱۰۰ و ذخیره/ادامه بازی |
-| **منچ** | ✅ آماده بازی | تخته کلاسیک ۴ رنگ، ۲ تا ۴ نفره (انسان/هوش مصنوعی هوشمند)، ورود با ۶ و تاس جایزه، زدن مهره، خانه‌های امن ★، رد خودکار نوبت و ذخیره/ادامه بازی |
+| **تخت جمشید** (تخته‌نرد ایرانی) | ✅ آماده بازی | قوانین کامل، دونفره و هوش مصنوعی 3 سطحی، هایلایت سبز مقصدها با عدد تاس، 4 تم چوبی/خاتم‌کاری |
+| **مار و پله** | ✅ آماده بازی | تخته 10x10، 2 تا 4 نفره، تاس جایزه روی 6، ذخیره/ادامه بازی |
+| **منچ** | ✅ آماده بازی | تخته 4 رنگ، 2 تا 4 نفره، خانه‌های امن، چیدمان غیرهم‌پوشان و هوش مصنوعی |
+| **چهار در یک** (Connect 4) | ✅ آماده بازی | شبکه 7x6، دونفره و هوش مصنوعی Minimax، انیمیشن سقوط و برگشت حرکت |
+| **اتللو** (Othello) | ✅ آماده بازی | صفحه 8x8، انیمیشن برگشت مهره، پیش‌نمایش تعداد برگشت، رد خودکار نوبت و هوش مصنوعی |
 
 ### 🖼 اسکرین‌شات‌های ماژول «تخت جمشید»
 
@@ -89,8 +93,8 @@
 - روی **آیفون (Safari)** از طریق **Share → Add to Home Screen** می‌توانید Mini Game را به‌صورت تمام‌صفحه (PWA) به صفحه اصلی اضافه کنید.
 
 ### 📲 نصب روی گوشی اندروید
-1. از بخش **[Releases](https://github.com/mohammadmahrami/mini-game/releases/latest)** فایل **`mini-game-v1.8.0-arm64-v8a.apk`** (پیشنهادی برای گوشی‌های ۶۴ بیتی امروزی) را دانلود کنید.
-2. برای گوشی‌های قدیمی‌تر (۳۲ بیتی)، فایل **`mini-game-v1.8.0-armeabi-v7a.apk`** را نصب کنید.
+1. از بخش **[Releases](https://github.com/mohammadmahrami/mini-game/releases/latest)** فایل **`mini-game-v1.9.0-arm64-v8a.apk`** (پیشنهادی برای گوشی‌های 64 بیتی امروزی) را دانلود کنید.
+2. برای گوشی‌های قدیمی‌تر (32 بیتی)، فایل **`mini-game-v1.9.0-armeabi-v7a.apk`** را نصب کنید.
 3. فایل APK را باز کنید و اجازه نصب را تأیید نمایید.
    > **نکته برای آپدیت از نسخه‌های قدیمی (`v1.3` / `v1.4`):** چون از نسخه `v1.5.0` کلید امضای دائمی Release اجباری شده است، اگر هنگام نصب روی نسخه‌های قبل از `v1.5.0` خطای عدم تطابق امضا دیدید، یک‌بار نسخه قبلی را پاک و این نسخه را نصب کنید. آپدیت از `v1.5.0` به `v1.6.0` و نسخه‌های بعدی مستقیم و بدون حذف اطلاعات انجام می‌شود.
 
@@ -112,11 +116,10 @@
 
 - **Publisher & Creator:** Mohammad Moharrami (**محمد محرمی**)
 
-### ✨ Key Features (`v1.8.0`)
-- **Larger, Cleaner Mobile UI & Quick Move**: compact side rail with overflow menu & single-tap quick move in Takht-e Jamshid, full-width boards & crisp numerals in Snakes & Ladders and Mensch, non-overlapping multi-pawn layout in Mensch
-- **Bilingual FA (RTL) / EN (LTR)** with **always-English digits (`0-9`)** across the entire suite
-- **Haptic Feedback & Offline Local Stats** for all 3 games (view & reset in Hub)
-- **Fast Parallel In-App Updater**: 4-part HTTP Range downloads + background-Isolate SHA-256 verification
+### ✨ Key Features (`v1.9.0` — Final Offline Release)
+- **5 Complete Offline Games**: Takht-e Jamshid (Backgammon with crisp green destination highlights & die badges), Snakes & Ladders, Mensch (Ludo), **Connect 4** (7x6 with Minimax alpha-beta AI), and **Othello / Reversi** (8x8 with flip-count preview & positional AI)
+- **Bilingual FA (RTL) / EN (LTR)** with **strictly Western digits (`0-9`)** everywhere in both languages
+- **Haptic Feedback & Offline Local Stats** across all 5 games, modular Hub settings sheet, and **fast parallel HTTP Range + Isolate SHA-256 updater**
 - **Portrait Game Hub & Central `GameRegistry`**:
   - Automatic orientation switching (Portrait Hub ↔ Landscape games) guarded by `PopScope` so Android Back never gets stuck in landscape
   - Shared quick settings for sound effects, customizable dice colors (Classic Ivory, Ruby Red, Royal Blue, Obsidian Gold), and updates

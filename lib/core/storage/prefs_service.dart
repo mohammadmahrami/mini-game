@@ -27,6 +27,7 @@ class MatchPreferences {
     this.amoledDark = false,
     this.appLocale = AppLocale.fa,
     this.hapticsEnabled = true,
+    this.autoMoveSingle = false,
   });
 
   final String whiteName;
@@ -43,6 +44,7 @@ class MatchPreferences {
   final bool amoledDark;
   final AppLocale appLocale;
   final bool hapticsEnabled;
+  final bool autoMoveSingle;
 }
 
 /// Snapshot of an unfinished match persisted so players can resume seamlessly.
@@ -81,11 +83,14 @@ class PrefsService {
   static const _keyAmoledDark = 'app_amoled_dark';
   static const _keyAppLocale = 'app_locale';
   static const _keyHapticsEnabled = 'haptics_enabled';
+  static const _keyAutoMoveSingle = 'backgammon_auto_move_single';
   static const _keyLocalStats = 'local_stats_v1';
   static const _keyLastUpdateCheckMs = 'last_update_check_ms';
   static const _keySavedGame = 'saved_game_v1';
   static const _keySavedSnakesGame = 'saved_snakes_game_v1';
   static const _keySavedMenschGame = 'saved_mensch_game_v1';
+  static const _keySavedConnectFourGame = 'saved_connect_four_game_v1';
+  static const _keySavedOthelloGame = 'saved_othello_game_v1';
 
   Future<MatchPreferences> loadMatchPreferences() async {
     final values = await Future.wait<String?>([
@@ -103,6 +108,7 @@ class PrefsService {
       backend.readPrefString(_keyAmoledDark),
       backend.readPrefString(_keyAppLocale),
       backend.readPrefString(_keyHapticsEnabled),
+      backend.readPrefString(_keyAutoMoveSingle),
     ]);
     final whiteRaw = values[0];
     final blackRaw = values[1];
@@ -118,6 +124,7 @@ class PrefsService {
     final amoledDarkRaw = values[11];
     final appLocaleRaw = values[12];
     final hapticsRaw = values[13];
+    final autoMoveSingleRaw = values[14];
 
     final whiteName = (whiteRaw != null && whiteRaw.trim().isNotEmpty)
         ? whiteRaw.trim()
@@ -141,6 +148,7 @@ class PrefsService {
     final amoledDark = amoledDarkRaw == 'true';
     final appLocale = AppLocale.fromStorageKey(appLocaleRaw);
     final hapticsEnabled = hapticsRaw != 'false';
+    final autoMoveSingle = autoMoveSingleRaw == 'true';
 
     return MatchPreferences(
       whiteName: whiteName,
@@ -157,6 +165,7 @@ class PrefsService {
       amoledDark: amoledDark,
       appLocale: appLocale,
       hapticsEnabled: hapticsEnabled,
+      autoMoveSingle: autoMoveSingle,
     );
   }
 
@@ -269,6 +278,14 @@ class PrefsService {
   Future<void> saveHapticsEnabled(bool enabled) =>
       backend.writePrefString(_keyHapticsEnabled, enabled ? 'true' : 'false');
 
+  Future<bool> loadAutoMoveSingle() async {
+    final raw = await backend.readPrefString(_keyAutoMoveSingle);
+    return raw == 'true';
+  }
+
+  Future<void> saveAutoMoveSingle(bool enabled) =>
+      backend.writePrefString(_keyAutoMoveSingle, enabled ? 'true' : 'false');
+
   Future<String?> loadLocalStatsJson() async {
     final raw = await backend.readPrefString(_keyLocalStats);
     return (raw != null && raw.trim().isNotEmpty) ? raw : null;
@@ -362,4 +379,26 @@ class PrefsService {
 
   Future<void> clearMenschSession() =>
       backend.writePrefString(_keySavedMenschGame, '');
+
+  Future<void> saveConnectFourSessionJson(String json) =>
+      backend.writePrefString(_keySavedConnectFourGame, json);
+
+  Future<String?> loadConnectFourSessionJson() async {
+    final raw = await backend.readPrefString(_keySavedConnectFourGame);
+    return (raw != null && raw.trim().isNotEmpty) ? raw : null;
+  }
+
+  Future<void> clearConnectFourSession() =>
+      backend.writePrefString(_keySavedConnectFourGame, '');
+
+  Future<void> saveOthelloSessionJson(String json) =>
+      backend.writePrefString(_keySavedOthelloGame, json);
+
+  Future<String?> loadOthelloSessionJson() async {
+    final raw = await backend.readPrefString(_keySavedOthelloGame);
+    return (raw != null && raw.trim().isNotEmpty) ? raw : null;
+  }
+
+  Future<void> clearOthelloSession() =>
+      backend.writePrefString(_keySavedOthelloGame, '');
 }

@@ -2,7 +2,7 @@ import '../../games/takht_e_jamshid/engine/engine.dart';
 
 /// Per Mini Game v1.8.0 standard, ALL numeric displays use English digits (0-9)
 /// in both Persian (RTL) and English (LTR) modes for crisp legibility.
-String toPersianDigits(int value) => value.toString();
+String formatDigits(int value) => value.toString();
 
 String playerLabel(Player player, {bool isEn = false}) {
   if (isEn) return player == Player.white ? 'White' : 'Black';

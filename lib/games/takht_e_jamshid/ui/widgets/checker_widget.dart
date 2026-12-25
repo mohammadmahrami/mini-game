@@ -125,7 +125,7 @@ class CheckerWidget extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  toPersianDigits(badgeCount!),
+                  formatDigits(badgeCount!),
                   style: TextStyle(
                     fontSize: (size * 0.38).clamp(10.0, 14.0),
                     fontWeight: FontWeight.bold,

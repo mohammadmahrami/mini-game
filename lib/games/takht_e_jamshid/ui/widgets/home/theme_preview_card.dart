@@ -208,7 +208,7 @@ class TargetScoreChip extends StatelessWidget {
           ),
         ),
         child: Text(
-          toPersianDigits(target),
+          formatDigits(target),
           style: TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.bold,

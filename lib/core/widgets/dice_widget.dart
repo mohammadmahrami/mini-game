@@ -145,7 +145,7 @@ class _DiceTrayState extends State<DiceTray>
                   border: Border.all(color: p.goldBright, width: 1.1),
                 ),
                 child: Text(
-                  'جفت ${toPersianDigits(widget.remainingDice.length)}',
+                  'جفت ${formatDigits(widget.remainingDice.length)}',
                   style: TextStyle(
                     color: p.goldBright,
                     fontSize: 11,

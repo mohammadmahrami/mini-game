@@ -30,6 +30,7 @@ class GameScreen extends StatefulWidget {
     this.vsAi = false,
     this.aiDifficulty = AiDifficulty.medium,
     this.tabletopMode = false,
+    this.autoMoveSingle = false,
   });
 
   final BackgammonGameController? controller;
@@ -38,6 +39,7 @@ class GameScreen extends StatefulWidget {
   final bool vsAi;
   final AiDifficulty aiDifficulty;
   final bool tabletopMode;
+  final bool autoMoveSingle;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -241,9 +243,10 @@ class _GameScreenState extends State<GameScreen> {
       return;
     }
 
-    // Single-tap quick move: if a movable checker has exactly ONE legal move,
-    // play it immediately on a single tap for fast mobile play!
-    if (_game.movableSources.contains(pointIndex)) {
+    // By default (autoMoveSingle == false), ALWAYS select the checker and show
+    // the crisp green legal destination highlight(s) first so the player can
+    // preview & confirm by tapping the target point (or bear-off tray).
+    if (widget.autoMoveSingle && _game.movableSources.contains(pointIndex)) {
       final fromMoves = _game.legalMovesFrom(pointIndex);
       if (fromMoves.length == 1) {
         _executePreferredMove(fromMoves);
@@ -265,10 +268,12 @@ class _GameScreenState extends State<GameScreen> {
   void _handleTapBar() {
     if (_game.phase != GamePhase.moving || _isAiActive) return;
     if (!_game.movableSources.contains(barIndex)) return;
-    final fromBar = _game.legalMovesFrom(barIndex);
-    if (fromBar.length == 1) {
-      _executePreferredMove(fromBar);
-      return;
+    if (widget.autoMoveSingle) {
+      final fromBar = _game.legalMovesFrom(barIndex);
+      if (fromBar.length == 1) {
+        _executePreferredMove(fromBar);
+        return;
+      }
     }
     setState(() {
       _selectedSource = _selectedSource == barIndex ? null : barIndex;

@@ -76,10 +76,9 @@ not-a-valid-hash  broken.apk
   });
 
   group('v1.4.0 GameRegistry', () {
-    test('Registers Takht-e Jamshid, Snakes & Ladders, and Mensch as active games',
-        () {
-      expect(GameRegistry.games.length, 3);
-      expect(GameRegistry.availableGames.length, 3);
+    test('Registers all 5 offline games as active in v1.9.0', () {
+      expect(GameRegistry.games.length, 5);
+      expect(GameRegistry.availableGames.length, 5);
       expect(GameRegistry.upcomingGames, isEmpty);
 
       final takht = GameRegistry.findById('takht_e_jamshid');
@@ -89,18 +88,15 @@ not-a-valid-hash  broken.apk
       expect(takht.orientation, GameOrientation.landscape);
       expect(takht.builder, isNotNull);
 
-      final snakes = GameRegistry.findById('snakes_and_ladders');
-      expect(snakes, isNotNull);
-      expect(snakes!.isAvailable, isTrue);
-      expect(snakes.orientation, GameOrientation.portrait);
-      expect(snakes.builder, isNotNull);
+      for (final id in ['snakes_and_ladders', 'mensch', 'connect_four', 'othello']) {
+        final g = GameRegistry.findById(id);
+        expect(g, isNotNull);
+        expect(g!.isAvailable, isTrue);
+        expect(g.orientation, GameOrientation.portrait);
+        expect(g.builder, isNotNull);
+      }
 
-      final mensch = GameRegistry.findById('ludo_mench');
-      expect(mensch, isNotNull);
-      expect(mensch!.isAvailable, isTrue);
-      expect(mensch.orientation, GameOrientation.portrait);
-      expect(mensch.builder, isNotNull);
-
+      expect(GameRegistry.findById('ludo_mench')?.id, 'mensch');
       expect(GameRegistry.findById('nonexistent_game'), isNull);
     });
   });

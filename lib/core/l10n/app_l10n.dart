@@ -83,6 +83,10 @@ class AppL10n {
       case 'mensch':
       case 'ludo_mench':
         return en ? 'Mensch (Ludo)' : 'منچ';
+      case 'connect_four':
+        return en ? 'Connect 4' : 'چهار در یک';
+      case 'othello':
+        return en ? 'Othello (Reversi)' : 'اتللو';
       default:
         return gameId;
     }
@@ -104,6 +108,14 @@ class AppL10n {
         return en
             ? '4-Player Offline • Safe Squares & AI'
             : 'چهارنفره آفلاین با هوش مصنوعی و خانه‌های امن';
+      case 'connect_four':
+        return en
+            ? '7x6 Gravity Grid • 2P & Minimax AI'
+            : 'شبکه 7x6 • دونفره و هوش مصنوعی';
+      case 'othello':
+        return en
+            ? '8x8 Flip Strategy • 2P & Smart AI'
+            : 'صفحه 8x8 • دونفره و هوش مصنوعی';
       default:
         return '';
     }

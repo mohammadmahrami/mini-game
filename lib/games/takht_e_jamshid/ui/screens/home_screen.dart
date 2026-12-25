@@ -35,6 +35,7 @@ class _HomeScreenState extends State<HomeScreen> {
       TextEditingController(text: MatchController.defaultBlackName);
   int _targetScore = 5;
   bool _tabletopMode = false;
+  bool _autoMoveSingle = false;
   bool _vsAi = false;
   AiDifficulty _aiDifficulty = AiDifficulty.medium;
   SavedGameSession? _savedSession;
@@ -59,6 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _blackNameController.text = prefs.blackName;
       _targetScore = prefs.targetScore;
       _tabletopMode = prefs.tabletopMode;
+      _autoMoveSingle = prefs.autoMoveSingle;
       _vsAi = prefs.vsAi;
       _aiDifficulty = prefs.aiDifficulty;
       _savedSession = session;
@@ -97,6 +99,7 @@ class _HomeScreenState extends State<HomeScreen> {
           vsAi: _vsAi,
           aiDifficulty: _aiDifficulty,
           tabletopMode: _tabletopMode,
+          autoMoveSingle: _autoMoveSingle,
         ),
       ),
     );
@@ -115,6 +118,7 @@ class _HomeScreenState extends State<HomeScreen> {
           vsAi: session.vsAi,
           aiDifficulty: session.aiDifficulty,
           tabletopMode: _tabletopMode,
+          autoMoveSingle: _autoMoveSingle,
         ),
       ),
     );
@@ -129,6 +133,7 @@ class _HomeScreenState extends State<HomeScreen> {
       blackNameController: _blackNameController,
       initialTargetScore: _targetScore,
       initialTabletopMode: _tabletopMode,
+      initialAutoMoveSingle: _autoMoveSingle,
       onTargetScoreChanged: (target) {
         if (!mounted) return;
         setState(() => _targetScore = target);
@@ -136,6 +141,10 @@ class _HomeScreenState extends State<HomeScreen> {
       onTabletopModeChanged: (enabled) {
         if (!mounted) return;
         setState(() => _tabletopMode = enabled);
+      },
+      onAutoMoveSingleChanged: (enabled) {
+        if (!mounted) return;
+        setState(() => _autoMoveSingle = enabled);
       },
       onChanged: () => _persistPrefs(activeTheme),
     );
@@ -345,7 +354,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     label: FittedBox(
                                       fit: BoxFit.scaleDown,
                                       child: Text(
-                                        'ادامه بازی (${toPersianDigits(saved.match.whiteScore)}-${toPersianDigits(saved.match.blackScore)})',
+                                        'ادامه بازی (${formatDigits(saved.match.whiteScore)}-${formatDigits(saved.match.blackScore)})',
                                         style: const TextStyle(fontSize: 13),
                                       ),
                                     ),

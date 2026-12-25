@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../games/connect_four/ui/connect_four_screen.dart';
 import '../games/mensch/ui/mensch_screen.dart';
+import '../games/othello/ui/othello_screen.dart';
 import '../games/snakes_and_ladders/ui/snakes_screen.dart';
 import '../games/takht_e_jamshid/ui/screens/home_screen.dart';
 
@@ -35,9 +37,7 @@ class GameEntry {
   final WidgetBuilder? builder;
 }
 
-/// Central registry of all games in Mini Game.
-/// Adding a new game only requires placing its module under `lib/games/<id>/`
-/// and adding a [GameEntry] here.
+/// Central registry of all 5 offline games in Mini Game v1.9.0.
 class GameRegistry {
   const GameRegistry._();
 
@@ -74,6 +74,28 @@ class GameRegistry {
       accentColor: const Color(0xFF428AE0),
       badgeLabel: 'آماده بازی',
       builder: (_) => const MenschEntryScreen(),
+    ),
+    GameEntry(
+      id: 'connect_four',
+      titleFa: 'چهار در یک',
+      subtitleFa: 'دونفره و هوش مصنوعی (Minimax)',
+      icon: Icons.view_column_rounded,
+      orientation: GameOrientation.portrait,
+      isAvailable: true,
+      accentColor: const Color(0xFFE53935),
+      badgeLabel: 'آماده بازی',
+      builder: (_) => const ConnectFourEntryScreen(),
+    ),
+    GameEntry(
+      id: 'othello',
+      titleFa: 'اتللو',
+      subtitleFa: 'صفحه 8x8 • دونفره و هوش مصنوعی',
+      icon: Icons.contrast_rounded,
+      orientation: GameOrientation.portrait,
+      isAvailable: true,
+      accentColor: const Color(0xFF10B981),
+      badgeLabel: 'آماده بازی',
+      builder: (_) => const OthelloEntryScreen(),
     ),
   ]);
 
