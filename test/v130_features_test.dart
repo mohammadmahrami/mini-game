@@ -2,12 +2,12 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:persian_backgammon/engine/engine.dart';
-import 'package:persian_backgammon/ui/board_theme.dart';
-import 'package:persian_backgammon/ui/screens/game_screen.dart';
-import 'package:persian_backgammon/ui/storage/prefs_service.dart';
-import 'package:persian_backgammon/ui/theme.dart';
-import 'package:persian_backgammon/ui/update/update_models.dart';
+import 'package:persian_backgammon/core/storage/prefs_service.dart';
+import 'package:persian_backgammon/core/theme/board_theme.dart';
+import 'package:persian_backgammon/core/theme/theme.dart';
+import 'package:persian_backgammon/core/update/update_models.dart';
+import 'package:persian_backgammon/games/takht_e_jamshid/engine/engine.dart';
+import 'package:persian_backgammon/games/takht_e_jamshid/ui/screens/game_screen.dart';
 
 void main() {
   group('v1.3.0 SemVer & GitHub Release Update Parsing', () {

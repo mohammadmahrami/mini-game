@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:persian_backgammon/engine/engine.dart';
-import 'package:persian_backgammon/ui/sound/sound_service.dart';
-import 'package:persian_backgammon/ui/storage/prefs_service.dart';
+import 'package:persian_backgammon/core/sound/sound_service.dart';
+import 'package:persian_backgammon/core/storage/prefs_service.dart';
+import 'package:persian_backgammon/games/takht_e_jamshid/engine/engine.dart';
 
 void main() {
   group('v1.1.0 Opening Single-Die Roll (قرعه تک‌تاس)', () {

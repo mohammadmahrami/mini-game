@@ -6,7 +6,7 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="description" content="تخت جمشید — بازی تخته‌نرد ایرانی دو نفره آفلاین با ۴ تم اصیل، جدول امتیاز و برگشت حرکت">
+  <meta name="description" content="Mini Game — مجموعه بازی‌های آفلاین از جمله تخته‌نرد ایرانی تخت جمشید">
   <meta name="theme-color" content="#140B06">
   <meta name="color-scheme" content="dark">
 
@@ -14,7 +14,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="تخت جمشید">
+  <meta name="apple-mobile-web-app-title" content="Mini Game">
   <meta name="format-detection" content="telephone=no">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="apple-touch-icon" sizes="192x192" href="icons/Icon-192.png">
@@ -23,7 +23,7 @@
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="manifest" href="manifest.json">
 
-  <title>تخت جمشید — تخته‌نرد ایرانی</title>
+  <title>Mini Game</title>
 
   <style>
     html, body {
@@ -50,7 +50,7 @@
       user-select: text;
     }
 
-    #takhteh-splash {
+    #minigame-splash {
       position: fixed;
       inset: 0;
       display: flex;
@@ -63,7 +63,7 @@
       transition: opacity 240ms ease;
     }
 
-    #takhteh-splash img {
+    #minigame-splash img {
       width: 84px;
       height: 84px;
       border-radius: 20px;
@@ -72,112 +72,44 @@
       margin-bottom: 14px;
     }
 
-    #takhteh-splash h1 {
+    #minigame-splash h1 {
       margin: 0 0 6px;
       font-size: 24px;
       font-weight: 700;
-      letter-spacing: 0.2px;
+      letter-spacing: 0.3px;
     }
 
-    #takhteh-splash p {
+    #minigame-splash p {
       margin: 0 0 18px;
       font-size: 13px;
       color: #D6BC93;
     }
 
-    .takhteh-spinner {
+    .minigame-spinner {
       width: 28px;
       height: 28px;
       border-radius: 50%;
       border: 3px solid rgba(217, 166, 72, 0.25);
       border-top-color: #F7DA8E;
-      animation: takhteh-spin 0.75s linear infinite;
+      animation: minigame-spin 0.75s linear infinite;
     }
 
-    @keyframes takhteh-spin {
+    @keyframes minigame-spin {
       to { transform: rotate(360deg); }
-    }
-
-    /* Gentle rotate hint shown ONLY on narrow touch phones held vertically */
-    #takhteh-rotate-hint {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 24px;
-      background: radial-gradient(circle at center, #28160C 0%, #140B06 100%);
-      color: #F8ECD6;
-    }
-
-    #takhteh-rotate-hint .rotate-icon {
-      width: 62px;
-      height: 40px;
-      border: 3px solid #F7DA8E;
-      border-radius: 9px;
-      margin-bottom: 16px;
-      position: relative;
-      animation: takhteh-tilt 2s ease-in-out infinite;
-    }
-
-    #takhteh-rotate-hint .rotate-icon::after {
-      content: "";
-      position: absolute;
-      right: 5px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 4px;
-      height: 4px;
-      border-radius: 50%;
-      background: #F7DA8E;
-    }
-
-    @keyframes takhteh-tilt {
-      0%, 20% { transform: rotate(-90deg); }
-      55%, 85% { transform: rotate(0deg); }
-      100% { transform: rotate(-90deg); }
-    }
-
-    #takhteh-rotate-hint h2 {
-      margin: 0 0 8px;
-      font-size: 20px;
-      color: #F7DA8E;
-    }
-
-    #takhteh-rotate-hint p {
-      margin: 0;
-      font-size: 13.5px;
-      color: #D6BC93;
-      line-height: 1.6;
-    }
-
-    @media screen and (orientation: portrait) and (max-width: 720px) and (pointer: coarse) {
-      #takhteh-rotate-hint {
-        display: flex;
-      }
     }
   </style>
 </head>
 <body>
-  <div id="takhteh-splash" aria-hidden="true">
-    <img src="icons/apple-touch-icon.png" alt="تخت جمشید">
-    <h1>تخت جمشید</h1>
-    <p>تخته‌نرد ایرانی • در حال آماده‌سازی...</p>
-    <div class="takhteh-spinner"></div>
-  </div>
-
-  <div id="takhteh-rotate-hint" role="status" aria-live="polite">
-    <div class="rotate-icon"></div>
-    <h2>لطفاً گوشی را افقی بچرخانید</h2>
-    <p>برای بهترین تجربه بازی تخت جمشید روی آیفون و گوشی‌های هوشمند، صفحه را به‌صورت افقی نگه دارید.</p>
+  <div id="minigame-splash" aria-hidden="true">
+    <img src="icons/apple-touch-icon.png" alt="Mini Game">
+    <h1>Mini Game</h1>
+    <p>مجموعه بازی‌های آفلاین • در حال آماده‌سازی...</p>
+    <div class="minigame-spinner"></div>
   </div>
 
   <script>
     window.addEventListener('flutter-first-frame', function () {
-      var splash = document.getElementById('takhteh-splash');
+      var splash = document.getElementById('minigame-splash');
       if (splash) {
         splash.style.opacity = '0';
         setTimeout(function () {
@@ -185,7 +117,6 @@
         }, 260);
       }
     });
-    // Prevent accidental pinch-zoom gestures on iOS Safari while keeping taps snappy.
     document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
   </script>
   <script src="takhteh_sound.js"></script>

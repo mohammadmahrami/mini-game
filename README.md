@@ -2,11 +2,11 @@
 
   <img src="screenshots/app_icon.png" width="128" height="128" alt="آیکن تخت جمشید — Takht-e Jamshid App Icon" />
 
-  <h1>تخت جمشید</h1>
-  <h3>Takht-e Jamshid &mdash; Persian Backgammon</h3>
+  <h1>Mini Game</h1>
+  <h3>تخت جمشید و مجموعه بازی‌های آفلاین ایرانی</h3>
 
   <p>
-    <strong>تخته‌نرد ایرانی آفلاین دونفره و تک‌نفره (با هوش مصنوعی)</strong><br />
+    <strong>اپلیکیشن جامع بازی‌های آفلاین و خصوصی — شامل تخته‌نرد ایرانی «تخت جمشید»</strong><br />
     <sub>ناشر و تولیدکننده: <strong>محمد محرمی</strong> &bull; Publisher &amp; Creator: <strong>Mohammad Moharrami</strong></sub>
   </p>
 
@@ -46,8 +46,15 @@
 
 **تخت جمشید** یک اپلیکیشن تخته‌نرد ایرانی آفلاین (دونفره روی یک گوشی و تک‌نفره در برابر هوش مصنوعی) است که با الهام از هنر **خاتم‌کاری** و چوب دست‌ساز ایرانی طراحی شده و با **Flutter** ساخته شده است. این برنامه کاملاً رایگان، خصوصی و بدون هرگونه تبلیغ، سکه، خرید درون‌برنامه‌ای یا ثبت‌نام عمومی است.
 
-### ✨ امکانات کلیدی (نسخه v1.3.0)
-- **قوانین دقیق تخته‌نرد ایرانی** (موتور منطق بازی کاملاً جدا از رابط کاربری در `lib/engine/`):
+### ✨ امکانات کلیدی (نسخه v1.4.0)
+- **ساختار ماژولار «Mini Game» با صفحه اصلی عمودی (Portrait Hub)**:
+  - صفحه اصلی مدرن عمودی با رجیستری مرکزی بازی‌ها (`GameRegistry`)، بازی فعال **«تخت جمشید»** و جایگاه بازی‌های آینده (مثل مار و پله و منچ)
+  - تغییر خودکار جهت صفحه (عمودی در Hub، افقی در تخت جمشید، بازگشت خودکار به عمودی هنگام خروج)
+  - تنظیمات عمومی مشترک (صدا، رنگ تاس و بررسی به‌روزرسانی) در هدر صفحه اصلی
+- **امنیت و پایداری به‌روزرسانی درون‌برنامه‌ای (اندروید)**:
+  - تولید خودکار `checksums.txt` (هش SHA-256) در GitHub Release و بررسی اجباری صحت فایل APK قبل از نصب
+  - ادامه خودکار نصب پس از بازگشت کاربر از صفحه مجوز «نصب از منابع ناشناس» (`AppLifecycleState.resumed`) + دکمه «ادامه نصب»
+- **قوانین دقیق تخته‌نرد ایرانی** (موتور مستقل Pure Dart در `lib/games/takht_e_jamshid/engine/`):
   - قرعه تک‌تاس شروع بازی (Opening Roll) و چیدمان استاندارد (۱۵ مهره سفید و ۱۵ مهره مشکی)
   - تاس جفت معادل ۴ حرکت، زدن مهره تک حریف (Blot) و الزام ورود از بار (Bar)
   - خروج مهره (Bearing Off) فقط وقتی همه مهره‌ها در خانه خودی باشند
@@ -106,11 +113,34 @@
 2. برای گوشی‌های قدیمی‌تر (۳۲ بیتی)، فایل **`takht-e-jamshid-v1.3.0-armeabi-v7a.apk`** را نصب کنید.
 3. فایل APK را باز کنید و اجازه نصب را تأیید نمایید.
 
+### 🔐 راهنمای کلید امضای دائمی اندروید (Release Keystore)
+برای اینکه آپدیت‌های درون‌برنامه‌ای اندروید بدون خطای عدم تطابق امضا (`signature mismatch`) و بدون پاک شدن اطلاعات روی نسخه قبلی نصب شوند، **همه نسخه‌ها باید با یک Keystore ثابت امضا شوند**:
+
+1. ساخت کلید دائمی (فقط یک‌بار و ذخیره در جای امن خارج از گیت):
+   ```bash
+   keytool -genkey -v -keystore mini-game-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias minigame
+   ```
+2. تبدیل فایل کلید به Base64 (در PowerShell ویندوز):
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("mini-game-release.jks"))
+   ```
+3. افزودن ۴ Secret در گیت‌هاب (**Settings → Secrets and variables → Actions**):
+   - `TAKHTEH_KEYSTORE_BASE64`
+   - `TAKHTEH_KEYSTORE_PASSWORD`
+   - `TAKHTEH_KEY_ALIAS`
+   - `TAKHTEH_KEY_PASSWORD`
+
+### 🔁 راهنمای تغییر نام مخزن گیت‌هاب به `mini-game` (بدون از کار افتادن آپدیتر)
+1. در گیت‌هاب از **Settings → General → Repository name** نام مخزن را به `mini-game` تغییر دهید (گیت‌هاب به‌صورت خودکار درخواست‌های API نام قبلی `takht-e-jamshid` را ریدایرکت می‌کند تا نسخه‌های قبلی کاربران همچنان آپدیت بگیرند).
+2. در فایل `lib/core/config/app_config.dart` مقدار `githubRepo` را به `'mini-game'` تغییر دهید.
+3. در `.github/workflows/ci_and_pages.yml` مقدار `--base-href` را به `'/mini-game/'` و در `web/manifest.json` مقدار `id` را به `"/mini-game/"` به‌روز کنید.
+4. `applicationId` اندروید (`com.takhteh.persian_backgammon`) را تغییر ندهید تا آپدیت روی نسخه فعلی کاربران بدون حذف برنامه نصب شود.
+
 ### 🛠 اجرای پروژه و تست (برای توسعه‌دهندگان)
 ```bash
 flutter pub get
 flutter analyze
-flutter test          # 48 unit & widget tests
+flutter test          # 53 unit & widget tests
 flutter run
 flutter build apk --release --split-per-abi
 ```
@@ -150,21 +180,25 @@ flutter build apk --release --split-per-abi
 ### 🛠 Project Structure
 ```text
 lib/
-├── engine/          # Pure Dart rules, board state, memoization, undo, match & AI
-└── ui/
-    ├── board_theme.dart
-    ├── screens/     # HomeScreen & GameScreen (Persian RTL, Landscape)
-    ├── sound/       # Android SoundPool & Web Audio backends
-    ├── storage/     # SharedPreferences & localStorage backends
-    ├── update/      # GitHub Releases SemVer checker & Android APK installer
-    └── widgets/
-        ├── board/   # Painters, points, trays & on-board dice overlay
-        ├── game/    # Side thumb-zone panel & game-over overlay
-        └── home/    # Theme cards, Settings bottom sheet & Rules dialog
-test/                # 48 unit & widget tests (rules, match, v1.1, v1.2, v1.3)
-android/             # Native Android config, FileProvider, adaptive icons & SFX
-web/                 # PWA manifest, icons, sound & localStorage bridges
-.github/workflows/   # Automated CI, GitHub Pages deploy & APK release workflows
+├── main.dart                      # MiniGameApp (Portrait Hub root + shared Theme/DiceColor)
+├── core/
+│   ├── config/app_config.dart     # Central app metadata & GitHub Releases API config
+│   ├── orientation/               # Portrait/Landscape orientation switcher
+│   ├── sound/                     # Android SoundPool & Web Audio backends
+│   ├── storage/                   # SharedPreferences & localStorage backends
+│   ├── theme/                     # BoardPalette, 4 themes, DiceColorId & Vazirmatn ThemeData
+│   ├── update/                    # SemVer, SHA-256 ChecksumVerifier & Android APK installer
+│   ├── utils/                     # Persian numerals & text helpers
+│   └── widgets/                   # Shared DiceTray, DiceColorPicker, UpdateCheckRow & UpdateDialog
+├── hub/                           # Portrait Mini Game Hub, HubSettingsSheet & GameRegistry
+└── games/
+    └── takht_e_jamshid/
+        ├── engine/                # Pure Dart Backgammon rules, undo stack, match & 3-level AI
+        └── ui/                    # Landscape lobby, GameScreen, AI runner, Board & overlays
+test/                              # 53 unit & widget tests (rules, match, v1.1..v1.4)
+android/                           # Native Android config (same applicationId), FileProvider & SFX
+web/                               # Mini Game PWA manifest, icons & JS bridges
+.github/workflows/                 # Automated CI, GitHub Pages deploy & APK + SHA-256 Release
 ```
 
 ### 🚀 Running & Building

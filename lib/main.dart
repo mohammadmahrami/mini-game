@@ -1,35 +1,44 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'ui/board_theme.dart';
-import 'ui/screens/home_screen.dart';
-import 'ui/sound/sound_service.dart';
-import 'ui/storage/prefs_service.dart';
-import 'ui/theme.dart';
+import 'core/config/app_config.dart';
+import 'core/orientation/orientation_service.dart';
+import 'core/sound/sound_service.dart';
+import 'core/storage/prefs_service.dart';
+import 'core/theme/board_theme.dart';
+import 'core/theme/theme.dart';
+import 'hub/hub_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await SystemChrome.setPreferredOrientations(const [
-    DeviceOrientation.landscapeLeft,
-    DeviceOrientation.landscapeRight,
-  ]);
+  await OrientationService.setPortrait();
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-  runApp(const PersianBackgammonApp());
+  runApp(const MiniGameApp());
 }
 
-class PersianBackgammonApp extends StatefulWidget {
-  const PersianBackgammonApp({
+/// Root widget for the Mini Game suite.
+/// Starts in Portrait mode on [HubScreen] and manages shared theme, dice color,
+/// and mute preferences across all registered mini-games.
+class MiniGameApp extends StatefulWidget {
+  const MiniGameApp({
     super.key,
     this.initialTheme = BoardThemeId.classicWood,
+    this.home,
   });
 
   final BoardThemeId initialTheme;
 
+  /// Optional override used by targeted game widget tests.
+  final Widget? home;
+
   @override
-  State<PersianBackgammonApp> createState() => _PersianBackgammonAppState();
+  State<MiniGameApp> createState() => _MiniGameAppState();
 }
 
-class _PersianBackgammonAppState extends State<PersianBackgammonApp> {
+/// Backward-compatible alias kept for existing tests/references.
+typedef PersianBackgammonApp = MiniGameApp;
+
+class _MiniGameAppState extends State<MiniGameApp> {
   late BoardThemeId _themeId;
   DiceColorId _diceColorId = DiceColorId.classic;
 
@@ -73,13 +82,13 @@ class _PersianBackgammonAppState extends State<PersianBackgammonApp> {
       diceColorId: _diceColorId,
       onSelectDiceColor: _handleSelectDiceColor,
       child: MaterialApp(
-        title: 'تخت جمشید',
+        title: AppConfig.appName,
         debugShowCheckedModeBanner: false,
         locale: const Locale('fa', 'IR'),
         supportedLocales: const [Locale('fa', 'IR')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: buildTakhtehTheme(palette),
-        home: const HomeScreen(),
+        home: widget.home ?? const HubScreen(),
       ),
     );
   }

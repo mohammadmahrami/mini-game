@@ -1,0 +1,105 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/board_theme.dart';
+import '../update/update_service.dart';
+import 'update_dialog.dart';
+
+/// Shared manual "بررسی به‌روزرسانی" row for Android.
+/// Hidden automatically on Web/PWA where Service Worker handles updates.
+class UpdateCheckRow extends StatefulWidget {
+  const UpdateCheckRow({
+    super.key,
+    required this.palette,
+    this.hostContext,
+    this.closeSheetOnUpdate = false,
+  });
+
+  final BoardPalette palette;
+
+  /// Optional parent context for presenting [UpdateAvailableDialog] after
+  /// closing a bottom sheet.
+  final BuildContext? hostContext;
+  final bool closeSheetOnUpdate;
+
+  @override
+  State<UpdateCheckRow> createState() => _UpdateCheckRowState();
+}
+
+class _UpdateCheckRowState extends State<UpdateCheckRow> {
+  bool _isChecking = false;
+  String? _feedback;
+
+  Future<void> _handleCheck() async {
+    if (_isChecking) return;
+    setState(() {
+      _isChecking = true;
+      _feedback = null;
+    });
+    final res = await UpdateService.instance.checkForUpdate(manual: true);
+    if (!mounted) return;
+    setState(() {
+      _isChecking = false;
+      if (res.status == UpdateCheckStatus.upToDate) {
+        _feedback = 'برنامه به آخرین نسخه به‌روز است.';
+      } else if (res.status == UpdateCheckStatus.networkError) {
+        _feedback = 'اتصال اینترنت برقرار نشد.';
+      }
+    });
+    if (res.status == UpdateCheckStatus.updateAvailable && res.update != null) {
+      final targetCtx = widget.hostContext ?? context;
+      if (widget.closeSheetOnUpdate && Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+      if (targetCtx.mounted) {
+        showDialog<void>(
+          context: targetCtx,
+          builder: (_) => UpdateAvailableDialog(info: res.update!),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!UpdateService.instance.isSupported) {
+      return const SizedBox.shrink();
+    }
+    final p = widget.palette;
+    return Row(
+      children: [
+        OutlinedButton.icon(
+          key: const ValueKey('check_update_button'),
+          onPressed: _isChecking ? null : _handleCheck,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: p.goldBright,
+            side: BorderSide(color: p.goldAccent.withValues(alpha: 0.65)),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+          icon: const Icon(Icons.system_update_rounded, size: 16),
+          label: Text(
+            _isChecking ? 'در حال بررسی...' : 'بررسی به‌روزرسانی',
+            style: const TextStyle(fontSize: 11.5),
+          ),
+        ),
+        if (_feedback != null) ...[
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              _feedback!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                color: p.textMuted,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}

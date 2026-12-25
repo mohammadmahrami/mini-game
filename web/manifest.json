@@ -1,7 +1,7 @@
 {
     "id": "/takht-e-jamshid/",
-    "name": "تخت جمشید — تخته‌نرد ایرانی",
-    "short_name": "تخت جمشید",
+    "name": "Mini Game",
+    "short_name": "Mini Game",
     "lang": "fa",
     "dir": "rtl",
     "start_url": ".",
@@ -13,8 +13,8 @@
     ],
     "background_color": "#0A2A78",
     "theme_color": "#0A2A78",
-    "description": "تخت جمشید — بازی تخته‌نرد ایرانی دو نفره آفلاین با طراحی خاتم‌کاری و ۴ تم",
-    "orientation": "landscape",
+    "description": "Mini Game — مجموعه بازی‌های آفلاین از جمله تخته‌نرد ایرانی تخت جمشید",
+    "orientation": "any",
     "categories": [
         "games",
         "board"

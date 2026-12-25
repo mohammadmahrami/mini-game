@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:persian_backgammon/engine/engine.dart';
+import 'package:persian_backgammon/games/takht_e_jamshid/engine/engine.dart';
 
 void main() {
   group('MatchController', () {

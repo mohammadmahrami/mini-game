@@ -1,0 +1,88 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../games/takht_e_jamshid/ui/screens/home_screen.dart';
+
+/// Preferred screen orientation for a registered mini-game.
+enum GameOrientation {
+  portrait,
+  landscape,
+}
+
+/// Metadata and launch entry for a game registered inside the Mini Game Hub.
+class GameEntry {
+  const GameEntry({
+    required this.id,
+    required this.titleFa,
+    required this.subtitleFa,
+    required this.icon,
+    required this.orientation,
+    required this.isAvailable,
+    required this.accentColor,
+    this.badgeLabel,
+    this.builder,
+  });
+
+  final String id;
+  final String titleFa;
+  final String subtitleFa;
+  final IconData icon;
+  final GameOrientation orientation;
+  final bool isAvailable;
+  final Color accentColor;
+  final String? badgeLabel;
+  final WidgetBuilder? builder;
+}
+
+/// Central registry of all games in Mini Game.
+/// Adding a new game only requires placing its module under `lib/games/<id>/`
+/// and adding a [GameEntry] here.
+class GameRegistry {
+  const GameRegistry._();
+
+  static final List<GameEntry> games = List.unmodifiable([
+    GameEntry(
+      id: 'takht_e_jamshid',
+      titleFa: 'تخت جمشید',
+      subtitleFa: 'تخته‌نرد ایرانی • دونفره و هوش مصنوعی',
+      icon: Icons.casino_rounded,
+      orientation: GameOrientation.landscape,
+      isAvailable: true,
+      accentColor: const Color(0xFFD9A648),
+      badgeLabel: 'آماده بازی',
+      builder: (_) => const HomeScreen(),
+    ),
+    const GameEntry(
+      id: 'snakes_and_ladders',
+      titleFa: 'مار و پله',
+      subtitleFa: 'بازی کلاسیک خانوادگی',
+      icon: Icons.stairs_rounded,
+      orientation: GameOrientation.portrait,
+      isAvailable: false,
+      accentColor: Color(0xFF289691),
+      badgeLabel: 'به‌زودی',
+    ),
+    const GameEntry(
+      id: 'ludo_mench',
+      titleFa: 'منچ',
+      subtitleFa: 'چهارنفره آفلاین روی یک گوشی',
+      icon: Icons.grid_view_rounded,
+      orientation: GameOrientation.portrait,
+      isAvailable: false,
+      accentColor: Color(0xFF428AE0),
+      badgeLabel: 'به‌زودی',
+    ),
+  ]);
+
+  static List<GameEntry> get availableGames =>
+      games.where((g) => g.isAvailable).toList(growable: false);
+
+  static List<GameEntry> get upcomingGames =>
+      games.where((g) => !g.isAvailable).toList(growable: false);
+
+  static GameEntry? findById(String id) {
+    for (final g in games) {
+      if (g.id == id) return g;
+    }
+    return null;
+  }
+}

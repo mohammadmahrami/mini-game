@@ -1,12 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:persian_backgammon/engine/engine.dart';
+import 'package:persian_backgammon/core/sound/sound_service.dart';
+import 'package:persian_backgammon/core/storage/prefs_service.dart';
+import 'package:persian_backgammon/core/theme/board_theme.dart';
+import 'package:persian_backgammon/core/theme/theme.dart';
+import 'package:persian_backgammon/games/takht_e_jamshid/engine/engine.dart';
+import 'package:persian_backgammon/games/takht_e_jamshid/ui/screens/game_screen.dart';
+import 'package:persian_backgammon/games/takht_e_jamshid/ui/screens/home_screen.dart';
 import 'package:persian_backgammon/main.dart';
-import 'package:persian_backgammon/ui/board_theme.dart';
-import 'package:persian_backgammon/ui/screens/game_screen.dart';
-import 'package:persian_backgammon/ui/sound/sound_service.dart';
-import 'package:persian_backgammon/ui/storage/prefs_service.dart';
-import 'package:persian_backgammon/ui/theme.dart';
 
 void main() {
   testWidgets(
@@ -20,7 +21,9 @@ void main() {
     });
 
     await tester.runAsync(() => PrefsService.instance.clearSavedGameSession());
-    await tester.pumpWidget(const PersianBackgammonApp());
+    await tester.pumpWidget(
+      const MiniGameApp(home: HomeScreen(restorePortraitOnExit: false)),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('تخت جمشید'), findsOneWidget);
@@ -109,7 +112,9 @@ void main() {
       () => PrefsService.instance.saveGameSession(savedGame, savedMatch),
     );
 
-    await tester.pumpWidget(const PersianBackgammonApp());
+    await tester.pumpWidget(
+      const MiniGameApp(home: HomeScreen(restorePortraitOnExit: false)),
+    );
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 20)),
     );
