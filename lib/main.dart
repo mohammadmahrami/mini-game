@@ -26,12 +26,14 @@ class MiniGameApp extends StatefulWidget {
     this.initialTheme = BoardThemeId.classicWood,
     this.initialThemeMode = ThemeMode.system,
     this.initialAccent = AppAccentId.royalGold,
+    this.initialAmoledDark = false,
     this.home,
   });
 
   final BoardThemeId initialTheme;
   final ThemeMode initialThemeMode;
   final AppAccentId initialAccent;
+  final bool initialAmoledDark;
 
   /// Optional override used by targeted game widget tests.
   final Widget? home;
@@ -47,6 +49,7 @@ class _MiniGameAppState extends State<MiniGameApp> {
   late BoardThemeId _themeId;
   late ThemeMode _appThemeMode;
   late AppAccentId _appAccentId;
+  late bool _amoledDark;
   DiceColorId _diceColorId = DiceColorId.classic;
 
   @override
@@ -55,6 +58,7 @@ class _MiniGameAppState extends State<MiniGameApp> {
     _themeId = widget.initialTheme;
     _appThemeMode = widget.initialThemeMode;
     _appAccentId = widget.initialAccent;
+    _amoledDark = widget.initialAmoledDark;
     _loadSavedStartupPrefs();
   }
 
@@ -65,12 +69,14 @@ class _MiniGameAppState extends State<MiniGameApp> {
     if (prefs.themeId != _themeId ||
         prefs.diceColorId != _diceColorId ||
         prefs.appThemeMode != _appThemeMode ||
-        prefs.appAccentId != _appAccentId) {
+        prefs.appAccentId != _appAccentId ||
+        prefs.amoledDark != _amoledDark) {
       setState(() {
         _themeId = prefs.themeId;
         _diceColorId = prefs.diceColorId;
         _appThemeMode = prefs.appThemeMode;
         _appAccentId = prefs.appAccentId;
+        _amoledDark = prefs.amoledDark;
       });
     }
   }
@@ -99,14 +105,22 @@ class _MiniGameAppState extends State<MiniGameApp> {
     PrefsService.instance.saveAppAccentId(next);
   }
 
+  void _handleToggleAmoledDark(bool next) {
+    if (_amoledDark == next) return;
+    setState(() => _amoledDark = next);
+    PrefsService.instance.saveAmoledDark(next);
+  }
+
   @override
   Widget build(BuildContext context) {
     final boardPalette = BoardThemes.of(_themeId);
     return AppThemeScope(
       themeMode: _appThemeMode,
       accentId: _appAccentId,
+      amoledDark: _amoledDark,
       onSelectThemeMode: _handleSelectAppThemeMode,
       onSelectAccent: _handleSelectAppAccent,
+      onToggleAmoledDark: _handleToggleAmoledDark,
       child: BoardThemeScope(
         palette: boardPalette,
         onSelectTheme: _handleSelectTheme,
@@ -120,7 +134,11 @@ class _MiniGameAppState extends State<MiniGameApp> {
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           themeMode: _appThemeMode,
           theme: buildAppTheme(Brightness.light, _appAccentId),
-          darkTheme: buildAppTheme(Brightness.dark, _appAccentId),
+          darkTheme: buildAppTheme(
+            Brightness.dark,
+            _appAccentId,
+            amoledDark: _amoledDark,
+          ),
           home: widget.home ?? const HubScreen(),
         ),
       ),

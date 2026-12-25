@@ -1,24 +1,24 @@
 <div align="center">
 
-  <img src="screenshots/app_icon.png" width="128" height="128" alt="آیکن تخت جمشید — Takht-e Jamshid App Icon" />
+  <img src="screenshots/app_icon.png" width="128" height="128" alt="Mini Game App Icon" />
 
   <h1>Mini Game</h1>
-  <h3>تخت جمشید و مجموعه بازی‌های آفلاین ایرانی</h3>
+  <h3>مجموعه بازی‌های آفلاین، سریع و بدون تبلیغ</h3>
 
   <p>
-    <strong>اپلیکیشن جامع بازی‌های آفلاین و خصوصی — شامل تخته‌نرد ایرانی «تخت جمشید»</strong><br />
+    <strong>Built with Flutter &bull; Offline-First &bull; Zero Ads</strong><br />
     <sub>ناشر و تولیدکننده: <strong>محمد محرمی</strong> &bull; Publisher &amp; Creator: <strong>Mohammad Moharrami</strong></sub>
   </p>
 
   <p>
-    <a href="https://github.com/mohammadmahrami/takht-e-jamshid/releases/latest">
-      <img src="https://img.shields.io/github/v/release/mohammadmahrami/takht-e-jamshid?style=for-the-badge&color=D9A648&label=Release" alt="Latest Release" />
+    <a href="https://github.com/mohammadmahrami/mini-game/releases/latest">
+      <img src="https://img.shields.io/github/v/release/mohammadmahrami/mini-game?style=for-the-badge&color=D9A648&label=Release" alt="Latest Release" />
     </a>
-    <a href="https://mohammadmahrami.github.io/takht-e-jamshid/">
+    <a href="https://mohammadmahrami.github.io/mini-game/">
       <img src="https://img.shields.io/badge/Play_Online-Web_App-21A669?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Play Online" />
     </a>
-    <a href="https://github.com/mohammadmahrami/takht-e-jamshid/actions/workflows/ci_and_pages.yml">
-      <img src="https://img.shields.io/github/actions/workflow/status/mohammadmahrami/takht-e-jamshid/ci_and_pages.yml?style=for-the-badge&label=CI" alt="CI Status" />
+    <a href="https://github.com/mohammadmahrami/mini-game/actions/workflows/ci_and_pages.yml">
+      <img src="https://img.shields.io/github/actions/workflow/status/mohammadmahrami/mini-game/ci_and_pages.yml?style=for-the-badge&label=CI" alt="CI Status" />
     </a>
     <a href="LICENSE">
       <img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="MIT License" />
@@ -26,9 +26,9 @@
   </p>
 
   <p>
-    <a href="https://mohammadmahrami.github.io/takht-e-jamshid/"><strong>🎮 اجرای نسخه وب (آیفون و همه گوشی‌ها)</strong></a>
+    <a href="https://mohammadmahrami.github.io/mini-game/"><strong>🎮 اجرای نسخه وب (آیفون و همه گوشی‌ها)</strong></a>
     &nbsp;&bull;&nbsp;
-    <a href="https://github.com/mohammadmahrami/takht-e-jamshid/releases/latest"><strong>📲 دانلود آخرین نسخه اندروید (APK)</strong></a>
+    <a href="https://github.com/mohammadmahrami/mini-game/releases/latest"><strong>📲 دانلود آخرین نسخه اندروید (APK)</strong></a>
   </p>
 
   <p>
@@ -42,190 +42,124 @@
 ---
 
 <a name="فارسی"></a>
-## <img src="screenshots/lion_and_sun_flag.png" width="30" align="absmiddle" alt="پرچم شیر و خورشید" /> معرفی بازی (فارسی)
+## <img src="screenshots/lion_and_sun_flag.png" width="30" align="absmiddle" alt="پرچم شیر و خورشید" /> معرفی Mini Game (فارسی)
 
-**تخت جمشید** یک اپلیکیشن تخته‌نرد ایرانی آفلاین (دونفره روی یک گوشی و تک‌نفره در برابر هوش مصنوعی) است که با الهام از هنر **خاتم‌کاری** و چوب دست‌ساز ایرانی طراحی شده و با **Flutter** ساخته شده است. این برنامه کاملاً رایگان، خصوصی و بدون هرگونه تبلیغ، سکه، خرید درون‌برنامه‌ای یا ثبت‌نام عمومی است.
+**Mini Game** یک اپلیکیشن ماژولار، رایگان و کاملاً آفلاین است که بازی‌های کلاسیک و دورهمی را در یک محیط مدرن، سریع و بدون هیچ‌گونه تبلیغ، سکه یا خرید درون‌برنامه‌ای گرد هم می‌آورد. هر بازی به‌صورت مستقل در پوشه `lib/games/` قرار می‌گیرد تا افزودن بازی‌های جدید در نسخه‌های بعدی به‌سادگی انجام شود.
 
-### ✨ امکانات کلیدی (نسخه v1.5.0)
-- **دارک‌مود، لایت‌مود و تم‌های رنگی دلخواه (`lib/core/theme/app_theme.dart`)**:
-  - انتخاب حالت روشنایی (**سیستم، تاریک، روشن**) و **۵ پالت رنگی هماهنگ** (**طلایی سلطنتی، آبی فیروزه‌ای، سبز زمردی، بنفش یاسی، نارنجی کهربایی**) با پیش‌نمایش زنده در تنظیمات Hub و ذخیره‌سازی دائمی
-  - حفظ کامل ظاهر و ۴ تم بومی تخته در بازی **تخت جمشید**
-- **تثبیت امضای دائمی Release (Fail-Fast)**:
-  - بررسی سخت‌گیرانه هر ۴ Secret کلید امضا در `.github/workflows/release_apk.yml` تا دیگر هیچ‌گاه APK با کلید `debug` منتشر نشود
-  - راهنمای واضح فارسی در دیالوگ آپدیت برای نصب یک‌باره روی نسخه‌های قدیمی‌تر قبل از امضای دائمی (`v1.3` / `v1.4`)
-- **ساختار ماژولار «Mini Game» با صفحه اصلی عمودی (Portrait Hub)**:
-  - صفحه اصلی مدرن عمودی با رجیستری مرکزی بازی‌ها (`GameRegistry`)، بازی فعال **«تخت جمشید»** و جایگاه بازی‌های آینده (مثل مار و پله و منچ)
-  - تغییر خودکار جهت صفحه (عمودی در Hub، افقی در تخت جمشید، بازگشت خودکار به عمودی هنگام خروج)
-  - تنظیمات عمومی مشترک (صدا، رنگ تاس و بررسی به‌روزرسانی) در هدر صفحه اصلی
-- **امنیت و پایداری به‌روزرسانی درون‌برنامه‌ای (اندروید)**:
-  - تولید خودکار `checksums.txt` (هش SHA-256) در GitHub Release و بررسی اجباری صحت فایل APK قبل از نصب
-  - ادامه خودکار نصب پس از بازگشت کاربر از صفحه مجوز «نصب از منابع ناشناس» (`AppLifecycleState.resumed`) + دکمه «ادامه نصب»
-- **قوانین دقیق تخته‌نرد ایرانی** (موتور مستقل Pure Dart در `lib/games/takht_e_jamshid/engine/`):
-  - قرعه تک‌تاس شروع بازی (Opening Roll) و چیدمان استاندارد (۱۵ مهره سفید و ۱۵ مهره مشکی)
-  - تاس جفت معادل ۴ حرکت، زدن مهره تک حریف (Blot) و الزام ورود از بار (Bar)
-  - خروج مهره (Bearing Off) فقط وقتی همه مهره‌ها در خانه خودی باشند
-  - الزام بازی کردن حداکثر تاس‌ها و تاس بزرگ‌تر در صورت امکان
-  - تشخیص دقیق پایان دست: **برد عادی (+۱)**، **مارس (+۲)** و **سگ‌مارس (+۳)**
-- **حالت بازی با هوش مصنوعی آفلاین (۳ سطح)**:
-  - **ساده**، **متوسط** و **سخت** (موتور Expectiminimax عمق ۲ با اجرا روی Background Isolate برای حفظ روانی ۱۲۰ هرتز)
-  - تاس ریختن خودکار هوش مصنوعی در نوبت خود و قرعه شروع
-- **طراحی بهینه موبایل افقی و تمام‌صفحه (`immersiveSticky`)**:
-  - ستون کناری لمسی (Thumb-zone) برای دسترسی راحت و حداکثر ارتفاع تخته
-  - دکمه لمسی تاس (Tap-to-Roll) و نشانگر طلایی نوبت مستقیم روی تخته
-  - **حالت رومیزی (Tabletop Mode)** با چرخش ۱۸۰ درجه کارت و دکمه تاس بازیکن دوم برای بازی روبه‌روی هم
-- **به‌روزرسانی درون‌برنامه‌ای اندروید (GitHub Releases)**:
-  - بررسی خودکار غیرمسدودکننده (روزی یک‌بار) و دکمه دستی «بررسی به‌روزرسانی» در تنظیمات
-  - دانلود APK منطبق با معماری گوشی با نوار پیشرفت و نصب مستقیم از داخل برنامه
-- **ذخیره‌سازی خودکار و برگشت کامل حرکت (Full-Turn Undo)**:
-  - حفظ بازی نیمه‌تمام، پشته برگشت حرکت وسط نوبت، نام بازیکن‌ها، رنگ تاس و وضعیت صدا
-- **فونت فارسی Vazirmatn**، **۴ تم اصیل ایرانی** و **۴ رنگ قابل انتخاب برای تاس** (**عاجی، قرمز، آبی، مشکی-طلایی**)
-- **صداگذاری چوبی اختصاصی** با `SoundPool` بومی در اندروید و Web Audio در وب + دکمه بی‌صدا کردن
-- **نام بازیکن‌ها، هدف مسابقه (۳، ۵ یا ۷ امتیاز) و جدول امتیاز دست‌به‌دست**
+### ✨ ویژگی‌های نسخه `v1.6.0`
+- **صفحه اصلی عمودی (Portrait Hub) و رجیستری مرکزی (`GameRegistry`)**:
+  - تغییر خودکار جهت صفحه بین **عمودی** در صفحه اصلی و **افقی** در بازی‌های تخته‌ای + تضمین برگشت با دکمه Back اندروید (`PopScope`)
+  - تنظیمات عمومی مشترک شامل صدا، رنگ تاس مشترک (**عاجی، قرمز، آبی، مشکی-طلایی**) و بررسی به‌روزرسانی
+- **حالت روشن، تاریک، سیستم + دارک کامل (AMOLED مشکی)**:
+  - انتخاب زنده حالت روشنایی (**سیستم، تاریک، روشن**) و گزینه **دارک کامل (مشکی خالص خنثی)** مخصوص نمایشگرهای AMOLED
+  - **۵ پالت رنگی هماهنگ** (**طلایی سلطنتی، آبی فیروزه‌ای، سبز زمردی، بنفش یاسی و نارنجی کهربایی**) با فونت فارسی **Vazirmatn** و ذخیره‌سازی دائمی
+- **به‌روزرسانی درون‌برنامه‌ای امن اندروید (GitHub Releases)**:
+  - امضای دائمی Release (fail-fast در CI)، تولید و بررسی اجباری هش **SHA-256** (`checksums.txt`) قبل از نصب
+  - ادامه خودکار نصب پس از فعال‌سازی مجوز «نصب از منابع ناشناس» (`AppLifecycleState.resumed`)
+- **کاملاً خصوصی و آفلاین**: بدون تبلیغات، بدون ثبت‌نام عمومی و بدون ردیابی خارجی
 
-### 🎨 چهار تم اصیل تخته
-1. **چوب کلاسیک خاتم‌کاری** — چوب گردوی گرم با حاشیه خاتم و مهره‌های عاجی و مشکی
-2. **فیروزه‌ای ایرانی** — الهام‌گرفته از کاشی‌کاری فیروزه‌ای و طیف‌های طلایی و کرم
-3. **شب تخت جمشید** — سنگ تیره و طلایی با حاشیه طلایی مهره‌ها برای خوانایی بالا
-4. **سبز نمدی قهوه‌خانه‌ای** — سبز نمدی با خانه‌های کرم و عنابی و قاب چوب گردو
+### 🎮 بازی‌های موجود در Mini Game
 
-### 🖼 اسکرین‌شات‌ها
+| بازی | وضعیت | توضیحات |
+| :---: | :---: | :--- |
+| **تخت جمشید** (تخته‌نرد ایرانی) | ✅ آماده بازی | قوانین کامل تخته‌نرد ایرانی، دونفره (با حالت رومیزی ۱۸۰°)، هوش مصنوعی آفلاین ۳ سطحی (ساده، متوسط، سخت روی Isolate)، ۴ تم اصیل چوبی/خاتم‌کاری، انیمیشن ۱۲۰ هرتز، برگشت کامل حرکت، جدول امتیاز و ذخیره خودکار بازی نیمه‌تمام |
+| **مار و پله** | ⏳ به‌زودی | بازی کلاسیک خانوادگی |
+| **منچ** | ⏳ به‌زودی | چهارنفره آفلاین روی یک گوشی |
 
-| صفحه شروع و انتخاب ۴ تم | صفحه بازی و دکمه‌های پایان نوبت / برگشت (۲) |
+### 🖼 اسکرین‌شات‌های ماژول «تخت جمشید»
+
+| صفحه شروع و انتخاب ۴ تم | صفحه بازی |
 | :---: | :---: |
-| ![صفحه شروع](screenshots/home_themes.png) | ![تخته نهایی](screenshots/board_final.png) |
+| ![صفحه شروع](screenshots/home_themes.png) | ![تخته بازی](screenshots/board_final.png) |
 
 | جدول امتیاز مسابقه | چوب کلاسیک خاتم‌کاری |
 | :---: | :---: |
-| ![جدول امتیاز](screenshots/scoreboard.png) | ![تم چوب کلاسیک خاتم‌کاری](screenshots/theme_classic_wood.png) |
+| ![جدول امتیاز](screenshots/scoreboard.png) | ![چوب کلاسیک خاتم‌کاری](screenshots/theme_classic_wood.png) |
 
 | فیروزه‌ای ایرانی | شب تخت جمشید |
 | :---: | :---: |
-| ![تم فیروزه‌ای ایرانی](screenshots/theme_persian_turquoise.png) | ![تم شب تخت جمشید](screenshots/theme_persepolis_night.png) |
+| ![فیروزه‌ای ایرانی](screenshots/theme_persian_turquoise.png) | ![شب تخت جمشید](screenshots/theme_persepolis_night.png) |
 
 | سبز نمدی قهوه‌خانه‌ای |
 | :---: |
-| ![تم سبز نمدی قهوه‌خانه‌ای](screenshots/theme_ghahvekhaneh_green.png) |
+| ![سبز نمدی قهوه‌خانه‌ای](screenshots/theme_ghahvekhaneh_green.png) |
 
-### 🌐 بازی آنلاین در مرورگر (آیفون و همه گوشی‌ها)
-برای بازی بدون نیاز به نصب روی آیفون، اندروید یا کامپیوتر، لینک زیر را باز کنید:
+### 🌐 نسخه وب (آیفون و همه گوشی‌ها)
+برای بازی بدون نیاز به نصب روی آیفون، اندروید یا کامپیوتر:
 
-**https://mohammadmahrami.github.io/takht-e-jamshid/**
+**https://mohammadmahrami.github.io/mini-game/**
 
-- در **آیفون (Safari)**، گوشی را افقی بچرخانید؛ صدا با اولین لمس فعال می‌شود.
-- **افزودن به صفحه اصلی (PWA تمام‌صفحه):** در Safari روی دکمه **Share** بزنید و گزینه **Add to Home Screen** را انتخاب کنید.
+- روی **آیفون (Safari)** از طریق **Share → Add to Home Screen** می‌توانید Mini Game را به‌صورت تمام‌صفحه (PWA) به صفحه اصلی اضافه کنید.
 
 ### 📲 نصب روی گوشی اندروید
-1. از بخش **[Releases](https://github.com/mohammadmahrami/takht-e-jamshid/releases/latest)** فایل **`takht-e-jamshid-v1.5.0-arm64-v8a.apk`** (پیشنهادی برای گوشی‌های ۶۴ بیتی امروزی) را دانلود کنید.
-2. برای گوشی‌های قدیمی‌تر (۳۲ بیتی)، فایل **`takht-e-jamshid-v1.5.0-armeabi-v7a.apk`** را نصب کنید.
+1. از بخش **[Releases](https://github.com/mohammadmahrami/mini-game/releases/latest)** فایل **`mini-game-v1.6.0-arm64-v8a.apk`** (پیشنهادی برای گوشی‌های ۶۴ بیتی امروزی) را دانلود کنید.
+2. برای گوشی‌های قدیمی‌تر (۳۲ بیتی)، فایل **`mini-game-v1.6.0-armeabi-v7a.apk`** را نصب کنید.
 3. فایل APK را باز کنید و اجازه نصب را تأیید نمایید.
-   > **نکته برای کاربران نسخه‌های قدیمی (`v1.3` / `v1.4`):** از نسخه `v1.5.0` کلید امضای دائمی Release اجباری شده است؛ اگر هنگام نصب روی نسخه قدیمی‌تر خطای عدم تطابق امضا دیدید، یک‌بار نسخه قبلی را پاک کرده و این نسخه را نصب کنید. از این پس همه آپدیت‌ها مستقیم و بدون حذف نصب می‌شوند.
+   > **نکته برای آپدیت از نسخه‌های قدیمی (`v1.3` / `v1.4`):** چون از نسخه `v1.5.0` کلید امضای دائمی Release اجباری شده است، اگر هنگام نصب روی نسخه‌های قبل از `v1.5.0` خطای عدم تطابق امضا دیدید، یک‌بار نسخه قبلی را پاک و این نسخه را نصب کنید. آپدیت از `v1.5.0` به `v1.6.0` و نسخه‌های بعدی مستقیم و بدون حذف اطلاعات انجام می‌شود.
 
-### 🔐 راهنمای کلید امضای دائمی اندروید (Release Keystore)
-برای اینکه آپدیت‌های درون‌برنامه‌ای اندروید بدون خطای عدم تطابق امضا (`signature mismatch`) و بدون پاک شدن اطلاعات روی نسخه قبلی نصب شوند، **همه نسخه‌ها باید با یک Keystore ثابت امضا شوند**:
+### 🔐 کلید امضای دائمی Release (برای توسعه‌دهندگان / CI)
+این ۴ Secret باید در **Settings → Secrets and variables → Actions** مخزن تنظیم باشند (در نبود آن‌ها، ورک‌فلوی انتشار متوقف می‌شود تا APK با کلید `debug` منتشر نشود):
+- `TAKHTEH_KEYSTORE_BASE64`
+- `TAKHTEH_KEYSTORE_PASSWORD`
+- `TAKHTEH_KEY_ALIAS`
+- `TAKHTEH_KEY_PASSWORD`
 
-1. ساخت کلید دائمی (فقط یک‌بار و ذخیره در جای امن خارج از گیت):
-   ```bash
-   keytool -genkey -v -keystore mini-game-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias minigame
-   ```
-2. تبدیل فایل کلید به Base64 (در PowerShell ویندوز):
-   ```powershell
-   [Convert]::ToBase64String([IO.File]::ReadAllBytes("mini-game-release.jks"))
-   ```
-3. افزودن ۴ Secret در گیت‌هاب (**Settings → Secrets and variables → Actions**):
-   - `TAKHTEH_KEYSTORE_BASE64`
-   - `TAKHTEH_KEYSTORE_PASSWORD`
-   - `TAKHTEH_KEY_ALIAS`
-   - `TAKHTEH_KEY_PASSWORD`
-
-### 🔁 راهنمای تغییر نام مخزن گیت‌هاب به `mini-game` (بدون از کار افتادن آپدیتر)
-1. در گیت‌هاب از **Settings → General → Repository name** نام مخزن را به `mini-game` تغییر دهید (گیت‌هاب به‌صورت خودکار درخواست‌های API نام قبلی `takht-e-jamshid` را ریدایرکت می‌کند تا نسخه‌های قبلی کاربران همچنان آپدیت بگیرند).
-2. در فایل `lib/core/config/app_config.dart` مقدار `AppConfig.githubRepo` را از `'takht-e-jamshid'` به `'mini-game'` تغییر دهید.
-3. در `web/manifest.json` مقدار `id` را به `"/mini-game/"` تغییر دهید.
-4. در `.github/workflows/ci_and_pages.yml` مقدار `--base-href` را به `'/mini-game/'` به‌روز کنید.
-5. `applicationId` اندروید (`com.takhteh.persian_backgammon`) را تغییر ندهید تا آپدیت روی نسخه فعلی کاربران بدون حذف برنامه نصب شود.
-
-### 🛠 اجرای پروژه و تست (برای توسعه‌دهندگان)
-```bash
-flutter pub get
-flutter analyze
-flutter test          # 59 unit & widget tests
-flutter run
-flutter build apk --release --split-per-abi
-```
+> `applicationId` اندروید (`com.takhteh.persian_backgammon`) و نام این Secretها عمداً ثابت نگه داشته شده‌اند تا آپدیت درون‌برنامه‌ای روی نصب‌های قبلی بدون خطا کار کند.
 
 ---
 
 <a name="english"></a>
-## 🇬🇧 Takht-e Jamshid — Persian Backgammon (English)
+## 🇬🇧 Mini Game — Modular Offline Game Suite (English)
 
-**Takht-e Jamshid** is an offline Persian Backgammon app (2-player pass-and-play & single-player vs. built-in AI) inspired by traditional Iranian **Khatamkari** marquetry and handcrafted walnut wood boards, built with **Flutter**. It is private, completely ad-free, and contains no coins, in-app purchases, or public sign-ups.
+**Mini Game** is a private, ad-free, offline-first Flutter mini-game suite. Each game lives cleanly under `lib/games/<id>/` and registers in a central `GameRegistry`, making it effortless to ship new classics without bloating the core shell.
 
 - **Publisher & Creator:** Mohammad Moharrami (**محمد محرمی**)
 
-### ✨ Key Features (v1.5.0)
-- **Light / Dark / System Mode & 5 Curated Accent Palettes** (`lib/core/theme/app_theme.dart`) with live preview in Hub settings and persistent preferences (while preserving Takht-e Jamshid's 4 handcrafted board themes)
-- **Fail-Fast Permanent Release Keystore Signing** in `.github/workflows/release_apk.yml` + clear one-time migration note in the update dialog for older pre-permanent-signing builds (`v1.3` / `v1.4`)
-- **Portrait Mini Game Hub & `PopScope` Orientation Guard** ensuring Android Back always restores `portraitUp` cleanly
-- **Accurate Persian Backgammon Engine** (pure Dart, decoupled under `lib/games/takht_e_jamshid/engine/`):
-  - Opening single-die roll (`قرعه تک‌تاس`) and standard starting layout
-  - Doubles count as 4 moves, blot hitting, and mandatory bar re-entry
-  - Bearing off rules (exact & overshoot), max-dice & higher-die mandatory play
-  - Exact win classification: **Normal (+1)**, **Gammon / مارس (+2)**, and **Backgammon / سگ‌مارس (+3)**
-- **Offline Single-Player AI (3 Levels)**:
-  - **Easy**, **Medium**, and **Hard** (2-ply Expectiminimax executed on a background `Isolate` via `compute()` for 120Hz UI smoothness)
-  - Automatic AI dice rolling with natural pacing and safe cancellation on exit/reset
-- **Mobile Landscape & Immersive UX**:
-  - Narrow thumb-zone side control panel with full-height responsive board (`LayoutBuilder` + `AspectRatio`)
-  - On-board Tap-to-Roll pill and golden active-turn halo
-  - **Tabletop Mode** rotating Black's card, bear-off pocket, and roll pill 180° for face-to-face play
-  - Android `immersiveSticky` fullscreen mode and `SafeArea` support
-- **In-App Android Updater (GitHub Releases)**:
-  - Non-blocking daily check + manual **Check for Updates** button in Settings (disabled on Web/PWA)
-  - Downloads architecture-matching APK with progress bar and triggers Android `FileProvider` install intent
-- **Automatic Session & Undo Persistence**:
-  - Saves unfinished games, mid-turn `_turnUndoStack`, player names, dice color, mute state, and tabletop mode
-- **Vazirmatn Persian Font**, **4 Authentic Board Themes**, and **4 Customizable Dice Colors** (Classic Ivory, Ruby Red, Royal Blue, Obsidian Gold)
-- **Synthesized Wooden Sound Effects** (native Android `SoundPool` & Web Audio API) with Mute toggle
-- **Editable Player Names, Match Target (3, 5, or 7) & Round-by-Round Scoreboard**
+### ✨ Key Features (`v1.6.0`)
+- **Portrait Game Hub & Central `GameRegistry`**:
+  - Automatic orientation switching (Portrait Hub ↔ Landscape games) guarded by `PopScope` so Android Back never gets stuck in landscape
+  - Shared quick settings for sound effects, customizable dice colors (Classic Ivory, Ruby Red, Royal Blue, Obsidian Gold), and updates
+- **System / Dark / Light Mode + Pure Black AMOLED Dark Mode**:
+  - Toggle pure-black neutral surfaces (`#000000`) for AMOLED screens while keeping any of the **5 accent palettes** (Royal Gold, Turquoise Blue, Emerald Green, Lilac Purple, Amber Orange)
+  - Full Persian RTL support with **Vazirmatn** typography and persistent preferences
+- **Hardened In-App Android Updater (GitHub Releases)**:
+  - Fail-fast permanent release keystore enforcement in CI
+  - Mandatory **SHA-256 verification** against `checksums.txt` before launching Android `FileProvider` install intent
+  - Automatic install resume upon returning from unknown-sources permission (`AppLifecycleState.resumed`)
+- **Zero Commercial Bloat**: No ads, no coins, no IAP, no sign-ups, no tracking
+
+### 🎮 Included Games
+- **Takht-e Jamshid (`تخت جمشید`) — Persian Backgammon** *(Available)*:
+  - Pure Dart rule engine (`lib/games/takht_e_jamshid/engine/`), 2-player pass-and-play with 180° Tabletop Mode, 3-level offline AI (Easy, Medium, Hard 2-ply Expectiminimax on Isolate), 4 handcrafted board themes, 120Hz animations, full-turn undo, match scoreboard, and automatic session persistence.
+- **Snakes & Ladders (`مار و پله`)** *(Coming Soon)*
+- **Ludo / Mench (`منچ`)** *(Coming Soon)*
 
 ### 🛠 Project Structure
 ```text
 lib/
-├── main.dart                      # MiniGameApp (Portrait Hub root + shared Theme/DiceColor)
+├── main.dart                      # MiniGameApp root (ThemeMode, Accent, AMOLED & Hub)
 ├── core/
-│   ├── config/app_config.dart     # Central app metadata & GitHub Releases API config
-│   ├── orientation/               # Portrait/Landscape orientation switcher
+│   ├── config/app_config.dart     # Central branding, version & GitHub Releases URL config
+│   ├── orientation/               # Portrait/Landscape orientation helper
 │   ├── sound/                     # Android SoundPool & Web Audio backends
-│   ├── storage/                   # SharedPreferences & localStorage backends
-│   ├── theme/                     # BoardPalette, 4 themes, DiceColorId & Vazirmatn ThemeData
+│   ├── storage/                   # SharedPreferences & localStorage persistence
+│   ├── theme/                     # AppTheme (Light/Dark/AMOLED/5 accents) & BoardTheme
 │   ├── update/                    # SemVer, SHA-256 ChecksumVerifier & Android APK installer
-│   ├── utils/                     # Persian numerals & text helpers
-│   └── widgets/                   # Shared DiceTray, DiceColorPicker, UpdateCheckRow & UpdateDialog
-├── hub/                           # Portrait Mini Game Hub, HubSettingsSheet & GameRegistry
+│   ├── utils/                     # Persian numeral & text helpers
+│   └── widgets/                   # Shared DiceTray, DiceColorPicker, UpdateCheckRow & Dialog
+├── hub/                           # Portrait HubScreen, HubSettingsSheet & GameRegistry
 └── games/
-    └── takht_e_jamshid/
-        ├── engine/                # Pure Dart Backgammon rules, undo stack, match & 3-level AI
-        └── ui/                    # Landscape lobby, GameScreen, AI runner, Board & overlays
-test/                              # 59 unit & widget tests (rules, match, v1.1..v1.5)
-android/                           # Native Android config (same applicationId), FileProvider & SFX
-web/                               # Mini Game PWA manifest, icons & JS bridges
-.github/workflows/                 # Automated CI, GitHub Pages deploy & APK + SHA-256 Release
+    └── takht_e_jamshid/           # First game module: Backgammon engine & UI
+test/                              # 64 unit & widget tests (rules, match, v1.1..v1.6)
+.github/workflows/                 # CI + GitHub Pages deploy & signed APK + SHA-256 release
 ```
 
 ### 🚀 Running & Building
 ```bash
-# Fetch dependencies
 flutter pub get
-
-# Static analysis & all 59 tests
 flutter analyze
-flutter test
-
-# Run on a connected device or web
+flutter test          # 64 unit & widget tests
 flutter run
-flutter run -d chrome
-
-# Build split-per-ABI release APKs
 flutter build apk --release --split-per-abi
 ```
 

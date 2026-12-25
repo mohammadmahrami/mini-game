@@ -23,6 +23,7 @@ class MatchPreferences {
     this.diceColorId = DiceColorId.classic,
     this.appThemeMode = ThemeMode.system,
     this.appAccentId = AppAccentId.royalGold,
+    this.amoledDark = false,
   });
 
   final String whiteName;
@@ -36,6 +37,7 @@ class MatchPreferences {
   final DiceColorId diceColorId;
   final ThemeMode appThemeMode;
   final AppAccentId appAccentId;
+  final bool amoledDark;
 }
 
 /// Snapshot of an unfinished match persisted so players can resume seamlessly.
@@ -71,6 +73,7 @@ class PrefsService {
   static const _keyDiceColor = 'dice_color';
   static const _keyAppThemeMode = 'app_theme_mode';
   static const _keyAppAccentId = 'app_accent_id';
+  static const _keyAmoledDark = 'app_amoled_dark';
   static const _keyLastUpdateCheckMs = 'last_update_check_ms';
   static const _keySavedGame = 'saved_game_v1';
 
@@ -87,6 +90,7 @@ class PrefsService {
       backend.readPrefString(_keyDiceColor),
       backend.readPrefString(_keyAppThemeMode),
       backend.readPrefString(_keyAppAccentId),
+      backend.readPrefString(_keyAmoledDark),
     ]);
     final whiteRaw = values[0];
     final blackRaw = values[1];
@@ -99,6 +103,7 @@ class PrefsService {
     final diceColorRaw = values[8];
     final appThemeModeRaw = values[9];
     final appAccentIdRaw = values[10];
+    final amoledDarkRaw = values[11];
 
     final whiteName = (whiteRaw != null && whiteRaw.trim().isNotEmpty)
         ? whiteRaw.trim()
@@ -119,6 +124,7 @@ class PrefsService {
     final diceColorId = DiceColorId.fromStorageKey(diceColorRaw);
     final appThemeMode = themeModeFromStorageKey(appThemeModeRaw);
     final appAccentId = AppAccentId.fromStorageKey(appAccentIdRaw);
+    final amoledDark = amoledDarkRaw == 'true';
 
     return MatchPreferences(
       whiteName: whiteName,
@@ -132,6 +138,7 @@ class PrefsService {
       diceColorId: diceColorId,
       appThemeMode: appThemeMode,
       appAccentId: appAccentId,
+      amoledDark: amoledDark,
     );
   }
 
@@ -219,6 +226,14 @@ class PrefsService {
 
   Future<void> saveAppAccentId(AppAccentId accentId) =>
       backend.writePrefString(_keyAppAccentId, accentId.storageKey);
+
+  Future<bool> loadAmoledDark() async {
+    final raw = await backend.readPrefString(_keyAmoledDark);
+    return raw == 'true';
+  }
+
+  Future<void> saveAmoledDark(bool enabled) =>
+      backend.writePrefString(_keyAmoledDark, enabled ? 'true' : 'false');
 
   Future<int> loadLastUpdateCheckMs() async {
     final raw = await backend.readPrefString(_keyLastUpdateCheckMs);

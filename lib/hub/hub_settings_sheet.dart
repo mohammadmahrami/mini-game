@@ -28,6 +28,7 @@ Future<void> showHubSettingsSheet(BuildContext context) {
           final appScope = AppThemeScope.maybeOf(modalContext);
           final activeMode = appScope?.themeMode ?? ThemeMode.system;
           final activeAccent = appScope?.accentId ?? AppAccentId.royalGold;
+          final isAmoledDark = appScope?.amoledDark ?? false;
           final c = AppThemeScope.colorsOf(modalContext);
 
           return SafeArea(
@@ -95,6 +96,17 @@ Future<void> showHubSettingsSheet(BuildContext context) {
                       selectedMode: activeMode,
                       onSelectMode: (mode) {
                         appScope?.onSelectThemeMode(mode);
+                        setModalState(() {});
+                      },
+                    ),
+                    const SizedBox(height: 10),
+
+                    // Pure Black / AMOLED Dark toggle
+                    _AmoledDarkTile(
+                      colors: c,
+                      enabled: isAmoledDark,
+                      onTap: () {
+                        appScope?.onToggleAmoledDark(!isAmoledDark);
                         setModalState(() {});
                       },
                     ),
@@ -334,6 +346,91 @@ class _ThemeModeButton extends StatelessWidget {
                   fontSize: 11.5,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                   color: isSelected ? colors.onAccent : colors.textPrimary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AmoledDarkTile extends StatelessWidget {
+  const _AmoledDarkTile({
+    required this.colors,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final AppResolvedColors colors;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      key: const ValueKey('hub_amoled_dark_toggle'),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(11),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        decoration: BoxDecoration(
+          color: colors.surfaceMuted,
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(
+            color: enabled ? colors.borderStrong : colors.border,
+            width: enabled ? 1.3 : 1.0,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.contrast_rounded,
+              size: 19,
+              color: enabled ? colors.accentStrong : colors.textMuted,
+            ),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'دارک کامل (AMOLED مشکی)',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: enabled ? colors.accentStrong : colors.textPrimary,
+                    ),
+                  ),
+                  Text(
+                    'پس‌زمینه مشکی خالص خنثی با حفظ رنگ تم انتخابی شما',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: colors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              decoration: BoxDecoration(
+                color: enabled ? colors.accent : colors.surfaceElevated,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: enabled ? colors.accentStrong : colors.border,
+                ),
+              ),
+              child: Text(
+                enabled ? 'روشن' : 'خاموش',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: enabled ? colors.onAccent : colors.textMuted,
                 ),
               ),
             ),

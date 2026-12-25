@@ -246,10 +246,34 @@ class AppResolvedColors {
     required this.danger,
   });
 
-  factory AppResolvedColors.from(Brightness brightness, AppAccentId accentId) {
+  factory AppResolvedColors.from(
+    Brightness brightness,
+    AppAccentId accentId, {
+    bool amoledDark = false,
+  }) {
     final spec = AppAccents.of(accentId);
     final isDark = brightness == Brightness.dark;
     if (isDark) {
+      if (amoledDark) {
+        return AppResolvedColors(
+          isDark: true,
+          accent: spec.darkPrimary,
+          accentStrong: spec.darkPrimaryBright,
+          onAccent: spec.darkOnPrimary,
+          bgTop: const Color(0xFF070709),
+          bgBottom: const Color(0xFF000000),
+          surface: const Color(0xFF0D0D10),
+          surfaceElevated: const Color(0xFF18181D),
+          surfaceMuted: const Color(0xFF121216),
+          border: spec.darkPrimary.withValues(alpha: 0.34),
+          borderStrong: spec.darkPrimaryBright.withValues(alpha: 0.72),
+          textPrimary: const Color(0xFFF5F5F7),
+          textMuted: const Color(0xFFB4B4BE),
+          success: const Color(0xFF4CE09B),
+          successBg: const Color(0xFF1F9D63).withValues(alpha: 0.24),
+          danger: const Color(0xFFEF6457),
+        );
+      }
       return AppResolvedColors(
         isDark: true,
         accent: spec.darkPrimary,
@@ -309,8 +333,18 @@ class AppResolvedColors {
 
 /// Builds a crisp Material 3 [ThemeData] with [kPersianFontFamily] (Vazirmatn)
 /// for either [Brightness.light] or [Brightness.dark] and any [AppAccentId].
-ThemeData buildAppTheme(Brightness brightness, AppAccentId accentId) {
-  final c = AppResolvedColors.from(brightness, accentId);
+/// When [amoledDark] is true and [brightness] is dark, pure-black neutral
+/// surfaces are used for AMOLED displays.
+ThemeData buildAppTheme(
+  Brightness brightness,
+  AppAccentId accentId, {
+  bool amoledDark = false,
+}) {
+  final c = AppResolvedColors.from(
+    brightness,
+    accentId,
+    amoledDark: amoledDark,
+  );
   final base =
       brightness == Brightness.dark ? ThemeData.dark() : ThemeData.light();
   final textTheme = base.textTheme.apply(
@@ -365,38 +399,45 @@ ThemeData buildAppTheme(Brightness brightness, AppAccentId accentId) {
   );
 }
 
-/// InheritedWidget providing global Mini Game appearance ([ThemeMode] &
-/// [AppAccentId]) to the Hub, settings sheet, and shared updater dialogs.
+/// InheritedWidget providing global Mini Game appearance ([ThemeMode],
+/// [AppAccentId], and [amoledDark]) to the Hub, settings sheet, and dialogs.
 class AppThemeScope extends InheritedWidget {
   const AppThemeScope({
     super.key,
     required this.themeMode,
     required this.accentId,
+    required this.amoledDark,
     required this.onSelectThemeMode,
     required this.onSelectAccent,
+    required this.onToggleAmoledDark,
     required super.child,
   });
 
   final ThemeMode themeMode;
   final AppAccentId accentId;
+  final bool amoledDark;
   final ValueChanged<ThemeMode> onSelectThemeMode;
   final ValueChanged<AppAccentId> onSelectAccent;
+  final ValueChanged<bool> onToggleAmoledDark;
 
   static AppThemeScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AppThemeScope>();
 
   /// Resolves the active [AppResolvedColors] for the current [BuildContext],
-  /// honoring `Theme.of(context).brightness` so `ThemeMode.system` updates live.
+  /// honoring `Theme.of(context).brightness` and [amoledDark].
   static AppResolvedColors colorsOf(BuildContext context) {
     final scope = maybeOf(context);
     final brightness = Theme.of(context).brightness;
     return AppResolvedColors.from(
       brightness,
       scope?.accentId ?? AppAccentId.royalGold,
+      amoledDark: scope?.amoledDark ?? false,
     );
   }
 
   @override
   bool updateShouldNotify(covariant AppThemeScope oldWidget) =>
-      oldWidget.themeMode != themeMode || oldWidget.accentId != accentId;
+      oldWidget.themeMode != themeMode ||
+      oldWidget.accentId != accentId ||
+      oldWidget.amoledDark != amoledDark;
 }
