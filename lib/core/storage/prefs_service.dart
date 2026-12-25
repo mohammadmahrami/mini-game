@@ -1,12 +1,15 @@
 import 'dart:convert';
 
+import 'package:material_ui/material_ui.dart';
+
 import '../../games/takht_e_jamshid/engine/engine.dart';
+import '../theme/app_theme.dart';
 import '../theme/board_theme.dart';
 import 'prefs_backend_io.dart'
     if (dart.library.js_interop) 'prefs_backend_web.dart' as backend;
 
 /// Saved match setup preferences (player names, target score, board theme,
-/// mute state, tabletop mode, and AI mode).
+/// mute state, tabletop mode, AI mode, dice color, and global app appearance).
 class MatchPreferences {
   const MatchPreferences({
     required this.whiteName,
@@ -18,6 +21,8 @@ class MatchPreferences {
     this.vsAi = false,
     this.aiDifficulty = AiDifficulty.medium,
     this.diceColorId = DiceColorId.classic,
+    this.appThemeMode = ThemeMode.system,
+    this.appAccentId = AppAccentId.royalGold,
   });
 
   final String whiteName;
@@ -29,6 +34,8 @@ class MatchPreferences {
   final bool vsAi;
   final AiDifficulty aiDifficulty;
   final DiceColorId diceColorId;
+  final ThemeMode appThemeMode;
+  final AppAccentId appAccentId;
 }
 
 /// Snapshot of an unfinished match persisted so players can resume seamlessly.
@@ -62,6 +69,8 @@ class PrefsService {
   static const _keyVsAi = 'vs_ai';
   static const _keyAiDifficulty = 'ai_difficulty';
   static const _keyDiceColor = 'dice_color';
+  static const _keyAppThemeMode = 'app_theme_mode';
+  static const _keyAppAccentId = 'app_accent_id';
   static const _keyLastUpdateCheckMs = 'last_update_check_ms';
   static const _keySavedGame = 'saved_game_v1';
 
@@ -76,6 +85,8 @@ class PrefsService {
       backend.readPrefString(_keyVsAi),
       backend.readPrefString(_keyAiDifficulty),
       backend.readPrefString(_keyDiceColor),
+      backend.readPrefString(_keyAppThemeMode),
+      backend.readPrefString(_keyAppAccentId),
     ]);
     final whiteRaw = values[0];
     final blackRaw = values[1];
@@ -86,6 +97,8 @@ class PrefsService {
     final vsAiRaw = values[6];
     final aiDifficultyRaw = values[7];
     final diceColorRaw = values[8];
+    final appThemeModeRaw = values[9];
+    final appAccentIdRaw = values[10];
 
     final whiteName = (whiteRaw != null && whiteRaw.trim().isNotEmpty)
         ? whiteRaw.trim()
@@ -104,6 +117,8 @@ class PrefsService {
     final vsAi = vsAiRaw == 'true';
     final aiDifficulty = AiDifficulty.fromStorageKey(aiDifficultyRaw);
     final diceColorId = DiceColorId.fromStorageKey(diceColorRaw);
+    final appThemeMode = themeModeFromStorageKey(appThemeModeRaw);
+    final appAccentId = AppAccentId.fromStorageKey(appAccentIdRaw);
 
     return MatchPreferences(
       whiteName: whiteName,
@@ -115,6 +130,8 @@ class PrefsService {
       vsAi: vsAi,
       aiDifficulty: aiDifficulty,
       diceColorId: diceColorId,
+      appThemeMode: appThemeMode,
+      appAccentId: appAccentId,
     );
   }
 
@@ -186,6 +203,22 @@ class PrefsService {
 
   Future<void> saveDiceColor(DiceColorId colorId) =>
       backend.writePrefString(_keyDiceColor, colorId.storageKey);
+
+  Future<ThemeMode> loadAppThemeMode() async {
+    final raw = await backend.readPrefString(_keyAppThemeMode);
+    return themeModeFromStorageKey(raw);
+  }
+
+  Future<void> saveAppThemeMode(ThemeMode mode) =>
+      backend.writePrefString(_keyAppThemeMode, themeModeToStorageKey(mode));
+
+  Future<AppAccentId> loadAppAccentId() async {
+    final raw = await backend.readPrefString(_keyAppAccentId);
+    return AppAccentId.fromStorageKey(raw);
+  }
+
+  Future<void> saveAppAccentId(AppAccentId accentId) =>
+      backend.writePrefString(_keyAppAccentId, accentId.storageKey);
 
   Future<int> loadLastUpdateCheckMs() async {
     final raw = await backend.readPrefString(_keyLastUpdateCheckMs);

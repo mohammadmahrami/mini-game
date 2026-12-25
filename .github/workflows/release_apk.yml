@@ -39,34 +39,40 @@ jobs:
         run: flutter test
 
       # ========================================================================
-      # IMPORTANT FOR IN-APP UPDATES (RELEASE KEYSTORE):
+      # PERMANENT RELEASE KEYSTORE (FAIL-FAST ENFORCED):
       # Android requires every update APK to be signed with the EXACT SAME
       # permanent release keystore certificate as the installed app.
-      #
-      # One-time setup:
-      #   1) keytool -genkey -v -keystore mini-game-release.jks -keyalg RSA \
-      #        -keysize 2048 -validity 10000 -alias minigame
-      #   2) base64 -w 0 mini-game-release.jks  (or PowerShell Convert::ToBase64String)
-      #   3) Add 4 Repository Secrets in GitHub -> Settings -> Secrets -> Actions:
-      #        - TAKHTEH_KEYSTORE_BASE64
-      #        - TAKHTEH_KEYSTORE_PASSWORD
-      #        - TAKHTEH_KEY_ALIAS
-      #        - TAKHTEH_KEY_PASSWORD
+      # All 4 GitHub Secrets must be configured:
+      #   - TAKHTEH_KEYSTORE_BASE64
+      #   - TAKHTEH_KEYSTORE_PASSWORD
+      #   - TAKHTEH_KEY_ALIAS
+      #   - TAKHTEH_KEY_PASSWORD
+      # Missing any secret fails this workflow immediately so a debug-signed
+      # APK can never be accidentally published as a release.
       # ========================================================================
-      - name: Decode optional Android release keystore
+      - name: Decode permanent Android release keystore (strict check)
         env:
           KEYSTORE_B64: ${{ secrets.TAKHTEH_KEYSTORE_BASE64 }}
           KEYSTORE_PASS: ${{ secrets.TAKHTEH_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.TAKHTEH_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.TAKHTEH_KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
-            echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release-keystore.jks"
-            echo "TAKHTEH_KEYSTORE_PATH=$RUNNER_TEMP/release-keystore.jks" >> "$GITHUB_ENV"
-            echo "Using dedicated Android release keystore for signing."
-          else
-            echo "::warning title=Release Keystore Missing::TAKHTEH_KEYSTORE_* secrets are not configured. Building with fallback debug signing; in-place Android updates over a previously release-signed APK will fail with signature mismatch until a permanent release keystore is configured."
+          MISSING=""
+          [ -z "$KEYSTORE_B64" ] && MISSING="$MISSING TAKHTEH_KEYSTORE_BASE64"
+          [ -z "$KEYSTORE_PASS" ] && MISSING="$MISSING TAKHTEH_KEYSTORE_PASSWORD"
+          [ -z "$KEY_ALIAS" ] && MISSING="$MISSING TAKHTEH_KEY_ALIAS"
+          [ -z "$KEY_PASS" ] && MISSING="$MISSING TAKHTEH_KEY_PASSWORD"
+          if [ -n "$MISSING" ]; then
+            echo "::error title=Release Keystore Secret Missing::Missing required secret(s):$MISSING. Aborting release build to prevent publishing a debug-signed APK."
+            exit 1
           fi
+          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release-keystore.jks"
+          if [ ! -s "$RUNNER_TEMP/release-keystore.jks" ]; then
+            echo "::error title=Invalid Release Keystore::Decoded keystore file is empty. Check TAKHTEH_KEYSTORE_BASE64."
+            exit 1
+          fi
+          echo "TAKHTEH_KEYSTORE_PATH=$RUNNER_TEMP/release-keystore.jks" >> "$GITHUB_ENV"
+          echo "Permanent Android release keystore verified and staged."
 
       - name: Build split-per-ABI Release APKs
         env:

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/config/app_config.dart';
 import '../core/orientation/orientation_service.dart';
 import '../core/sound/sound_service.dart';
-import '../core/theme/board_theme.dart';
+import '../core/theme/app_theme.dart';
 import '../core/update/update_service.dart';
 import '../core/widgets/update_dialog.dart';
 import '../games/takht_e_jamshid/ui/widgets/khatam_painter.dart';
@@ -11,8 +11,7 @@ import 'game_registry.dart';
 import 'hub_settings_sheet.dart';
 
 /// Modern, minimal Portrait Hub screen for "Mini Game".
-/// Hosts active games (currently "تخت جمشید") plus subtle upcoming cards,
-/// quick general settings, and non-blocking Android GitHub Releases updates.
+/// Adapts live to Dark / Light / System mode and 5 curated accent palettes.
 class HubScreen extends StatefulWidget {
   const HubScreen({super.key});
 
@@ -63,7 +62,7 @@ class _HubScreenState extends State<HubScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = BoardThemeScope.of(context);
+    final c = AppThemeScope.colorsOf(context);
     final available = GameRegistry.availableGames;
     final upcoming = GameRegistry.upcomingGames;
 
@@ -72,8 +71,8 @@ class _HubScreenState extends State<HubScreen> {
         decoration: BoxDecoration(
           gradient: RadialGradient(
             center: const Alignment(0, -0.35),
-            radius: 1.2,
-            colors: [p.backgroundWarm, p.backgroundDeep],
+            radius: 1.25,
+            colors: [c.bgTop, c.bgBottom],
           ),
         ),
         child: SafeArea(
@@ -96,18 +95,20 @@ class _HubScreenState extends State<HubScreen> {
                             gradient: LinearGradient(
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
-                              colors: [p.goldBright, p.goldAccent],
+                              colors: [c.accentStrong, c.accent],
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: p.goldAccent.withValues(alpha: 0.35),
+                                color: c.accent.withValues(
+                                  alpha: c.isDark ? 0.35 : 0.22,
+                                ),
                                 blurRadius: 12,
                               ),
                             ],
                           ),
                           child: Icon(
                             Icons.extension_rounded,
-                            color: p.woodDarkest,
+                            color: c.onAccent,
                             size: 24,
                           ),
                         ),
@@ -122,7 +123,7 @@ class _HubScreenState extends State<HubScreen> {
                                   fontSize: 22,
                                   fontWeight: FontWeight.bold,
                                   letterSpacing: 0.3,
-                                  color: p.goldBright,
+                                  color: c.accentStrong,
                                 ),
                               ),
                               Text(
@@ -131,7 +132,7 @@ class _HubScreenState extends State<HubScreen> {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 11.5,
-                                  color: p.textMuted,
+                                  color: c.textMuted,
                                 ),
                               ),
                             ],
@@ -146,9 +147,9 @@ class _HubScreenState extends State<HubScreen> {
                               ? Icons.volume_off_rounded
                               : Icons.volume_up_rounded,
                           color: _sound.isMuted
-                              ? p.textMuted.withValues(alpha: 0.65)
-                              : p.goldBright,
-                          palette: p,
+                              ? c.textMuted.withValues(alpha: 0.65)
+                              : c.accentStrong,
+                          colors: c,
                           onTap: () => setState(() => _sound.toggleMute()),
                         ),
                         const SizedBox(width: 8),
@@ -156,8 +157,8 @@ class _HubScreenState extends State<HubScreen> {
                           buttonKey: const ValueKey('hub_settings_button'),
                           tooltip: 'تنظیمات عمومی',
                           icon: Icons.tune_rounded,
-                          color: p.goldBright,
-                          palette: p,
+                          color: c.accentStrong,
+                          colors: c,
                           onTap: _openSettings,
                         ),
                       ],
@@ -176,14 +177,14 @@ class _HubScreenState extends State<HubScreen> {
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
-                                color: p.textMuted,
+                                color: c.textMuted,
                               ),
                             ),
                             const SizedBox(height: 10),
                             for (final game in available) ...[
                               _FeaturedGameCard(
                                 game: game,
-                                palette: p,
+                                colors: c,
                                 onTap: () => _launchGame(game),
                               ),
                               const SizedBox(height: 14),
@@ -195,7 +196,7 @@ class _HubScreenState extends State<HubScreen> {
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
-                                  color: p.textMuted,
+                                  color: c.textMuted,
                                 ),
                               ),
                               const SizedBox(height: 10),
@@ -205,7 +206,7 @@ class _HubScreenState extends State<HubScreen> {
                                     Expanded(
                                       child: _UpcomingGameCard(
                                         game: upcoming[i],
-                                        palette: p,
+                                        colors: c,
                                       ),
                                     ),
                                     if (i < upcoming.length - 1)
@@ -227,7 +228,7 @@ class _HubScreenState extends State<HubScreen> {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 11,
-                        color: p.textMuted.withValues(alpha: 0.85),
+                        color: c.textMuted,
                       ),
                     ),
                   ],
@@ -247,7 +248,7 @@ class _HubIconButton extends StatelessWidget {
     required this.tooltip,
     required this.icon,
     required this.color,
-    required this.palette,
+    required this.colors,
     required this.onTap,
   });
 
@@ -255,7 +256,7 @@ class _HubIconButton extends StatelessWidget {
   final String tooltip;
   final IconData icon;
   final Color color;
-  final BoardPalette palette;
+  final AppResolvedColors colors;
   final VoidCallback onTap;
 
   @override
@@ -270,11 +271,18 @@ class _HubIconButton extends StatelessWidget {
           width: 38,
           height: 38,
           decoration: BoxDecoration(
-            color: palette.woodFrameDark.withValues(alpha: 0.85),
+            color: colors.surface.withValues(alpha: colors.isDark ? 0.9 : 1.0),
             borderRadius: BorderRadius.circular(11),
-            border: Border.all(
-              color: palette.goldAccent.withValues(alpha: 0.5),
-            ),
+            border: Border.all(color: colors.border),
+            boxShadow: colors.isDark
+                ? null
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.06),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
           ),
           child: Icon(icon, size: 20, color: color),
         ),
@@ -286,12 +294,12 @@ class _HubIconButton extends StatelessWidget {
 class _FeaturedGameCard extends StatelessWidget {
   const _FeaturedGameCard({
     required this.game,
-    required this.palette,
+    required this.colors,
     required this.onTap,
   });
 
   final GameEntry game;
-  final BoardPalette palette;
+  final AppResolvedColors colors;
   final VoidCallback onTap;
 
   @override
@@ -306,118 +314,109 @@ class _FeaturedGameCard extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              palette.woodFrameHighlight,
-              palette.woodFrameDark,
-              palette.woodDarkest,
-            ],
+            colors: colors.isDark
+                ? [colors.surfaceElevated, colors.surface]
+                : [colors.surface, colors.surfaceElevated],
           ),
-          border: Border.all(color: palette.goldBright, width: 1.5),
+          border: Border.all(color: colors.borderStrong, width: 1.4),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.6),
+              color: Colors.black.withValues(alpha: colors.isDark ? 0.45 : 0.09),
               blurRadius: 18,
               offset: const Offset(0, 8),
             ),
           ],
         ),
-        child: CustomPaint(
-          foregroundPainter: KhatamFramePainter(
-            palette: palette,
-            borderRadius: 20,
-            stripInset: 3.0,
-            stripWidth: 5.0,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 50,
-                      height: 50,
-                      decoration: BoxDecoration(
-                        color: palette.woodDarkest.withValues(alpha: 0.78),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: palette.goldAccent.withValues(alpha: 0.75),
-                        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      color: colors.isDark
+                          ? const Color(0xFF241108)
+                          : colors.accent.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: colors.accent.withValues(alpha: 0.55),
                       ),
-                      child: const Center(child: KhatamStarEmblem(size: 32)),
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
+                    child: const Center(child: KhatamStarEmblem(size: 30)),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                game.titleFa,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: colors.accentStrong,
+                                ),
+                              ),
+                            ),
+                            if (game.badgeLabel != null) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: colors.successBg,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color:
+                                        colors.success.withValues(alpha: 0.6),
+                                  ),
+                                ),
                                 child: Text(
-                                  game.titleFa,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                  game.badgeLabel!,
                                   style: TextStyle(
-                                    fontSize: 20,
+                                    fontSize: 10.5,
                                     fontWeight: FontWeight.bold,
-                                    color: palette.goldBright,
+                                    color: colors.success,
                                   ),
                                 ),
                               ),
-                              if (game.badgeLabel != null) ...[
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: palette.emeraldHighlight
-                                        .withValues(alpha: 0.25),
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(
-                                      color: palette.emeraldBright
-                                          .withValues(alpha: 0.7),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    game.badgeLabel!,
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.bold,
-                                      color: palette.emeraldBright,
-                                    ),
-                                  ),
-                                ),
-                              ],
                             ],
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          game.subtitleFa,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: colors.textPrimary.withValues(alpha: 0.88),
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            game.subtitleFa,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: palette.textCream.withValues(alpha: 0.9),
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  height: 42,
-                  child: ElevatedButton.icon(
-                    onPressed: onTap,
-                    icon: const Icon(Icons.play_arrow_rounded, size: 22),
-                    label: const Text('ورود به بازی'),
                   ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                height: 42,
+                child: ElevatedButton.icon(
+                  onPressed: onTap,
+                  icon: const Icon(Icons.play_arrow_rounded, size: 22),
+                  label: const Text('ورود به بازی'),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -428,11 +427,11 @@ class _FeaturedGameCard extends StatelessWidget {
 class _UpcomingGameCard extends StatelessWidget {
   const _UpcomingGameCard({
     required this.game,
-    required this.palette,
+    required this.colors,
   });
 
   final GameEntry game;
-  final BoardPalette palette;
+  final AppResolvedColors colors;
 
   @override
   Widget build(BuildContext context) {
@@ -440,11 +439,18 @@ class _UpcomingGameCard extends StatelessWidget {
       key: ValueKey('game_card_${game.id}'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: palette.woodDarkest.withValues(alpha: 0.65),
+        color: colors.surface.withValues(alpha: colors.isDark ? 0.72 : 0.92),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: palette.goldDark.withValues(alpha: 0.35),
-        ),
+        border: Border.all(color: colors.border),
+        boxShadow: colors.isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -455,34 +461,32 @@ class _UpcomingGameCard extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: game.accentColor.withValues(alpha: 0.16),
+                  color: game.accentColor.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: game.accentColor.withValues(alpha: 0.45),
+                    color: game.accentColor.withValues(alpha: 0.4),
                   ),
                 ),
                 child: Icon(
                   game.icon,
                   size: 20,
-                  color: game.accentColor.withValues(alpha: 0.85),
+                  color: game.accentColor,
                 ),
               ),
               const Spacer(),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
-                  color: palette.woodFrameDark.withValues(alpha: 0.8),
+                  color: colors.surfaceElevated,
                   borderRadius: BorderRadius.circular(7),
-                  border: Border.all(
-                    color: palette.goldDark.withValues(alpha: 0.4),
-                  ),
+                  border: Border.all(color: colors.border),
                 ),
                 child: Text(
                   game.badgeLabel ?? 'به‌زودی',
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
-                    color: palette.textMuted,
+                    color: colors.textMuted,
                   ),
                 ),
               ),
@@ -496,7 +500,7 @@ class _UpcomingGameCard extends StatelessWidget {
             style: TextStyle(
               fontSize: 14.5,
               fontWeight: FontWeight.bold,
-              color: palette.textCream.withValues(alpha: 0.82),
+              color: colors.textPrimary.withValues(alpha: 0.88),
             ),
           ),
           const SizedBox(height: 3),
@@ -507,7 +511,7 @@ class _UpcomingGameCard extends StatelessWidget {
             style: TextStyle(
               fontSize: 11,
               height: 1.35,
-              color: palette.textMuted.withValues(alpha: 0.78),
+              color: colors.textMuted,
             ),
           ),
         ],

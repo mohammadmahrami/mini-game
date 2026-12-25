@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_theme.dart';
 import '../theme/board_theme.dart';
 import '../update/update_service.dart';
 import 'update_dialog.dart';
@@ -10,11 +11,13 @@ class UpdateCheckRow extends StatefulWidget {
   const UpdateCheckRow({
     super.key,
     required this.palette,
+    this.appColors,
     this.hostContext,
     this.closeSheetOnUpdate = false,
   });
 
   final BoardPalette palette;
+  final AppResolvedColors? appColors;
 
   /// Optional parent context for presenting [UpdateAvailableDialog] after
   /// closing a bottom sheet.
@@ -65,14 +68,19 @@ class _UpdateCheckRowState extends State<UpdateCheckRow> {
       return const SizedBox.shrink();
     }
     final p = widget.palette;
+    final c = widget.appColors;
+    final fgColor = c?.accentStrong ?? p.goldBright;
+    final borderColor = c?.borderStrong ?? p.goldAccent.withValues(alpha: 0.65);
+    final feedbackColor = c?.textMuted ?? p.textMuted;
+
     return Row(
       children: [
         OutlinedButton.icon(
           key: const ValueKey('check_update_button'),
           onPressed: _isChecking ? null : _handleCheck,
           style: OutlinedButton.styleFrom(
-            foregroundColor: p.goldBright,
-            side: BorderSide(color: p.goldAccent.withValues(alpha: 0.65)),
+            foregroundColor: fgColor,
+            side: BorderSide(color: borderColor),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
@@ -93,7 +101,7 @@ class _UpdateCheckRowState extends State<UpdateCheckRow> {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 11,
-                color: p.textMuted,
+                color: feedbackColor,
                 fontWeight: FontWeight.w600,
               ),
             ),

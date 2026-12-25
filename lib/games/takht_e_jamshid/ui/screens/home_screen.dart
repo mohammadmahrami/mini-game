@@ -172,7 +172,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final saved = _savedSession;
     final canReturnToHub = Navigator.of(context).canPop();
 
-    return Scaffold(
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop && widget.restorePortraitOnExit) {
+          OrientationService.setPortrait();
+        }
+      },
+      child: Scaffold(
       body: Container(
         decoration: BoxDecoration(
           gradient: RadialGradient(
@@ -509,6 +515,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

@@ -46,7 +46,13 @@
 
 **تخت جمشید** یک اپلیکیشن تخته‌نرد ایرانی آفلاین (دونفره روی یک گوشی و تک‌نفره در برابر هوش مصنوعی) است که با الهام از هنر **خاتم‌کاری** و چوب دست‌ساز ایرانی طراحی شده و با **Flutter** ساخته شده است. این برنامه کاملاً رایگان، خصوصی و بدون هرگونه تبلیغ، سکه، خرید درون‌برنامه‌ای یا ثبت‌نام عمومی است.
 
-### ✨ امکانات کلیدی (نسخه v1.4.0)
+### ✨ امکانات کلیدی (نسخه v1.5.0)
+- **دارک‌مود، لایت‌مود و تم‌های رنگی دلخواه (`lib/core/theme/app_theme.dart`)**:
+  - انتخاب حالت روشنایی (**سیستم، تاریک، روشن**) و **۵ پالت رنگی هماهنگ** (**طلایی سلطنتی، آبی فیروزه‌ای، سبز زمردی، بنفش یاسی، نارنجی کهربایی**) با پیش‌نمایش زنده در تنظیمات Hub و ذخیره‌سازی دائمی
+  - حفظ کامل ظاهر و ۴ تم بومی تخته در بازی **تخت جمشید**
+- **تثبیت امضای دائمی Release (Fail-Fast)**:
+  - بررسی سخت‌گیرانه هر ۴ Secret کلید امضا در `.github/workflows/release_apk.yml` تا دیگر هیچ‌گاه APK با کلید `debug` منتشر نشود
+  - راهنمای واضح فارسی در دیالوگ آپدیت برای نصب یک‌باره روی نسخه‌های قدیمی‌تر قبل از امضای دائمی (`v1.3` / `v1.4`)
 - **ساختار ماژولار «Mini Game» با صفحه اصلی عمودی (Portrait Hub)**:
   - صفحه اصلی مدرن عمودی با رجیستری مرکزی بازی‌ها (`GameRegistry`)، بازی فعال **«تخت جمشید»** و جایگاه بازی‌های آینده (مثل مار و پله و منچ)
   - تغییر خودکار جهت صفحه (عمودی در Hub، افقی در تخت جمشید، بازگشت خودکار به عمودی هنگام خروج)
@@ -109,9 +115,10 @@
 - **افزودن به صفحه اصلی (PWA تمام‌صفحه):** در Safari روی دکمه **Share** بزنید و گزینه **Add to Home Screen** را انتخاب کنید.
 
 ### 📲 نصب روی گوشی اندروید
-1. از بخش **[Releases](https://github.com/mohammadmahrami/takht-e-jamshid/releases/latest)** فایل **`takht-e-jamshid-v1.3.0-arm64-v8a.apk`** (پیشنهادی برای گوشی‌های ۶۴ بیتی امروزی) را دانلود کنید.
-2. برای گوشی‌های قدیمی‌تر (۳۲ بیتی)، فایل **`takht-e-jamshid-v1.3.0-armeabi-v7a.apk`** را نصب کنید.
+1. از بخش **[Releases](https://github.com/mohammadmahrami/takht-e-jamshid/releases/latest)** فایل **`takht-e-jamshid-v1.5.0-arm64-v8a.apk`** (پیشنهادی برای گوشی‌های ۶۴ بیتی امروزی) را دانلود کنید.
+2. برای گوشی‌های قدیمی‌تر (۳۲ بیتی)، فایل **`takht-e-jamshid-v1.5.0-armeabi-v7a.apk`** را نصب کنید.
 3. فایل APK را باز کنید و اجازه نصب را تأیید نمایید.
+   > **نکته برای کاربران نسخه‌های قدیمی (`v1.3` / `v1.4`):** از نسخه `v1.5.0` کلید امضای دائمی Release اجباری شده است؛ اگر هنگام نصب روی نسخه قدیمی‌تر خطای عدم تطابق امضا دیدید، یک‌بار نسخه قبلی را پاک کرده و این نسخه را نصب کنید. از این پس همه آپدیت‌ها مستقیم و بدون حذف نصب می‌شوند.
 
 ### 🔐 راهنمای کلید امضای دائمی اندروید (Release Keystore)
 برای اینکه آپدیت‌های درون‌برنامه‌ای اندروید بدون خطای عدم تطابق امضا (`signature mismatch`) و بدون پاک شدن اطلاعات روی نسخه قبلی نصب شوند، **همه نسخه‌ها باید با یک Keystore ثابت امضا شوند**:
@@ -132,15 +139,16 @@
 
 ### 🔁 راهنمای تغییر نام مخزن گیت‌هاب به `mini-game` (بدون از کار افتادن آپدیتر)
 1. در گیت‌هاب از **Settings → General → Repository name** نام مخزن را به `mini-game` تغییر دهید (گیت‌هاب به‌صورت خودکار درخواست‌های API نام قبلی `takht-e-jamshid` را ریدایرکت می‌کند تا نسخه‌های قبلی کاربران همچنان آپدیت بگیرند).
-2. در فایل `lib/core/config/app_config.dart` مقدار `githubRepo` را به `'mini-game'` تغییر دهید.
-3. در `.github/workflows/ci_and_pages.yml` مقدار `--base-href` را به `'/mini-game/'` و در `web/manifest.json` مقدار `id` را به `"/mini-game/"` به‌روز کنید.
-4. `applicationId` اندروید (`com.takhteh.persian_backgammon`) را تغییر ندهید تا آپدیت روی نسخه فعلی کاربران بدون حذف برنامه نصب شود.
+2. در فایل `lib/core/config/app_config.dart` مقدار `AppConfig.githubRepo` را از `'takht-e-jamshid'` به `'mini-game'` تغییر دهید.
+3. در `web/manifest.json` مقدار `id` را به `"/mini-game/"` تغییر دهید.
+4. در `.github/workflows/ci_and_pages.yml` مقدار `--base-href` را به `'/mini-game/'` به‌روز کنید.
+5. `applicationId` اندروید (`com.takhteh.persian_backgammon`) را تغییر ندهید تا آپدیت روی نسخه فعلی کاربران بدون حذف برنامه نصب شود.
 
 ### 🛠 اجرای پروژه و تست (برای توسعه‌دهندگان)
 ```bash
 flutter pub get
 flutter analyze
-flutter test          # 53 unit & widget tests
+flutter test          # 59 unit & widget tests
 flutter run
 flutter build apk --release --split-per-abi
 ```
@@ -154,8 +162,11 @@ flutter build apk --release --split-per-abi
 
 - **Publisher & Creator:** Mohammad Moharrami (**محمد محرمی**)
 
-### ✨ Key Features (v1.3.0)
-- **Accurate Persian Backgammon Engine** (pure Dart, decoupled under `lib/engine/`):
+### ✨ Key Features (v1.5.0)
+- **Light / Dark / System Mode & 5 Curated Accent Palettes** (`lib/core/theme/app_theme.dart`) with live preview in Hub settings and persistent preferences (while preserving Takht-e Jamshid's 4 handcrafted board themes)
+- **Fail-Fast Permanent Release Keystore Signing** in `.github/workflows/release_apk.yml` + clear one-time migration note in the update dialog for older pre-permanent-signing builds (`v1.3` / `v1.4`)
+- **Portrait Mini Game Hub & `PopScope` Orientation Guard** ensuring Android Back always restores `portraitUp` cleanly
+- **Accurate Persian Backgammon Engine** (pure Dart, decoupled under `lib/games/takht_e_jamshid/engine/`):
   - Opening single-die roll (`قرعه تک‌تاس`) and standard starting layout
   - Doubles count as 4 moves, blot hitting, and mandatory bar re-entry
   - Bearing off rules (exact & overshoot), max-dice & higher-die mandatory play
@@ -195,7 +206,7 @@ lib/
     └── takht_e_jamshid/
         ├── engine/                # Pure Dart Backgammon rules, undo stack, match & 3-level AI
         └── ui/                    # Landscape lobby, GameScreen, AI runner, Board & overlays
-test/                              # 53 unit & widget tests (rules, match, v1.1..v1.4)
+test/                              # 59 unit & widget tests (rules, match, v1.1..v1.5)
 android/                           # Native Android config (same applicationId), FileProvider & SFX
 web/                               # Mini Game PWA manifest, icons & JS bridges
 .github/workflows/                 # Automated CI, GitHub Pages deploy & APK + SHA-256 Release
@@ -206,7 +217,7 @@ web/                               # Mini Game PWA manifest, icons & JS bridges
 # Fetch dependencies
 flutter pub get
 
-# Static analysis & all 48 tests
+# Static analysis & all 59 tests
 flutter analyze
 flutter test
 

@@ -5,8 +5,8 @@ import 'core/config/app_config.dart';
 import 'core/orientation/orientation_service.dart';
 import 'core/sound/sound_service.dart';
 import 'core/storage/prefs_service.dart';
+import 'core/theme/app_theme.dart';
 import 'core/theme/board_theme.dart';
-import 'core/theme/theme.dart';
 import 'hub/hub_screen.dart';
 
 Future<void> main() async {
@@ -17,16 +17,21 @@ Future<void> main() async {
 }
 
 /// Root widget for the Mini Game suite.
-/// Starts in Portrait mode on [HubScreen] and manages shared theme, dice color,
-/// and mute preferences across all registered mini-games.
+/// Starts in Portrait mode on [HubScreen] and manages:
+/// - Global app appearance ([ThemeMode]: system / dark / light) and [AppAccentId]
+/// - Shared game preferences ([BoardThemeId], [DiceColorId], mute state)
 class MiniGameApp extends StatefulWidget {
   const MiniGameApp({
     super.key,
     this.initialTheme = BoardThemeId.classicWood,
+    this.initialThemeMode = ThemeMode.system,
+    this.initialAccent = AppAccentId.royalGold,
     this.home,
   });
 
   final BoardThemeId initialTheme;
+  final ThemeMode initialThemeMode;
+  final AppAccentId initialAccent;
 
   /// Optional override used by targeted game widget tests.
   final Widget? home;
@@ -40,12 +45,16 @@ typedef PersianBackgammonApp = MiniGameApp;
 
 class _MiniGameAppState extends State<MiniGameApp> {
   late BoardThemeId _themeId;
+  late ThemeMode _appThemeMode;
+  late AppAccentId _appAccentId;
   DiceColorId _diceColorId = DiceColorId.classic;
 
   @override
   void initState() {
     super.initState();
     _themeId = widget.initialTheme;
+    _appThemeMode = widget.initialThemeMode;
+    _appAccentId = widget.initialAccent;
     _loadSavedStartupPrefs();
   }
 
@@ -53,10 +62,15 @@ class _MiniGameAppState extends State<MiniGameApp> {
     final prefs = await PrefsService.instance.loadMatchPreferences();
     SoundService.instance.setMuted(prefs.isMuted, persist: false);
     if (!mounted) return;
-    if (prefs.themeId != _themeId || prefs.diceColorId != _diceColorId) {
+    if (prefs.themeId != _themeId ||
+        prefs.diceColorId != _diceColorId ||
+        prefs.appThemeMode != _appThemeMode ||
+        prefs.appAccentId != _appAccentId) {
       setState(() {
         _themeId = prefs.themeId;
         _diceColorId = prefs.diceColorId;
+        _appThemeMode = prefs.appThemeMode;
+        _appAccentId = prefs.appAccentId;
       });
     }
   }
@@ -73,22 +87,42 @@ class _MiniGameAppState extends State<MiniGameApp> {
     PrefsService.instance.saveDiceColor(next);
   }
 
+  void _handleSelectAppThemeMode(ThemeMode next) {
+    if (_appThemeMode == next) return;
+    setState(() => _appThemeMode = next);
+    PrefsService.instance.saveAppThemeMode(next);
+  }
+
+  void _handleSelectAppAccent(AppAccentId next) {
+    if (_appAccentId == next) return;
+    setState(() => _appAccentId = next);
+    PrefsService.instance.saveAppAccentId(next);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final palette = BoardThemes.of(_themeId);
-    return BoardThemeScope(
-      palette: palette,
-      onSelectTheme: _handleSelectTheme,
-      diceColorId: _diceColorId,
-      onSelectDiceColor: _handleSelectDiceColor,
-      child: MaterialApp(
-        title: AppConfig.appName,
-        debugShowCheckedModeBanner: false,
-        locale: const Locale('fa', 'IR'),
-        supportedLocales: const [Locale('fa', 'IR')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: buildTakhtehTheme(palette),
-        home: widget.home ?? const HubScreen(),
+    final boardPalette = BoardThemes.of(_themeId);
+    return AppThemeScope(
+      themeMode: _appThemeMode,
+      accentId: _appAccentId,
+      onSelectThemeMode: _handleSelectAppThemeMode,
+      onSelectAccent: _handleSelectAppAccent,
+      child: BoardThemeScope(
+        palette: boardPalette,
+        onSelectTheme: _handleSelectTheme,
+        diceColorId: _diceColorId,
+        onSelectDiceColor: _handleSelectDiceColor,
+        child: MaterialApp(
+          title: AppConfig.appName,
+          debugShowCheckedModeBanner: false,
+          locale: const Locale('fa', 'IR'),
+          supportedLocales: const [Locale('fa', 'IR')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          themeMode: _appThemeMode,
+          theme: buildAppTheme(Brightness.light, _appAccentId),
+          darkTheme: buildAppTheme(Brightness.dark, _appAccentId),
+          home: widget.home ?? const HubScreen(),
+        ),
       ),
     );
   }

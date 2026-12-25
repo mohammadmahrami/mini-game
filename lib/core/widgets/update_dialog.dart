@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../games/takht_e_jamshid/ui/widgets/khatam_painter.dart';
-import '../theme/board_theme.dart';
+import '../theme/app_theme.dart';
 import '../update/update_service.dart';
 import '../utils/persian_text.dart';
 
@@ -144,7 +143,7 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog>
 
   @override
   Widget build(BuildContext context) {
-    final p = BoardThemeScope.of(context);
+    final c = AppThemeScope.colorsOf(context);
     final percentText = toPersianDigits((_progress * 100).round());
     final sizeMb = widget.info.apkSizeBytes > 0
         ? (widget.info.apkSizeBytes / (1024 * 1024)).toStringAsFixed(1)
@@ -154,177 +153,197 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog>
 
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       child: Container(
-        constraints: const BoxConstraints(maxWidth: 480, maxHeight: 360),
+        constraints: const BoxConstraints(maxWidth: 480, maxHeight: 420),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [p.woodFrameMid, p.woodFrameDark, p.woodDarkest],
-          ),
-          border: Border.all(color: p.goldBright, width: 1.6),
+          color: c.surface,
+          border: Border.all(color: c.borderStrong, width: 1.5),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.82),
+              color: Colors.black.withValues(alpha: c.isDark ? 0.72 : 0.2),
               blurRadius: 22,
             ),
           ],
         ),
-        child: CustomPaint(
-          foregroundPainter: KhatamFramePainter(
-            palette: p,
-            borderRadius: 20,
-            stripInset: 4,
-            stripWidth: 5,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(22, 16, 22, 14),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.system_update_rounded,
-                      color: p.goldBright,
-                      size: 22,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'نسخه جدید ${widget.info.tagName} منتشر شد!',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.bold,
-                          color: p.goldBright,
-                        ),
-                      ),
-                    ),
-                    if (sizeMb != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: p.woodDarkest.withValues(alpha: 0.8),
-                          borderRadius: BorderRadius.circular(7),
-                          border: Border.all(
-                            color: p.goldAccent.withValues(alpha: 0.5),
-                          ),
-                        ),
-                        child: Text(
-                          '$sizeMb MB',
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            color: p.textCream,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Flexible(
-                  child: Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: p.woodDarkest.withValues(alpha: 0.7),
-                      borderRadius: BorderRadius.circular(11),
-                      border: Border.all(
-                        color: p.goldDark.withValues(alpha: 0.45),
-                      ),
-                    ),
-                    child: SingleChildScrollView(
-                      child: Text(
-                        widget.info.releaseNotes,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          height: 1.5,
-                          color: p.textCream,
-                        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.system_update_rounded,
+                    color: c.accentStrong,
+                    size: 22,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'نسخه جدید ${widget.info.tagName} منتشر شد!',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.bold,
+                        color: c.accentStrong,
                       ),
                     ),
                   ),
-                ),
-                if (_isDownloading || _statusMessage != null) ...[
-                  const SizedBox(height: 10),
-                  if (_isDownloading) ...[
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: LinearProgressIndicator(
-                        value: _progress > 0 ? _progress : null,
-                        minHeight: 7,
-                        backgroundColor: p.woodDarkest,
-                        color: p.emeraldBright,
+                  if (sizeMb != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _progress > 0
-                          ? '${_statusMessage ?? 'در حال دانلود...'} ($percentText٪)'
-                          : (_statusMessage ?? 'در حال آماده‌سازی...'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.bold,
-                        color: p.emeraldBright,
+                      decoration: BoxDecoration(
+                        color: c.surfaceElevated,
+                        borderRadius: BorderRadius.circular(7),
+                        border: Border.all(color: c.border),
                       ),
-                    ),
-                  ] else if (_statusMessage != null)
-                    Text(
-                      _statusMessage!,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: _isError ? p.hitHighlight : p.goldBright,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                ],
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      key: const ValueKey('update_later_button'),
-                      onPressed: _isDownloading
-                          ? null
-                          : () => Navigator.of(context).pop(),
                       child: Text(
-                        'بعداً',
+                        '$sizeMb MB',
                         style: TextStyle(
-                          color: p.textMuted,
+                          fontSize: 10.5,
+                          color: c.textPrimary,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    ElevatedButton.icon(
-                      key: ValueKey(
-                        canResumeInstall
-                            ? 'update_resume_install_button'
-                            : 'update_install_button',
+                ],
+              ),
+              const SizedBox(height: 8),
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: c.surfaceMuted,
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(color: c.border),
+                  ),
+                  child: SingleChildScrollView(
+                    child: Text(
+                      widget.info.releaseNotes,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        height: 1.5,
+                        color: c.textPrimary,
                       ),
-                      onPressed:
-                          _isDownloading ? null : _startDownloadAndInstall,
-                      icon: Icon(
-                        canResumeInstall
-                            ? Icons.install_mobile_rounded
-                            : Icons.download_rounded,
-                        size: 17,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              // One-time migration note for pre-permanent-signing versions (v1.3 / v1.4)
+              Container(
+                key: const ValueKey('update_signature_note'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: c.accent.withValues(alpha: c.isDark ? 0.14 : 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: c.accent.withValues(alpha: 0.45),
+                  ),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.info_outline_rounded,
+                      size: 16,
+                      color: c.accentStrong,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'اگر نصب روی نسخه‌های قدیمی‌تر قبل از امضای دائمی (v1.3 یا v1.4) خطای عدم تطابق امضا داد، یک‌بار نسخه قبلی را پاک کرده و این نسخه را نصب کنید.',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          height: 1.45,
+                          color: c.textPrimary,
+                        ),
                       ),
-                      label: Text(canResumeInstall ? 'ادامه نصب' : 'دانلود و نصب'),
                     ),
                   ],
                 ),
+              ),
+              if (_isDownloading || _statusMessage != null) ...[
+                const SizedBox(height: 10),
+                if (_isDownloading) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: _progress > 0 ? _progress : null,
+                      minHeight: 7,
+                      backgroundColor: c.surfaceElevated,
+                      color: c.success,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _progress > 0
+                        ? '${_statusMessage ?? 'در حال دانلود...'} ($percentText٪)'
+                        : (_statusMessage ?? 'در حال آماده‌سازی...'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.bold,
+                      color: c.success,
+                    ),
+                  ),
+                ] else if (_statusMessage != null)
+                  Text(
+                    _statusMessage!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: _isError ? c.danger : c.accentStrong,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
               ],
-            ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    key: const ValueKey('update_later_button'),
+                    onPressed: _isDownloading
+                        ? null
+                        : () => Navigator.of(context).pop(),
+                    child: Text(
+                      'بعداً',
+                      style: TextStyle(
+                        color: c.textMuted,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton.icon(
+                    key: ValueKey(
+                      canResumeInstall
+                          ? 'update_resume_install_button'
+                          : 'update_install_button',
+                    ),
+                    onPressed: _isDownloading ? null : _startDownloadAndInstall,
+                    icon: Icon(
+                      canResumeInstall
+                          ? Icons.install_mobile_rounded
+                          : Icons.download_rounded,
+                      size: 17,
+                    ),
+                    label: Text(canResumeInstall ? 'ادامه نصب' : 'دانلود و نصب'),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),

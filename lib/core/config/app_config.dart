@@ -1,15 +1,21 @@
 /// Central application and GitHub Releases configuration for Mini Game.
 ///
-/// To rename the GitHub repository later (e.g., to `mini-game`), update
-/// [githubRepo] below. GitHub automatically redirects old repository URLs
-/// for API requests as long as the repository is not deleted, and updating
-/// this single constant keeps future builds pointing directly to the new URL.
+/// Repo Rename Checklist (`takht-e-jamshid` -> `mini-game`):
+///   1. Rename repository in GitHub Settings -> General -> Repository name
+///      (GitHub auto-redirects old API URLs so existing users keep updating).
+///   2. Update [githubRepo] below from `'takht-e-jamshid'` to `'mini-game'`.
+///   3. Update `id` in `web/manifest.json` from `"/takht-e-jamshid/"` to
+///      `"/mini-game/"`.
+///   4. Update `--base-href` in `.github/workflows/ci_and_pages.yml` from
+///      `'/takht-e-jamshid/'` to `'/mini-game/'`.
+///   5. Do NOT change Android `applicationId` (`com.takhteh.persian_backgammon`)
+///      so in-app updates continue installing over existing user installs.
 class AppConfig {
   const AppConfig._();
 
   static const String appName = 'Mini Game';
-  static const String appVersion = '1.4.0';
-  static const String appVersionFa = '۱.۴.۰';
+  static const String appVersion = '1.5.0';
+  static const String appVersionFa = '۱.۵.۰';
   static const String creatorNameFa = 'محمد محرمی';
   static const String creatorNameEn = 'Mohammad Moharrami';
 
