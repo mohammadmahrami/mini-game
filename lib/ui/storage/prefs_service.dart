@@ -17,6 +17,7 @@ class MatchPreferences {
     this.tabletopMode = false,
     this.vsAi = false,
     this.aiDifficulty = AiDifficulty.medium,
+    this.diceColorId = DiceColorId.classic,
   });
 
   final String whiteName;
@@ -27,6 +28,7 @@ class MatchPreferences {
   final bool tabletopMode;
   final bool vsAi;
   final AiDifficulty aiDifficulty;
+  final DiceColorId diceColorId;
 }
 
 /// Snapshot of an unfinished match persisted so players can resume seamlessly.
@@ -59,6 +61,8 @@ class PrefsService {
   static const _keyTabletopMode = 'tabletop_mode';
   static const _keyVsAi = 'vs_ai';
   static const _keyAiDifficulty = 'ai_difficulty';
+  static const _keyDiceColor = 'dice_color';
+  static const _keyLastUpdateCheckMs = 'last_update_check_ms';
   static const _keySavedGame = 'saved_game_v1';
 
   Future<MatchPreferences> loadMatchPreferences() async {
@@ -71,6 +75,7 @@ class PrefsService {
       backend.readPrefString(_keyTabletopMode),
       backend.readPrefString(_keyVsAi),
       backend.readPrefString(_keyAiDifficulty),
+      backend.readPrefString(_keyDiceColor),
     ]);
     final whiteRaw = values[0];
     final blackRaw = values[1];
@@ -80,6 +85,7 @@ class PrefsService {
     final tabletopRaw = values[5];
     final vsAiRaw = values[6];
     final aiDifficultyRaw = values[7];
+    final diceColorRaw = values[8];
 
     final whiteName = (whiteRaw != null && whiteRaw.trim().isNotEmpty)
         ? whiteRaw.trim()
@@ -97,6 +103,7 @@ class PrefsService {
     final tabletopMode = tabletopRaw == 'true';
     final vsAi = vsAiRaw == 'true';
     final aiDifficulty = AiDifficulty.fromStorageKey(aiDifficultyRaw);
+    final diceColorId = DiceColorId.fromStorageKey(diceColorRaw);
 
     return MatchPreferences(
       whiteName: whiteName,
@@ -107,6 +114,7 @@ class PrefsService {
       tabletopMode: tabletopMode,
       vsAi: vsAi,
       aiDifficulty: aiDifficulty,
+      diceColorId: diceColorId,
     );
   }
 
@@ -170,6 +178,22 @@ class PrefsService {
 
   Future<void> saveTabletopMode(bool enabled) =>
       backend.writePrefString(_keyTabletopMode, enabled ? 'true' : 'false');
+
+  Future<DiceColorId> loadDiceColor() async {
+    final raw = await backend.readPrefString(_keyDiceColor);
+    return DiceColorId.fromStorageKey(raw);
+  }
+
+  Future<void> saveDiceColor(DiceColorId colorId) =>
+      backend.writePrefString(_keyDiceColor, colorId.storageKey);
+
+  Future<int> loadLastUpdateCheckMs() async {
+    final raw = await backend.readPrefString(_keyLastUpdateCheckMs);
+    return int.tryParse(raw ?? '') ?? 0;
+  }
+
+  Future<void> saveLastUpdateCheckMs(int epochMs) =>
+      backend.writePrefString(_keyLastUpdateCheckMs, epochMs.toString());
 
   /// Persists the current in-progress game & match state as compact JSON.
   Future<void> saveGameSession(

@@ -38,13 +38,24 @@ jobs:
       - name: Run unit and widget tests
         run: flutter test
 
+      # IMPORTANT FOR IN-APP UPDATES:
+      # Android requires every update APK to be signed with the EXACT SAME
+      # release keystore certificate as the installed app. If these secrets are
+      # unset, Gradle falls back to debug signing and in-place updates will fail
+      # with a signature mismatch error.
       - name: Decode optional Android release keystore
         env:
           KEYSTORE_B64: ${{ secrets.TAKHTEH_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.TAKHTEH_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.TAKHTEH_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.TAKHTEH_KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
             echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release-keystore.jks"
             echo "TAKHTEH_KEYSTORE_PATH=$RUNNER_TEMP/release-keystore.jks" >> "$GITHUB_ENV"
+            echo "Using dedicated Android release keystore for signing."
+          else
+            echo "::warning title=Release Keystore Missing::TAKHTEH_KEYSTORE_* secrets are not configured. Building with fallback debug signing; in-place Android updates over a previously release-signed APK will fail until a consistent release keystore is configured."
           fi
 
       - name: Build split-per-ABI Release APKs

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:material_ui/material_ui.dart';
 
 import '../../engine/engine.dart';
@@ -61,13 +62,13 @@ class _GameScreenState extends State<GameScreen> {
   bool _scoreRecordedForCurrentRound = false;
   Timer? _aiTimer;
   List<BackgammonMove> _pendingAiMoves = const [];
+  int _aiSessionToken = 0;
 
   bool get _isAiActive =>
       widget.vsAi &&
       _game.phase != GamePhase.gameOver &&
-      _game.phase != GamePhase.openingRoll &&
-      _game.currentPlayer == Player.black &&
-      !_game.canConfirmTurn;
+      (_game.phase == GamePhase.openingRoll ||
+          (_game.currentPlayer == Player.black && !_game.canConfirmTurn));
 
   @override
   void initState() {
@@ -87,6 +88,7 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _cancelAiTimer() {
+    _aiSessionToken++;
     _aiTimer?.cancel();
     _aiTimer = null;
     _pendingAiMoves = const [];
@@ -123,42 +125,93 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _maybeScheduleAiTurn() {
-    if (!_isAiActive || !mounted) return;
+    if (!widget.vsAi || !mounted || _game.phase == GamePhase.gameOver) return;
     if (_aiTimer != null && _aiTimer!.isActive) return;
 
-    if (_game.phase == GamePhase.waitingForRoll) {
-      _aiTimer = Timer(const Duration(milliseconds: 420), () {
-        if (!mounted || !_isAiActive) return;
+    final token = _aiSessionToken;
+
+    // 1. Auto-roll opening dice in single-player vs AI mode.
+    if (_game.phase == GamePhase.openingRoll) {
+      final delayMs = _game.lastOpeningRoll?.isTie == true ? 650 : 520;
+      _aiTimer = Timer(Duration(milliseconds: delayMs), () {
+        if (!mounted || token != _aiSessionToken) return;
+        if (_game.phase != GamePhase.openingRoll) return;
         _sound.play(GameSound.dice);
         setState(() {
+          _game.rollOpeningDice();
+          _rollSequence++;
+          _selectedSource = null;
+          _syncAutoSelection();
+        });
+        _persistSession();
+        _maybeScheduleAiTurn();
+      });
+      return;
+    }
+
+    if (_game.currentPlayer != Player.black) return;
+
+    // 2. When it becomes AI's turn to roll (including right after the human's
+    //    last move), wait a brief natural pause (600ms) and let AI roll itself.
+    //    If the human taps Undo during this window, _cancelAiTimer() aborts it.
+    if (_game.phase == GamePhase.waitingForRoll) {
+      _aiTimer = Timer(const Duration(milliseconds: 600), () {
+        if (!mounted || token != _aiSessionToken) return;
+        if (_game.phase != GamePhase.waitingForRoll ||
+            _game.currentPlayer != Player.black) {
+          return;
+        }
+        _sound.play(GameSound.dice);
+        setState(() {
+          if (_game.canConfirmTurn) {
+            _game.confirmTurn();
+          }
           _game.rollDice();
           _rollSequence++;
           _selectedSource = null;
         });
         _persistSession();
-        if (_isAiActive && _game.phase == GamePhase.moving) {
-          _planAndExecuteAiMoves();
+        if (_game.phase == GamePhase.moving &&
+            _game.currentPlayer == Player.black) {
+          _planAndExecuteAiMoves(token);
         }
       });
     } else if (_game.phase == GamePhase.moving) {
-      _planAndExecuteAiMoves();
+      _planAndExecuteAiMoves(token);
     }
   }
 
-  void _planAndExecuteAiMoves() {
-    _pendingAiMoves = List<BackgammonMove>.from(
-      BackgammonAi.chooseTurn(
-        _game.board,
-        Player.black,
-        _game.remainingDice,
-        difficulty: widget.aiDifficulty,
-      ),
-    );
-    _scheduleNextAiMove();
+  Future<void> _planAndExecuteAiMoves(int token) async {
+    List<BackgammonMove> chosenMoves;
+    if (widget.aiDifficulty == AiDifficulty.hard) {
+      // Run 2-ply Expectiminimax on a background Isolate for zero UI frame drops.
+      final rawMoves = await compute(computeAiTurnInIsolate, <String, dynamic>{
+        'board': _game.board.toJson(),
+        'player': Player.black.name,
+        'remainingDice': _game.remainingDice,
+        'difficulty': widget.aiDifficulty.storageKey,
+      });
+      if (!mounted || token != _aiSessionToken) return;
+      chosenMoves = rawMoves.map(BackgammonMove.fromJson).toList();
+    } else {
+      chosenMoves = List<BackgammonMove>.from(
+        BackgammonAi.chooseTurn(
+          _game.board,
+          Player.black,
+          _game.remainingDice,
+          difficulty: widget.aiDifficulty,
+        ),
+      );
+    }
+
+    if (!mounted || token != _aiSessionToken) return;
+    _pendingAiMoves = chosenMoves;
+    _scheduleNextAiMove(token);
   }
 
-  void _scheduleNextAiMove() {
-    if (!mounted || !_isAiActive || _pendingAiMoves.isEmpty) {
+  void _scheduleNextAiMove(int token) {
+    if (!mounted || token != _aiSessionToken) return;
+    if (_game.currentPlayer != Player.black || _pendingAiMoves.isEmpty) {
       if (_game.canConfirmTurn && _game.undoOwner == Player.black) {
         setState(() {
           _game.confirmTurn();
@@ -170,7 +223,11 @@ class _GameScreenState extends State<GameScreen> {
     }
 
     _aiTimer = Timer(const Duration(milliseconds: 340), () {
-      if (!mounted || _game.phase != GamePhase.moving) return;
+      if (!mounted ||
+          token != _aiSessionToken ||
+          _game.phase != GamePhase.moving) {
+        return;
+      }
       final nextMove = _pendingAiMoves.removeAt(0);
       setState(() {
         final applied = _game.playMove(nextMove);
@@ -204,7 +261,7 @@ class _GameScreenState extends State<GameScreen> {
       if (_game.phase == GamePhase.moving &&
           _game.currentPlayer == Player.black &&
           _pendingAiMoves.isNotEmpty) {
-        _scheduleNextAiMove();
+        _scheduleNextAiMove(token);
       }
     });
   }
@@ -332,6 +389,7 @@ class _GameScreenState extends State<GameScreen> {
 
   void _handleUndo() {
     if (!_game.canUndo || _isAiActive) return;
+    _cancelAiTimer();
     final actingPlayer = _game.undoOwner ?? _game.currentPlayer;
     setState(() {
       final undone = _game.undoLastMove();
@@ -354,6 +412,7 @@ class _GameScreenState extends State<GameScreen> {
 
   void _handleConfirmTurn() {
     if (!_game.canConfirmTurn || _isAiActive) return;
+    _cancelAiTimer();
     setState(() {
       _game.confirmTurn();
       _selectedSource = null;
@@ -377,6 +436,7 @@ class _GameScreenState extends State<GameScreen> {
       _scoreRecordedForCurrentRound = false;
     });
     _persistSession();
+    _maybeScheduleAiTurn();
   }
 
   void _handleNewMatch() {
@@ -389,6 +449,7 @@ class _GameScreenState extends State<GameScreen> {
       _scoreRecordedForCurrentRound = false;
     });
     PrefsService.instance.clearSavedGameSession();
+    _maybeScheduleAiTurn();
   }
 
   void _handleClearScores() {

@@ -31,6 +31,7 @@ class PersianBackgammonApp extends StatefulWidget {
 
 class _PersianBackgammonAppState extends State<PersianBackgammonApp> {
   late BoardThemeId _themeId;
+  DiceColorId _diceColorId = DiceColorId.classic;
 
   @override
   void initState() {
@@ -43,8 +44,11 @@ class _PersianBackgammonAppState extends State<PersianBackgammonApp> {
     final prefs = await PrefsService.instance.loadMatchPreferences();
     SoundService.instance.setMuted(prefs.isMuted, persist: false);
     if (!mounted) return;
-    if (prefs.themeId != _themeId) {
-      setState(() => _themeId = prefs.themeId);
+    if (prefs.themeId != _themeId || prefs.diceColorId != _diceColorId) {
+      setState(() {
+        _themeId = prefs.themeId;
+        _diceColorId = prefs.diceColorId;
+      });
     }
   }
 
@@ -54,12 +58,20 @@ class _PersianBackgammonAppState extends State<PersianBackgammonApp> {
     PrefsService.instance.saveTheme(next);
   }
 
+  void _handleSelectDiceColor(DiceColorId next) {
+    if (_diceColorId == next) return;
+    setState(() => _diceColorId = next);
+    PrefsService.instance.saveDiceColor(next);
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = BoardThemes.of(_themeId);
     return BoardThemeScope(
       palette: palette,
       onSelectTheme: _handleSelectTheme,
+      diceColorId: _diceColorId,
+      onSelectDiceColor: _handleSelectDiceColor,
       child: MaterialApp(
         title: 'تخت جمشید',
         debugShowCheckedModeBanner: false,

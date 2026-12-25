@@ -18,6 +18,90 @@ enum BoardThemeId {
   }
 }
 
+/// Customizable high-contrast dice color presets.
+enum DiceColorId {
+  classic('classic', 'عاجی'),
+  rubyRed('ruby_red', 'قرمز'),
+  royalBlue('royal_blue', 'آبی'),
+  obsidianGold('obsidian_gold', 'مشکی-طلایی');
+
+  const DiceColorId(this.storageKey, this.titleFa);
+
+  final String storageKey;
+  final String titleFa;
+
+  static DiceColorId fromStorageKey(String? key) {
+    for (final id in values) {
+      if (id.storageKey == key) return id;
+    }
+    return DiceColorId.classic;
+  }
+}
+
+/// Resolved gradient and pip colors for a die cube.
+class DiceColorPalette {
+  const DiceColorPalette({
+    required this.top,
+    required this.mid,
+    required this.bottom,
+    required this.pipColor,
+    required this.onePipColor,
+    required this.swatchColor,
+  });
+
+  final Color top;
+  final Color mid;
+  final Color bottom;
+  final Color pipColor;
+  final Color onePipColor;
+  final Color swatchColor;
+}
+
+class DiceColors {
+  const DiceColors._();
+
+  static DiceColorPalette of(DiceColorId id, BoardPalette theme) {
+    switch (id) {
+      case DiceColorId.classic:
+        return DiceColorPalette(
+          top: theme.dieTop,
+          mid: theme.dieMid,
+          bottom: theme.dieBottom,
+          pipColor: theme.diePipColor,
+          onePipColor: theme.dieOnePipColor,
+          swatchColor: const Color(0xFFF3E7CE),
+        );
+      case DiceColorId.rubyRed:
+        return const DiceColorPalette(
+          top: Color(0xFFE84C42),
+          mid: Color(0xFFB5211D),
+          bottom: Color(0xFF75100D),
+          pipColor: Color(0xFFFFFDF8),
+          onePipColor: Color(0xFFFFE082),
+          swatchColor: Color(0xFFC62828),
+        );
+      case DiceColorId.royalBlue:
+        return const DiceColorPalette(
+          top: Color(0xFF428AE0),
+          mid: Color(0xFF1C52A8),
+          bottom: Color(0xFF0E2F6B),
+          pipColor: Color(0xFFFFFFFF),
+          onePipColor: Color(0xFFFFE082),
+          swatchColor: Color(0xFF1E5BB8),
+        );
+      case DiceColorId.obsidianGold:
+        return const DiceColorPalette(
+          top: Color(0xFF444654),
+          mid: Color(0xFF1F2028),
+          bottom: Color(0xFF0A0B0F),
+          pipColor: Color(0xFFFFE394),
+          onePipColor: Color(0xFFFFB74D),
+          swatchColor: Color(0xFF1F2028),
+        );
+    }
+  }
+}
+
 /// Complete color and material palette for a Backgammon theme.
 class BoardPalette {
   const BoardPalette({
@@ -352,18 +436,22 @@ class BoardThemes {
   }
 }
 
-/// InheritedWidget providing the active [BoardPalette] and theme switcher
-/// to the entire widget tree without prop drilling.
+/// InheritedWidget providing the active [BoardPalette], [DiceColorId], and
+/// switchers to the entire widget tree without prop drilling.
 class BoardThemeScope extends InheritedWidget {
   const BoardThemeScope({
     super.key,
     required this.palette,
     required this.onSelectTheme,
+    this.diceColorId = DiceColorId.classic,
+    this.onSelectDiceColor,
     required super.child,
   });
 
   final BoardPalette palette;
   final ValueChanged<BoardThemeId> onSelectTheme;
+  final DiceColorId diceColorId;
+  final ValueChanged<DiceColorId>? onSelectDiceColor;
 
   static BoardPalette of(BuildContext context) {
     final scope =
@@ -371,10 +459,17 @@ class BoardThemeScope extends InheritedWidget {
     return scope?.palette ?? BoardThemes.classicWood;
   }
 
+  static DiceColorId diceColorOf(BuildContext context) {
+    final scope =
+        context.dependOnInheritedWidgetOfExactType<BoardThemeScope>();
+    return scope?.diceColorId ?? DiceColorId.classic;
+  }
+
   static BoardThemeScope? maybeScope(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<BoardThemeScope>();
 
   @override
   bool updateShouldNotify(covariant BoardThemeScope oldWidget) =>
-      oldWidget.palette.id != palette.id;
+      oldWidget.palette.id != palette.id ||
+      oldWidget.diceColorId != diceColorId;
 }

@@ -4,12 +4,14 @@ import '../../engine/engine.dart';
 import '../board_theme.dart';
 import '../persian_text.dart';
 import '../storage/prefs_service.dart';
+import '../update/update_service.dart';
 import '../widgets/about_dialog.dart';
 import '../widgets/checker_widget.dart';
 import '../widgets/home/rules_dialog.dart';
 import '../widgets/home/settings_sheet.dart';
 import '../widgets/home/theme_preview_card.dart';
 import '../widgets/khatam_painter.dart';
+import '../widgets/update_dialog.dart';
 import 'game_screen.dart';
 
 /// Minimal, uncluttered Persian home screen for "تخت جمشید":
@@ -40,6 +42,19 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _loadSavedData();
+    _checkForAppUpdateInBackground();
+  }
+
+  Future<void> _checkForAppUpdateInBackground() async {
+    if (!UpdateService.instance.isSupported) return;
+    final res = await UpdateService.instance.checkForUpdate(manual: false);
+    if (!mounted) return;
+    if (res.status == UpdateCheckStatus.updateAvailable && res.update != null) {
+      showDialog<void>(
+        context: context,
+        builder: (_) => UpdateAvailableDialog(info: res.update!),
+      );
+    }
   }
 
   Future<void> _loadSavedData() async {

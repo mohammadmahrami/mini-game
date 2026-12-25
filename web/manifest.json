@@ -7,19 +7,20 @@
     "start_url": ".",
     "scope": ".",
     "display": "standalone",
-    "display_override": ["fullscreen", "standalone"],
-    "background_color": "#140B06",
-    "theme_color": "#3C1F10",
+    "display_override": [
+        "fullscreen",
+        "standalone"
+    ],
+    "background_color": "#0A2A78",
+    "theme_color": "#0A2A78",
     "description": "تخت جمشید — بازی تخته‌نرد ایرانی دو نفره آفلاین با طراحی خاتم‌کاری و ۴ تم",
     "orientation": "landscape",
-    "categories": ["games", "board"],
+    "categories": [
+        "games",
+        "board"
+    ],
     "prefer_related_applications": false,
     "icons": [
-        {
-            "src": "icons/apple-touch-icon.png",
-            "sizes": "180x180",
-            "type": "image/png"
-        },
         {
             "src": "icons/Icon-192.png",
             "sizes": "192x192",

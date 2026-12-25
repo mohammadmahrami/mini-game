@@ -4,7 +4,9 @@ import '../../../engine/engine.dart';
 import '../../board_theme.dart';
 import '../../sound/sound_service.dart';
 import '../../storage/prefs_service.dart';
+import '../../update/update_service.dart';
 import '../checker_widget.dart';
+import '../update_dialog.dart';
 import 'theme_preview_card.dart';
 
 /// Shows the Settings bottom sheet for editing player names, sound preference,
@@ -20,6 +22,7 @@ Future<void> showHomeSettingsSheet({
   required VoidCallback onChanged,
 }) {
   final palette = BoardThemeScope.of(context);
+  final themeScope = BoardThemeScope.maybeScope(context);
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -28,6 +31,9 @@ Future<void> showHomeSettingsSheet({
       int targetScore = initialTargetScore;
       bool isMuted = SoundService.instance.isMuted;
       bool tabletopMode = initialTabletopMode;
+      DiceColorId diceColor = themeScope?.diceColorId ?? DiceColorId.classic;
+      bool isCheckingUpdate = false;
+      String? updateFeedback;
 
       return StatefulBuilder(
         builder: (context, setModalState) {
@@ -329,6 +335,148 @@ Future<void> showHomeSettingsSheet({
                           ),
                         ),
                       ),
+                      const SizedBox(height: 10),
+                      // Custom Dice Color selector
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: palette.woodDarkest.withValues(alpha: 0.72),
+                          borderRadius: BorderRadius.circular(11),
+                          border: Border.all(
+                            color: palette.goldDark.withValues(alpha: 0.55),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Text(
+                              'رنگ تاس:',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: palette.textCream,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                alignment: WrapAlignment.end,
+                                children: [
+                                  for (final colorId in DiceColorId.values)
+                                    _DiceColorChip(
+                                      chipKey: ValueKey(
+                                        'dice_color_${colorId.storageKey}',
+                                      ),
+                                      colorId: colorId,
+                                      themePalette: palette,
+                                      isSelected: diceColor == colorId,
+                                      onTap: () {
+                                        themeScope?.onSelectDiceColor
+                                            ?.call(colorId);
+                                        PrefsService.instance
+                                            .saveDiceColor(colorId);
+                                        setModalState(
+                                          () => diceColor = colorId,
+                                        );
+                                      },
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (UpdateService.instance.isSupported) ...[
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            OutlinedButton.icon(
+                              key: const ValueKey('check_update_button'),
+                              onPressed: isCheckingUpdate
+                                  ? null
+                                  : () async {
+                                      setModalState(() {
+                                        isCheckingUpdate = true;
+                                        updateFeedback = null;
+                                      });
+                                      final res = await UpdateService.instance
+                                          .checkForUpdate(manual: true);
+                                      if (!sheetContext.mounted) return;
+                                      setModalState(() {
+                                        isCheckingUpdate = false;
+                                        if (res.status ==
+                                            UpdateCheckStatus.upToDate) {
+                                          updateFeedback =
+                                              'برنامه به آخرین نسخه به‌روز است.';
+                                        } else if (res.status ==
+                                            UpdateCheckStatus.networkError) {
+                                          updateFeedback =
+                                              'اتصال اینترنت برقرار نشد.';
+                                        }
+                                      });
+                                      if (res.status ==
+                                              UpdateCheckStatus
+                                                  .updateAvailable &&
+                                          res.update != null) {
+                                        Navigator.of(sheetContext).pop();
+                                        if (context.mounted) {
+                                          showDialog<void>(
+                                            context: context,
+                                            builder: (_) =>
+                                                UpdateAvailableDialog(
+                                              info: res.update!,
+                                            ),
+                                          );
+                                        }
+                                      }
+                                    },
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: palette.goldBright,
+                                side: BorderSide(
+                                  color: palette.goldAccent
+                                      .withValues(alpha: 0.65),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              icon: const Icon(
+                                Icons.system_update_rounded,
+                                size: 16,
+                              ),
+                              label: Text(
+                                isCheckingUpdate
+                                    ? 'در حال بررسی...'
+                                    : 'بررسی به‌روزرسانی',
+                                style: const TextStyle(fontSize: 11.5),
+                              ),
+                            ),
+                            if (updateFeedback != null) ...[
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  updateFeedback!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: palette.textMuted,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -339,6 +487,76 @@ Future<void> showHomeSettingsSheet({
       );
     },
   );
+}
+
+class _DiceColorChip extends StatelessWidget {
+  const _DiceColorChip({
+    required this.chipKey,
+    required this.colorId,
+    required this.themePalette,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final Key chipKey;
+  final DiceColorId colorId;
+  final BoardPalette themePalette;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = DiceColors.of(colorId, themePalette);
+    return InkWell(
+      key: chipKey,
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 110),
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? themePalette.goldAccent.withValues(alpha: 0.25)
+              : themePalette.woodFrameDark.withValues(alpha: 0.8),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: isSelected
+                ? themePalette.goldBright
+                : themePalette.goldDark.withValues(alpha: 0.45),
+            width: isSelected ? 1.4 : 0.9,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 12,
+              height: 12,
+              decoration: BoxDecoration(
+                color: colors.swatchColor,
+                borderRadius: BorderRadius.circular(3.5),
+                border: Border.all(
+                  color: colors.pipColor.withValues(alpha: 0.85),
+                  width: 1.0,
+                ),
+              ),
+            ),
+            const SizedBox(width: 5),
+            Text(
+              colorId.titleFa,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                color: isSelected
+                    ? themePalette.goldBright
+                    : themePalette.textCream,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _SettingsNameField extends StatelessWidget {

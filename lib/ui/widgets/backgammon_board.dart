@@ -4,11 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../engine/engine.dart';
 import '../board_theme.dart';
+import 'board/board_dice_overlay.dart';
 import 'board/board_painters.dart';
 import 'board/board_point_column.dart';
 import 'board/board_trays.dart';
 import 'checker_widget.dart';
-import 'dice_widget.dart';
 import 'khatam_painter.dart';
 
 export 'board/board_painters.dart' show CheckerFlight;
@@ -318,16 +318,6 @@ class _BackgammonBoardState extends State<BackgammonBoard>
                             final showTurnCue =
                                 widget.phase == GamePhase.waitingForRoll ||
                                     widget.phase == GamePhase.moving;
-                            final showBoardRollButton = !widget.isAiTurn &&
-                                ((widget.phase == GamePhase.openingRoll &&
-                                        widget.onTapOpeningRoll != null) ||
-                                    (widget.phase == GamePhase.waitingForRoll &&
-                                        widget.onTapRollDice != null));
-                            final showBoardDice =
-                                widget.phase == GamePhase.moving &&
-                                    widget.rolledDice.length == 2;
-                            final activeIsBlack =
-                                widget.currentPlayer == Player.black;
 
                             return Stack(
                               children: [
@@ -429,83 +419,19 @@ class _BackgammonBoardState extends State<BackgammonBoard>
                                     ),
                                   ],
                                 ),
-                                // On-board Tap-to-Roll pill positioned on the
-                                // active player's half for effortless 2-player reach.
-                                if (showBoardRollButton)
-                                  Positioned.fill(
-                                    right: _bearOffWidth + _bearOffGap,
-                                    child: Align(
-                                      alignment: widget.phase ==
-                                              GamePhase.openingRoll
-                                          ? Alignment.center
-                                          : activeIsBlack
-                                              ? const Alignment(-0.55, -0.02)
-                                              : const Alignment(0.55, 0.02),
-                                      child: _OnBoardRollPill(
-                                        palette: p,
-                                        isOpeningRoll: widget.phase ==
-                                            GamePhase.openingRoll,
-                                        player: widget.currentPlayer,
-                                        rotate180: widget.tabletopMode &&
-                                            widget.phase !=
-                                                GamePhase.openingRoll &&
-                                            activeIsBlack,
-                                        onTap: widget.phase ==
-                                                GamePhase.openingRoll
-                                            ? widget.onTapOpeningRoll!
-                                            : widget.onTapRollDice!,
-                                      ),
-                                    ),
-                                  ),
-                                // Compact non-blocking on-board dice display
-                                // during the active player's moving phase.
-                                if (showBoardDice)
-                                  Positioned.fill(
-                                    right: _bearOffWidth + _bearOffGap,
-                                    child: IgnorePointer(
-                                      child: Align(
-                                        alignment: activeIsBlack
-                                            ? const Alignment(-0.55, 0.0)
-                                            : const Alignment(0.55, 0.0),
-                                        child: Transform.rotate(
-                                          angle: widget.tabletopMode &&
-                                                  activeIsBlack
-                                              ? math.pi
-                                              : 0.0,
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 5,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: p.woodDarkest
-                                                  .withValues(alpha: 0.78),
-                                              borderRadius:
-                                                  BorderRadius.circular(12),
-                                              border: Border.all(
-                                                color: p.goldBright
-                                                    .withValues(alpha: 0.65),
-                                                width: 1.0,
-                                              ),
-                                              boxShadow: [
-                                                BoxShadow(
-                                                  color: Colors.black
-                                                      .withValues(alpha: 0.45),
-                                                  blurRadius: 8,
-                                                ),
-                                              ],
-                                            ),
-                                            child: DiceTray(
-                                              rolledDice: widget.rolledDice,
-                                              remainingDice:
-                                                  widget.remainingDice,
-                                              rollSequence: widget.rollSequence,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
+                                BoardDiceOverlay(
+                                  palette: p,
+                                  phase: widget.phase,
+                                  currentPlayer: widget.currentPlayer,
+                                  rolledDice: widget.rolledDice,
+                                  remainingDice: widget.remainingDice,
+                                  rollSequence: widget.rollSequence,
+                                  rightInset: _bearOffWidth + _bearOffGap,
+                                  tabletopMode: widget.tabletopMode,
+                                  isAiTurn: widget.isAiTurn,
+                                  onTapRollDice: widget.onTapRollDice,
+                                  onTapOpeningRoll: widget.onTapOpeningRoll,
+                                ),
                                 if (_landingEffect != null)
                                   Positioned.fill(
                                     child: IgnorePointer(
@@ -596,90 +522,6 @@ class _BackgammonBoardState extends State<BackgammonBoard>
         },
       ),
     );
-  }
-}
-
-class _OnBoardRollPill extends StatelessWidget {
-  const _OnBoardRollPill({
-    required this.palette,
-    required this.isOpeningRoll,
-    required this.player,
-    required this.rotate180,
-    required this.onTap,
-  });
-
-  final BoardPalette palette;
-  final bool isOpeningRoll;
-  final Player player;
-  final bool rotate180;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final pill = Directionality(
-      textDirection: TextDirection.rtl,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          key: const ValueKey('board_tap_to_roll_button'),
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  palette.goldBright,
-                  palette.goldAccent,
-                ],
-              ),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.78),
-                width: 1.3,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.55),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-                BoxShadow(
-                  color: palette.goldBright.withValues(alpha: 0.45),
-                  blurRadius: 14,
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (!isOpeningRoll) ...[
-                  CheckerWidget(player: player, size: 17),
-                  const SizedBox(width: 6),
-                ],
-                Icon(
-                  Icons.casino_rounded,
-                  size: 18,
-                  color: palette.woodDarkest,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  isOpeningRoll ? 'لمس برای قرعه شروع' : 'لمس برای تاس',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.bold,
-                    color: palette.woodDarkest,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    return rotate180 ? RotatedBox(quarterTurns: 2, child: pill) : pill;
   }
 }
 

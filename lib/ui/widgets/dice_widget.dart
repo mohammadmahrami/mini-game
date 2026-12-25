@@ -53,14 +53,26 @@ class _DiceTrayState extends State<DiceTray>
   @override
   Widget build(BuildContext context) {
     final p = BoardThemeScope.of(context);
+    final diceColorId = BoardThemeScope.diceColorOf(context);
+    final dieColors = DiceColors.of(diceColorId, p);
 
     if (widget.rolledDice.length != 2) {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _DieCube(value: null, isAvailable: false, palette: p),
+          _DieCube(
+            value: null,
+            isAvailable: false,
+            palette: p,
+            dieColors: dieColors,
+          ),
           const SizedBox(width: 6),
-          _DieCube(value: null, isAvailable: false, palette: p),
+          _DieCube(
+            value: null,
+            isAvailable: false,
+            palette: p,
+            dieColors: dieColors,
+          ),
         ],
       );
     }
@@ -102,6 +114,7 @@ class _DiceTrayState extends State<DiceTray>
                     value: d1,
                     isAvailable: d1Available,
                     palette: p,
+                    dieColors: dieColors,
                   ),
                 ),
               ),
@@ -117,6 +130,7 @@ class _DiceTrayState extends State<DiceTray>
                     value: d2,
                     isAvailable: d2Available,
                     palette: p,
+                    dieColors: dieColors,
                   ),
                 ),
               ),
@@ -152,11 +166,13 @@ class _DieCube extends StatelessWidget {
     required this.value,
     required this.isAvailable,
     required this.palette,
+    required this.dieColors,
   });
 
   final int? value;
   final bool isAvailable;
   final BoardPalette palette;
+  final DiceColorPalette dieColors;
 
   @override
   Widget build(BuildContext context) {
@@ -172,7 +188,7 @@ class _DieCube extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [palette.dieTop, palette.dieMid, palette.dieBottom],
+            colors: [dieColors.top, dieColors.mid, dieColors.bottom],
           ),
           border: Border.all(
             color: isAvailable ? palette.goldBright : palette.ivoryRim,
@@ -193,14 +209,14 @@ class _DieCube extends StatelessWidget {
                 child: Text(
                   '؟',
                   style: TextStyle(
-                    color: palette.diePipColor,
+                    color: dieColors.pipColor,
                     fontWeight: FontWeight.bold,
                     fontSize: 15,
                   ),
                 ),
               )
             : CustomPaint(
-                painter: _DiePipsPainter(value!, palette),
+                painter: _DiePipsPainter(value!, dieColors),
               ),
       ),
     );
@@ -208,15 +224,14 @@ class _DieCube extends StatelessWidget {
 }
 
 class _DiePipsPainter extends CustomPainter {
-  const _DiePipsPainter(this.value, this.palette);
+  const _DiePipsPainter(this.value, this.dieColors);
 
   final int value;
-  final BoardPalette palette;
+  final DiceColorPalette dieColors;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final pipColor =
-        value == 1 ? palette.dieOnePipColor : palette.diePipColor;
+    final pipColor = value == 1 ? dieColors.onePipColor : dieColors.pipColor;
     final pipPaint = Paint()..color = pipColor;
 
     final r = size.width * (value == 1 ? 0.125 : 0.095);
@@ -259,5 +274,7 @@ class _DiePipsPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DiePipsPainter oldDelegate) =>
-      oldDelegate.value != value || oldDelegate.palette.id != palette.id;
+      oldDelegate.value != value ||
+      oldDelegate.dieColors.pipColor != dieColors.pipColor ||
+      oldDelegate.dieColors.onePipColor != dieColors.onePipColor;
 }
