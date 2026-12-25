@@ -1,0 +1,61 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+hs_err_pid*.log
+replay_pid*.log
+
+# Secrets, environment files & signing keys (NEVER commit)
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+*.pem
+key.properties
+google-services.json
+GoogleService-Info.plist
+
+# IntelliJ / VS Code local files
+*.iml
+*.ipr
+*.iws
+.idea/
+.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+*.apk
+*.aab
+
+# Symbolication & obfuscation outputs
+app.*.symbols
+app.*.map.json
+
+# Android local & build outputs
+/android/app/debug
+/android/app/profile
+/android/app/release
+/android/build/
+/android/local.properties
+/android/.gradle/
+/android/captures/
+
+# Widget Preview related
+.widget_preview/
