@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_l10n.dart';
 import '../theme/app_theme.dart';
 import '../update/update_service.dart';
-import '../utils/persian_text.dart';
 
 /// Clean Persian modal dialog for downloading, SHA-256 verifying, and
 /// installing a newer Android GitHub Release APK directly via FileProvider.
@@ -63,8 +63,11 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog>
         setState(() {
           _awaitingInstallPermission = true;
           _isError = false;
-          _statusMessage =
-              'مجوز «نصب از منابع ناشناس» هنوز فعال نشده است. پس از فعال‌سازی روی «ادامه نصب» بزنید.';
+          _statusMessage = AppL10n.t(
+            context,
+            'مجوز «نصب از منابع ناشناس» هنوز فعال نشده است. پس از فعال‌سازی روی «ادامه نصب» بزنید.',
+            'Install permission is not enabled yet. Enable it and tap Resume Install.',
+          );
         });
       } else {
         _awaitingInstallPermission = false;
@@ -75,7 +78,11 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog>
       setState(() {
         _awaitingInstallPermission = false;
         _isError = true;
-        _statusMessage = 'اجرای نصب با خطا مواجه شد. لطفاً دوباره تلاش کنید.';
+        _statusMessage = AppL10n.t(
+          context,
+          'اجرای نصب با خطا مواجه شد. لطفاً دوباره تلاش کنید.',
+          'Failed to launch installer. Please try again.',
+        );
       });
     }
   }
@@ -144,9 +151,10 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog>
   @override
   Widget build(BuildContext context) {
     final c = AppThemeScope.colorsOf(context);
+    final en = AppL10n.isEn(context);
     final dp = _downloadProgress;
     final progressValue = dp?.fraction ?? 0.0;
-    final percentText = toPersianDigits((progressValue * 100).round());
+    final percentText = (progressValue * 100).round().toString();
     final sizeMb = widget.info.apkSizeBytes > 0
         ? (widget.info.apkSizeBytes / (1024 * 1024)).toStringAsFixed(1)
         : null;
@@ -185,7 +193,9 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog>
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'نسخه جدید ${widget.info.tagName} منتشر شد!',
+                      en
+                          ? 'New version ${widget.info.tagName} is available!'
+                          : 'نسخه جدید ${widget.info.tagName} منتشر شد!',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -264,7 +274,9 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog>
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        'اگر نصب روی نسخه‌های قدیمی‌تر قبل از امضای دائمی (v1.3 یا v1.4) خطای عدم تطابق امضا داد، یک‌بار نسخه قبلی را پاک کرده و این نسخه را نصب کنید.',
+                        en
+                            ? 'If installing over older pre-signing versions (v1.3 / v1.4) shows a signature mismatch, uninstall once and install this version.'
+                            : 'اگر نصب روی نسخه‌های قدیمی‌تر قبل از امضای دائمی (v1.3 یا v1.4) خطای عدم تطابق امضا داد، یک‌بار نسخه قبلی را پاک کرده و این نسخه را نصب کنید.',
                         style: TextStyle(
                           fontSize: 10.5,
                           height: 1.45,
@@ -290,8 +302,8 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog>
                   const SizedBox(height: 5),
                   Text(
                     progressValue > 0
-                        ? '${_statusMessage ?? 'در حال دانلود...'} ($percentText٪)'
-                        : (_statusMessage ?? 'در حال آماده‌سازی...'),
+                        ? '${_statusMessage ?? (en ? 'Downloading...' : 'در حال دانلود...')} ($percentText%)'
+                        : (_statusMessage ?? (en ? 'Preparing...' : 'در حال آماده‌سازی...')),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 11.5,
@@ -338,7 +350,7 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog>
                         ? null
                         : () => Navigator.of(context).pop(),
                     child: Text(
-                      'بعداً',
+                      en ? 'Later' : 'بعداً',
                       style: TextStyle(
                         color: c.textMuted,
                         fontWeight: FontWeight.w600,
@@ -359,7 +371,11 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog>
                           : Icons.download_rounded,
                       size: 17,
                     ),
-                    label: Text(canResumeInstall ? 'ادامه نصب' : 'دانلود و نصب'),
+                    label: Text(
+                      canResumeInstall
+                          ? (en ? 'Resume Install' : 'ادامه نصب')
+                          : (en ? 'Download & Install' : 'دانلود و نصب'),
+                    ),
                   ),
                 ],
               ),

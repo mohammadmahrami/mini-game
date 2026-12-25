@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 
 import '../../games/takht_e_jamshid/engine/engine.dart';
+import '../l10n/app_l10n.dart';
 import '../theme/app_theme.dart';
 import '../theme/board_theme.dart';
 import 'prefs_backend_io.dart'
@@ -24,6 +25,8 @@ class MatchPreferences {
     this.appThemeMode = ThemeMode.system,
     this.appAccentId = AppAccentId.royalGold,
     this.amoledDark = false,
+    this.appLocale = AppLocale.fa,
+    this.hapticsEnabled = true,
   });
 
   final String whiteName;
@@ -38,6 +41,8 @@ class MatchPreferences {
   final ThemeMode appThemeMode;
   final AppAccentId appAccentId;
   final bool amoledDark;
+  final AppLocale appLocale;
+  final bool hapticsEnabled;
 }
 
 /// Snapshot of an unfinished match persisted so players can resume seamlessly.
@@ -74,6 +79,9 @@ class PrefsService {
   static const _keyAppThemeMode = 'app_theme_mode';
   static const _keyAppAccentId = 'app_accent_id';
   static const _keyAmoledDark = 'app_amoled_dark';
+  static const _keyAppLocale = 'app_locale';
+  static const _keyHapticsEnabled = 'haptics_enabled';
+  static const _keyLocalStats = 'local_stats_v1';
   static const _keyLastUpdateCheckMs = 'last_update_check_ms';
   static const _keySavedGame = 'saved_game_v1';
   static const _keySavedSnakesGame = 'saved_snakes_game_v1';
@@ -93,6 +101,8 @@ class PrefsService {
       backend.readPrefString(_keyAppThemeMode),
       backend.readPrefString(_keyAppAccentId),
       backend.readPrefString(_keyAmoledDark),
+      backend.readPrefString(_keyAppLocale),
+      backend.readPrefString(_keyHapticsEnabled),
     ]);
     final whiteRaw = values[0];
     final blackRaw = values[1];
@@ -106,6 +116,8 @@ class PrefsService {
     final appThemeModeRaw = values[9];
     final appAccentIdRaw = values[10];
     final amoledDarkRaw = values[11];
+    final appLocaleRaw = values[12];
+    final hapticsRaw = values[13];
 
     final whiteName = (whiteRaw != null && whiteRaw.trim().isNotEmpty)
         ? whiteRaw.trim()
@@ -127,6 +139,8 @@ class PrefsService {
     final appThemeMode = themeModeFromStorageKey(appThemeModeRaw);
     final appAccentId = AppAccentId.fromStorageKey(appAccentIdRaw);
     final amoledDark = amoledDarkRaw == 'true';
+    final appLocale = AppLocale.fromStorageKey(appLocaleRaw);
+    final hapticsEnabled = hapticsRaw != 'false';
 
     return MatchPreferences(
       whiteName: whiteName,
@@ -141,6 +155,8 @@ class PrefsService {
       appThemeMode: appThemeMode,
       appAccentId: appAccentId,
       amoledDark: amoledDark,
+      appLocale: appLocale,
+      hapticsEnabled: hapticsEnabled,
     );
   }
 
@@ -236,6 +252,33 @@ class PrefsService {
 
   Future<void> saveAmoledDark(bool enabled) =>
       backend.writePrefString(_keyAmoledDark, enabled ? 'true' : 'false');
+
+  Future<AppLocale> loadAppLocale() async {
+    final raw = await backend.readPrefString(_keyAppLocale);
+    return AppLocale.fromStorageKey(raw);
+  }
+
+  Future<void> saveAppLocale(AppLocale locale) =>
+      backend.writePrefString(_keyAppLocale, locale.storageKey);
+
+  Future<bool> loadHapticsEnabled() async {
+    final raw = await backend.readPrefString(_keyHapticsEnabled);
+    return raw != 'false';
+  }
+
+  Future<void> saveHapticsEnabled(bool enabled) =>
+      backend.writePrefString(_keyHapticsEnabled, enabled ? 'true' : 'false');
+
+  Future<String?> loadLocalStatsJson() async {
+    final raw = await backend.readPrefString(_keyLocalStats);
+    return (raw != null && raw.trim().isNotEmpty) ? raw : null;
+  }
+
+  Future<void> saveLocalStatsJson(String json) =>
+      backend.writePrefString(_keyLocalStats, json);
+
+  Future<void> clearLocalStats() =>
+      backend.writePrefString(_keyLocalStats, '');
 
   Future<int> loadLastUpdateCheckMs() async {
     final raw = await backend.readPrefString(_keyLastUpdateCheckMs);

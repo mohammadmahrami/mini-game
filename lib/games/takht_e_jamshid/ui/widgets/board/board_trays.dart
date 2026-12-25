@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../../core/l10n/app_l10n.dart';
 import '../../../../../core/theme/board_theme.dart';
-import '../../../../../core/utils/persian_text.dart';
 import '../../../engine/engine.dart';
 import '../checker_widget.dart';
 import '../khatam_painter.dart';
@@ -69,10 +69,10 @@ class WoodenBarColumn extends StatelessWidget {
                   currentPlayer == Player.white && (isSelectable || isSelected),
             ),
             Text(
-              'بار',
+              AppL10n.t(context, 'بار', 'BAR'),
               style: TextStyle(
                 color: palette.goldBright,
-                fontSize: 10,
+                fontSize: 9.5,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -151,7 +151,7 @@ class CarvedBearOffTray extends StatelessWidget {
 
     final blackPocket = _WoodenBearOffPocket(
       palette: palette,
-      label: 'مشکی',
+      label: AppL10n.t(context, 'مشکی', 'Black'),
       count: blackBorneOff,
       player: Player.black,
       isHighlighted: blackActive,
@@ -177,7 +177,7 @@ class CarvedBearOffTray extends StatelessWidget {
             Expanded(
               child: _WoodenBearOffPocket(
                 palette: palette,
-                label: 'سفید',
+                label: AppL10n.t(context, 'سفید', 'White'),
                 count: whiteBorneOff,
                 player: Player.white,
                 isHighlighted: whiteActive,
@@ -266,7 +266,7 @@ class _WoodenBearOffPocket extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${toPersianDigits(count)}/۱۵',
+                  '$count/15',
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.bold,

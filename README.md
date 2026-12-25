@@ -46,17 +46,14 @@
 
 **Mini Game** یک اپلیکیشن ماژولار، رایگان و کاملاً آفلاین است که بازی‌های کلاسیک و دورهمی را در یک محیط مدرن، سریع و بدون هیچ‌گونه تبلیغ، سکه یا خرید درون‌برنامه‌ای گرد هم می‌آورد. هر بازی به‌صورت مستقل در پوشه `lib/games/` قرار می‌گیرد تا افزودن بازی‌های جدید در نسخه‌های بعدی به‌سادگی انجام شود.
 
-### ✨ ویژگی‌های نسخه `v1.7.0`
-- **آپدیتر درون‌برنامه‌ای فوق‌سریع اندروید (دانلود موازی ۴ کانکشنه + SHA-256 روی Isolate)**:
-  - دانلود چندبخشی موازی با `HTTP Range` (و بازگشت خودکار به دانلود تک‌جریانی)، هدر `Accept-Encoding: identity`، نوشتن بافرشده روی دیسک و کنترل نرخ آپدیت UI (بدون افت فریم)
-  - نمایش زنده **سرعت دانلود (MB/s)** و **حجم دانلودشده / کل**، بررسی هش **SHA-256** (`checksums.txt`) روی `Isolate` مجزا و ادامه خودکار نصب پس از فعال‌سازی مجوز
-- **۳ بازی کامل آفلاین در صفحه اصلی عمودی (Portrait Hub)**:
-  - **تخت جمشید (تخته‌نرد ایرانی)**: همراه با قرعه شروع منصفانه مقابل هوش مصنوعی (ابتدا کاربر تاس می‌اندازد) و دکمه «پایان بازی و شروع جدید»
-  - **مار و پله**: تخته کلاسیک ۱۰×۱۰، ۲ تا ۴ نفره (انسان و هوش مصنوعی)، تاس جایزه روی ۶، گزینه شروع با ۶، پایان دقیق روی ۱۰۰ و ذخیره بازی نیمه‌تمام
-  - **منچ**: تخته کلاسیک ۴ رنگ، ۲ تا ۴ نفره (انسان و هوش مصنوعی هوشمند)، ورود با ۶ + تاس جایزه، زدن مهره، خانه‌های امن ستاره‌دار، رد خودکار نوبت و ذخیره بازی نیمه‌تمام
-- **حالت روشن، تاریک، سیستم + دارک کامل (AMOLED مشکی)**:
-  - انتخاب زنده حالت روشنایی، ۵ پالت رنگی هماهنگ، رنگ تاس مشترک (**عاجی، قرمز، آبی، مشکی-طلایی**) و فونت فارسی **Vazirmatn**
-- **کاملاً خصوصی و آفلاین**: بدون تبلیغات، بدون ثبت‌نام عمومی و بدون ردیابی خارجی
+### ✨ ویژگی‌های نسخه `v1.8.0`
+- **بزرگ‌تر، خلوت‌تر و سریع‌تر شدن هر ۳ بازی روی موبایل**:
+  - **تخت جمشید**: پنل کناری فشرده‌تر، حاشیه کمتر اطراف تخته، منوی آیکونی جمع‌وجور و **حرکت سریع تک‌لمس** (اگر مهره فقط ۱ حرکت مجاز دارد)
+  - **مار و پله و منچ**: استفاده حداکثری از عرض گوشی، اعداد پرکنتراست و چیدمان غیرهم‌پوشان چند مهره هم‌خانه در منچ
+- **پشتیبانی دو زبانه فارسی (RTL) و انگلیسی (LTR)** با **ارقام همیشه انگلیسی (`0-9`)** در کل برنامه
+- **ویبره لمسی سبک (`HapticFeedback`)** با کلید روشن/خاموش و **آمار آفلاین بردها** برای هر ۳ بازی (قابل مشاهده و ریست در Hub)
+- **آپدیتر درون‌برنامه‌ای فوق‌سریع اندروید** (دانلود موازی ۴ کانکشنه `HTTP Range` + تأیید SHA-256 روی `Isolate` مجزا)
+- **تم‌های Light / Dark / System + دارک کامل (AMOLED مشکی)** با ۵ پالت رنگی و رنگ تاس مشترک
 
 ### 🎮 بازی‌های موجود در Mini Game
 
@@ -92,8 +89,8 @@
 - روی **آیفون (Safari)** از طریق **Share → Add to Home Screen** می‌توانید Mini Game را به‌صورت تمام‌صفحه (PWA) به صفحه اصلی اضافه کنید.
 
 ### 📲 نصب روی گوشی اندروید
-1. از بخش **[Releases](https://github.com/mohammadmahrami/mini-game/releases/latest)** فایل **`mini-game-v1.7.0-arm64-v8a.apk`** (پیشنهادی برای گوشی‌های ۶۴ بیتی امروزی) را دانلود کنید.
-2. برای گوشی‌های قدیمی‌تر (۳۲ بیتی)، فایل **`mini-game-v1.7.0-armeabi-v7a.apk`** را نصب کنید.
+1. از بخش **[Releases](https://github.com/mohammadmahrami/mini-game/releases/latest)** فایل **`mini-game-v1.8.0-arm64-v8a.apk`** (پیشنهادی برای گوشی‌های ۶۴ بیتی امروزی) را دانلود کنید.
+2. برای گوشی‌های قدیمی‌تر (۳۲ بیتی)، فایل **`mini-game-v1.8.0-armeabi-v7a.apk`** را نصب کنید.
 3. فایل APK را باز کنید و اجازه نصب را تأیید نمایید.
    > **نکته برای آپدیت از نسخه‌های قدیمی (`v1.3` / `v1.4`):** چون از نسخه `v1.5.0` کلید امضای دائمی Release اجباری شده است، اگر هنگام نصب روی نسخه‌های قبل از `v1.5.0` خطای عدم تطابق امضا دیدید، یک‌بار نسخه قبلی را پاک و این نسخه را نصب کنید. آپدیت از `v1.5.0` به `v1.6.0` و نسخه‌های بعدی مستقیم و بدون حذف اطلاعات انجام می‌شود.
 
@@ -115,12 +112,11 @@
 
 - **Publisher & Creator:** Mohammad Moharrami (**محمد محرمی**)
 
-### ✨ Key Features (`v1.7.0`)
-- **High-Speed Parallel In-App Updater**: 4-part parallel HTTP Range downloading (with automatic single-stream fallback), `Accept-Encoding: identity`, buffered writes, throttled live `MB/s` + size progress UI, and background-Isolate SHA-256 verification
-- **3 Complete Offline Games in Portrait Hub**:
-  - **Takht-e Jamshid (Persian Backgammon)**: fair human-first opening roll vs AI, End Game & Start New action, 3 AI levels, 4 wood/khatam themes, 120Hz animations
-  - **Snakes & Ladders**: classic 10×10 board, 2–4 players (Human/AI), bonus roll on 6, optional start-with-6, exact-100 finish, save/resume
-  - **Mensch (Ludo)**: classic 4-color board, 2–4 players (Human/smart AI), enter on 6 + bonus roll, capture & safe squares, auto-skip blocked turns, exact finish, save/resume
+### ✨ Key Features (`v1.8.0`)
+- **Larger, Cleaner Mobile UI & Quick Move**: compact side rail with overflow menu & single-tap quick move in Takht-e Jamshid, full-width boards & crisp numerals in Snakes & Ladders and Mensch, non-overlapping multi-pawn layout in Mensch
+- **Bilingual FA (RTL) / EN (LTR)** with **always-English digits (`0-9`)** across the entire suite
+- **Haptic Feedback & Offline Local Stats** for all 3 games (view & reset in Hub)
+- **Fast Parallel In-App Updater**: 4-part HTTP Range downloads + background-Isolate SHA-256 verification
 - **Portrait Game Hub & Central `GameRegistry`**:
   - Automatic orientation switching (Portrait Hub ↔ Landscape games) guarded by `PopScope` so Android Back never gets stuck in landscape
   - Shared quick settings for sound effects, customizable dice colors (Classic Ivory, Ruby Red, Royal Blue, Obsidian Gold), and updates

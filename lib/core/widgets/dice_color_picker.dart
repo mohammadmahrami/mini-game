@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_l10n.dart';
 import '../storage/prefs_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/board_theme.dart';
@@ -39,7 +40,7 @@ class DiceColorPickerCard extends StatelessWidget {
       child: Row(
         children: [
           Text(
-            'رنگ تاس:',
+            AppL10n.t(context, 'رنگ تاس:', 'Dice Color:'),
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
@@ -144,7 +145,7 @@ class _DiceColorChip extends StatelessWidget {
             ),
             const SizedBox(width: 5),
             Text(
-              colorId.titleFa,
+              AppL10n.isEn(context) ? _diceColorEn(colorId) : colorId.titleFa,
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
@@ -155,5 +156,18 @@ class _DiceColorChip extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+String _diceColorEn(DiceColorId id) {
+  switch (id) {
+    case DiceColorId.classic:
+      return 'Classic';
+    case DiceColorId.rubyRed:
+      return 'Red';
+    case DiceColorId.royalBlue:
+      return 'Blue';
+    case DiceColorId.obsidianGold:
+      return 'Gold';
   }
 }

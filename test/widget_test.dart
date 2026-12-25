@@ -75,7 +75,7 @@ void main() {
 
     expect(find.text('آرش'), findsOneWidget);
     expect(find.text('سهراب'), findsOneWidget);
-    expect(find.text('هدف ۳'), findsOneWidget);
+    expect(find.text('هدف 3'), findsOneWidget);
     expect(find.byKey(const ValueKey('opening_roll_button')), findsOneWidget);
 
     // Open Scoreboard dialog and verify round table & actions.
@@ -213,8 +213,10 @@ void main() {
     expect(controller.canConfirmTurn, isFalse);
 
     expect(SoundService.instance.isMuted, isFalse);
-    await tester.tap(find.byKey(const ValueKey('mute_sound_button')));
-    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('game_menu_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('menu_mute_item')));
+    await tester.pumpAndSettle();
     expect(SoundService.instance.isMuted, isTrue);
   });
 

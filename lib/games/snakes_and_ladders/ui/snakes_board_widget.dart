@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/persian_text.dart';
 import '../engine/snakes_engine.dart';
 
 /// Distinct high-contrast token colors for up to 4 players.
@@ -26,7 +25,7 @@ const List<Color> snakesPlayerColors = [
 }
 
 /// Interactive visual 10×10 Snakes & Ladders board with custom-painted ladders,
-/// curved snakes, and smoothly animated player tokens.
+/// curved snakes, crisp English digits (1-100), and smoothly animated tokens.
 class SnakesBoardWidget extends StatelessWidget {
   const SnakesBoardWidget({
     super.key,
@@ -47,24 +46,23 @@ class SnakesBoardWidget extends StatelessWidget {
       aspectRatio: 1,
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: c.borderStrong, width: 2),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: c.borderStrong, width: 1.8),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: c.isDark ? 0.55 : 0.16),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
+              color: Colors.black.withValues(alpha: c.isDark ? 0.5 : 0.14),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           child: LayoutBuilder(
             builder: (context, constraints) {
               final boardSize = constraints.maxWidth;
               final cellSize = boardSize / 10.0;
 
-              // Group players sharing the same square so tokens don't overlap.
               final bySquare = <int, List<SnakesPlayer>>{};
               for (final p in players) {
                 if (p.position > 0) {
@@ -109,15 +107,15 @@ class SnakesBoardWidget extends StatelessWidget {
     final (row, col) = snakesSquareToGrid(p.position);
     final slot = occupants.indexOf(p);
     final count = occupants.length;
-    final tokenSize = count > 1 ? cellSize * 0.44 : cellSize * 0.58;
+    final tokenSize = count > 1 ? cellSize * 0.44 : cellSize * 0.60;
 
     double dx = 0;
     double dy = 0;
     if (count == 2) {
-      dx = (slot == 0 ? -0.20 : 0.20) * cellSize;
+      dx = (slot == 0 ? -0.22 : 0.22) * cellSize;
     } else if (count >= 3) {
-      dx = (slot.isEven ? -0.20 : 0.20) * cellSize;
-      dy = (slot < 2 ? -0.20 : 0.20) * cellSize;
+      dx = (slot.isEven ? -0.22 : 0.22) * cellSize;
+      dy = (slot < 2 ? -0.22 : 0.22) * cellSize;
     }
 
     final left = col * cellSize + (cellSize - tokenSize) / 2 + dx;
@@ -126,7 +124,7 @@ class SnakesBoardWidget extends StatelessWidget {
 
     return AnimatedPositioned(
       key: ValueKey('snakes_token_${p.id}'),
-      duration: const Duration(milliseconds: 260),
+      duration: const Duration(milliseconds: 240),
       curve: Curves.easeInOutCubic,
       left: left,
       top: top,
@@ -145,7 +143,7 @@ class SnakesBoardWidget extends StatelessWidget {
           ),
           border: Border.all(
             color: isActive ? const Color(0xFFFFE082) : Colors.white,
-            width: isActive ? 2.2 : 1.4,
+            width: isActive ? 2.4 : 1.5,
           ),
           boxShadow: [
             BoxShadow(
@@ -157,10 +155,11 @@ class SnakesBoardWidget extends StatelessWidget {
         ),
         child: Center(
           child: Text(
-            toPersianDigits(p.id + 1),
+            '${p.id + 1}',
             style: TextStyle(
-              fontSize: tokenSize * 0.48,
+              fontSize: tokenSize * 0.50,
               fontWeight: FontWeight.w900,
+              fontFeatures: const [FontFeature.tabularFigures()],
               color: Colors.white,
               height: 1.0,
             ),
@@ -184,18 +183,18 @@ class _SnakesBoardPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final cell = size.width / 10.0;
     final cellA = colors.isDark
-        ? Color.lerp(colors.surface, colors.surfaceElevated, 0.35)!
-        : const Color(0xFFFFFBF3);
+        ? Color.lerp(colors.surface, colors.surfaceElevated, 0.42)!
+        : const Color(0xFFFFFCF5);
     final cellB = colors.isDark
-        ? Color.lerp(colors.surfaceMuted, colors.accent, 0.08)!
-        : Color.lerp(const Color(0xFFF3E9D8), colors.accent, 0.08)!;
+        ? Color.lerp(colors.surfaceMuted, colors.accent, 0.11)!
+        : Color.lerp(const Color(0xFFF0E4CE), colors.accent, 0.10)!;
 
     final gridPaint = Paint()
-      ..color = colors.border.withValues(alpha: colors.isDark ? 0.55 : 0.7)
+      ..color = colors.borderStrong.withValues(alpha: colors.isDark ? 0.38 : 0.45)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.7;
+      ..strokeWidth = 0.75;
 
-    // 1. Draw 10x10 cells and Persian numbers
+    // 1. Draw 10x10 cells with crisp English numerals (1..100)
     for (var sq = 1; sq <= 100; sq++) {
       final (row, col) = snakesSquareToGrid(sq);
       final rect = Rect.fromLTWH(col * cell, row * cell, cell, cell);
@@ -204,9 +203,9 @@ class _SnakesBoardPainter extends CustomPainter {
 
       Color fill = (row + col).isEven ? cellA : cellB;
       if (isGoal) {
-        fill = colors.accent.withValues(alpha: colors.isDark ? 0.38 : 0.28);
+        fill = colors.accent.withValues(alpha: colors.isDark ? 0.45 : 0.34);
       } else if (isStart) {
-        fill = colors.success.withValues(alpha: colors.isDark ? 0.25 : 0.18);
+        fill = colors.success.withValues(alpha: colors.isDark ? 0.30 : 0.22);
       }
 
       canvas.drawRect(rect, Paint()..color = fill);
@@ -214,18 +213,23 @@ class _SnakesBoardPainter extends CustomPainter {
 
       final tp = TextPainter(
         text: TextSpan(
-          text: toPersianDigits(sq),
+          text: '$sq',
           style: TextStyle(
             fontFamily: 'Vazirmatn',
-            fontSize: (cell * 0.27).clamp(7.5, 13.0),
+            fontSize: (cell * 0.31).clamp(8.5, 14.5),
             fontWeight:
-                (isGoal || isStart) ? FontWeight.w900 : FontWeight.w600,
+                (isGoal || isStart) ? FontWeight.w900 : FontWeight.w700,
+            fontFeatures: const [FontFeature.tabularFigures()],
             color: isGoal
                 ? colors.accentStrong
-                : colors.textMuted.withValues(alpha: 0.78),
+                : isStart
+                    ? colors.success
+                    : colors.textPrimary.withValues(
+                        alpha: colors.isDark ? 0.88 : 0.78,
+                      ),
           ),
         ),
-        textDirection: TextDirection.rtl,
+        textDirection: TextDirection.ltr,
       )..layout();
       tp.paint(canvas, Offset(rect.left + 3, rect.top + 2));
     }
@@ -260,15 +264,14 @@ class _SnakesBoardPainter extends CustomPainter {
 
     final railPaint = Paint()
       ..color = const Color(0xFF8D5524)
-      ..strokeWidth = (cell * 0.085).clamp(2.2, 4.2)
+      ..strokeWidth = (cell * 0.088).clamp(2.4, 4.4)
       ..strokeCap = StrokeCap.round;
 
     final rungPaint = Paint()
-      ..color = const Color(0xFFC68642)
-      ..strokeWidth = (cell * 0.065).clamp(1.8, 3.2)
+      ..color = const Color(0xFFD49A56)
+      ..strokeWidth = (cell * 0.068).clamp(1.9, 3.4)
       ..strokeCap = StrokeCap.round;
 
-    // Rungs
     final rungCount = math.max(3, (dist / (cell * 0.45)).floor());
     for (var i = 1; i < rungCount; i++) {
       final t = i / rungCount;
@@ -280,7 +283,6 @@ class _SnakesBoardPainter extends CustomPainter {
       );
     }
 
-    // Rails
     canvas.drawLine(start - perp * halfWidth, end - perp * halfWidth, railPaint);
     canvas.drawLine(start + perp * halfWidth, end + perp * halfWidth, railPaint);
   }
@@ -311,7 +313,6 @@ class _SnakesBoardPainter extends CustomPainter {
     ];
     final bodyColor = snakePalette[idx % snakePalette.length];
 
-    // Subtle dark outline
     canvas.drawPath(
       path,
       Paint()
@@ -321,23 +322,21 @@ class _SnakesBoardPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round,
     );
 
-    // Body
     canvas.drawPath(
       path,
       Paint()
-        ..color = bodyColor.withValues(alpha: 0.88)
+        ..color = bodyColor.withValues(alpha: 0.90)
         ..style = PaintingStyle.stroke
         ..strokeWidth = (cell * 0.14).clamp(3.2, 6.2)
         ..strokeCap = StrokeCap.round,
     );
 
-    // Head circle + tiny eyes
-    final headR = (cell * 0.16).clamp(4.0, 7.5);
+    final headR = (cell * 0.165).clamp(4.2, 7.8);
     canvas.drawCircle(head, headR, Paint()..color = bodyColor);
     final eyeOffset = perp * (headR * 0.42);
     final eyePaint = Paint()..color = Colors.white;
-    canvas.drawCircle(head + eyeOffset, headR * 0.26, eyePaint);
-    canvas.drawCircle(head - eyeOffset, headR * 0.26, eyePaint);
+    canvas.drawCircle(head + eyeOffset, headR * 0.27, eyePaint);
+    canvas.drawCircle(head - eyeOffset, headR * 0.27, eyePaint);
   }
 
   @override

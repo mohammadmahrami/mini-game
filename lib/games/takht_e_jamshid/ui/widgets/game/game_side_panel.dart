@@ -1,13 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../../core/l10n/app_l10n.dart';
 import '../../../../../core/theme/board_theme.dart';
-import '../../../../../core/utils/persian_text.dart';
 import '../../../../../core/widgets/dice_widget.dart';
 import '../../../engine/engine.dart';
 import '../checker_widget.dart';
 
-/// Narrow vertical side control column designed for landscape mobile thumb-zone
-/// ergonomics so the backgammon board occupies maximum screen height.
+/// Ultra-compact vertical side control rail for landscape mobile phones.
+/// Secondary actions (Sound, Scoreboard, New Match, End Game) live inside a
+/// tidy icon menu so the backgammon board occupies maximum screen width/height.
 class GameSidePanel extends StatelessWidget {
   const GameSidePanel({
     super.key,
@@ -50,6 +51,7 @@ class GameSidePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final en = AppL10n.isEn(context);
     final isOpeningRoll = game.phase == GamePhase.openingRoll;
     final canRoll = game.phase == GamePhase.waitingForRoll && !isAiTurn;
     final canUndo = game.canUndo && !isAiTurn;
@@ -57,7 +59,7 @@ class GameSidePanel extends StatelessWidget {
     final undoCount = game.undoCount;
 
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final panelWidth = screenWidth < 700 ? 126.0 : 142.0;
+    final panelWidth = screenWidth < 700 ? 104.0 : 116.0;
 
     final blackCard = _SidePlayerCard(
       palette: palette,
@@ -75,14 +77,14 @@ class GameSidePanel extends StatelessWidget {
         color: palette.woodDarkest.withValues(alpha: 0.94),
         border: BorderDirectional(
           end: BorderSide(
-            color: palette.goldAccent.withValues(alpha: 0.48),
-            width: 1.1,
+            color: palette.goldAccent.withValues(alpha: 0.45),
+            width: 1.0,
           ),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.38),
-            blurRadius: 10,
+            color: Colors.black.withValues(alpha: 0.36),
+            blurRadius: 8,
             offset: const Offset(-2, 0),
           ),
         ],
@@ -90,26 +92,47 @@ class GameSidePanel extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           return SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6),
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                minHeight: (constraints.maxHeight - 14).clamp(0.0, 2000.0),
+                minHeight: (constraints.maxHeight - 12).clamp(0.0, 2000.0),
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Top utility & player score cards
+                  // Top compact nav + overflow menu + player scores
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _UtilityIconRow(
-                        palette: palette,
-                        isMuted: isMuted,
-                        onBack: onBack,
-                        onToggleMute: onToggleMute,
-                        onOpenScoreboard: onOpenScoreboard,
-                        onReset: onReset,
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          _CompactIconButton(
+                            buttonKey: const ValueKey('game_home_button'),
+                            tooltip: en ? 'Lobby' : 'صفحه بازی',
+                            icon: Icons.home_rounded,
+                            color: palette.goldBright,
+                            palette: palette,
+                            onTap: onBack,
+                          ),
+                          _CompactIconButton(
+                            buttonKey: const ValueKey('scoreboard_button'),
+                            tooltip: en ? 'Scoreboard' : 'جدول امتیاز',
+                            icon: Icons.leaderboard_rounded,
+                            color: palette.goldBright,
+                            palette: palette,
+                            onTap: onOpenScoreboard,
+                          ),
+                          _CompactMenuButton(
+                            palette: palette,
+                            isMuted: isMuted,
+                            en: en,
+                            onToggleMute: onToggleMute,
+                            onReset: onReset,
+                            onEndGame: onEndGame,
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 6),
                       _SidePlayerCard(
@@ -121,17 +144,20 @@ class GameSidePanel extends StatelessWidget {
                             game.currentPlayer == Player.white &&
                             game.phase != GamePhase.gameOver,
                       ),
-                      const SizedBox(height: 5),
+                      const SizedBox(height: 4),
                       tabletopMode
                           ? RotatedBox(quarterTurns: 2, child: blackCard)
                           : blackCard,
-                      const SizedBox(height: 5),
+                      const SizedBox(height: 4),
                       Center(
                         child: Text(
-                          'هدف ${toPersianDigits(match.targetScore)}',
+                          en
+                              ? 'Target ${match.targetScore}'
+                              : 'هدف ${match.targetScore}',
                           style: TextStyle(
-                            fontSize: 10.5,
+                            fontSize: 10,
                             fontWeight: FontWeight.w700,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                             color: palette.goldBright.withValues(alpha: 0.9),
                           ),
                         ),
@@ -139,22 +165,22 @@ class GameSidePanel extends StatelessWidget {
                     ],
                   ),
 
-                  // Middle dice & multi-line status section
+                  // Middle compact status + dice tray
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    padding: const EdgeInsets.symmetric(vertical: 5),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 6,
+                            horizontal: 5,
+                            vertical: 5,
                           ),
                           decoration: BoxDecoration(
                             color: palette.woodFrameDark.withValues(alpha: 0.72),
-                            borderRadius: BorderRadius.circular(9),
+                            borderRadius: BorderRadius.circular(8),
                             border: Border.all(
-                              color: palette.goldDark.withValues(alpha: 0.45),
+                              color: palette.goldDark.withValues(alpha: 0.42),
                             ),
                           ),
                           child: Text(
@@ -164,14 +190,14 @@ class GameSidePanel extends StatelessWidget {
                             softWrap: true,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 10.5,
-                              height: 1.38,
+                              fontSize: 9.5,
+                              height: 1.32,
                               fontWeight: FontWeight.w600,
                               color: palette.textCream,
                             ),
                           ),
                         ),
-                        const SizedBox(height: 7),
+                        const SizedBox(height: 6),
                         Center(
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
@@ -186,7 +212,7 @@ class GameSidePanel extends StatelessWidget {
                     ),
                   ),
 
-                  // Bottom thumb-zone action buttons
+                  // Bottom thumb-zone primary buttons
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -198,15 +224,15 @@ class GameSidePanel extends StatelessWidget {
                             onPressed: isAiTurn ? null : onOpeningRoll,
                             style: ElevatedButton.styleFrom(
                               padding:
-                                  const EdgeInsets.symmetric(horizontal: 6),
+                                  const EdgeInsets.symmetric(horizontal: 4),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
-                            icon: const Icon(Icons.casino_rounded, size: 16),
-                            label: const FittedBox(
+                            icon: const Icon(Icons.casino_rounded, size: 15),
+                            label: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
-                                'قرعه شروع',
-                                style: TextStyle(fontSize: 12),
+                                en ? 'Open Roll' : 'قرعه شروع',
+                                style: const TextStyle(fontSize: 11.5),
                               ),
                             ),
                           ),
@@ -223,24 +249,24 @@ class GameSidePanel extends StatelessWidget {
                               disabledForegroundColor:
                                   palette.textMuted.withValues(alpha: 0.78),
                               padding:
-                                  const EdgeInsets.symmetric(horizontal: 6),
+                                  const EdgeInsets.symmetric(horizontal: 4),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               elevation: canRoll ? 3 : 0,
                             ),
-                            icon: const Icon(Icons.casino_rounded, size: 16),
-                            label: const FittedBox(
+                            icon: const Icon(Icons.casino_rounded, size: 15),
+                            label: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
-                                'انداختن تاس',
-                                style: TextStyle(fontSize: 12),
+                                en ? 'Roll' : 'تاس',
+                                style: const TextStyle(fontSize: 12),
                               ),
                             ),
                           ),
                         ),
                       if (canConfirmTurn) ...[
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 5),
                         SizedBox(
-                          height: 34,
+                          height: 33,
                           child: ElevatedButton.icon(
                             key: const ValueKey('confirm_turn_button'),
                             onPressed: onConfirmTurn,
@@ -248,24 +274,24 @@ class GameSidePanel extends StatelessWidget {
                               backgroundColor: palette.emeraldHighlight,
                               foregroundColor: Colors.white,
                               padding:
-                                  const EdgeInsets.symmetric(horizontal: 6),
+                                  const EdgeInsets.symmetric(horizontal: 4),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               elevation: 2,
                             ),
-                            icon: const Icon(Icons.check_rounded, size: 15),
-                            label: const FittedBox(
+                            icon: const Icon(Icons.check_rounded, size: 14),
+                            label: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
-                                'پایان نوبت',
-                                style: TextStyle(fontSize: 11.5),
+                                en ? 'End Turn' : 'پایان نوبت',
+                                style: const TextStyle(fontSize: 11),
                               ),
                             ),
                           ),
                         ),
                       ],
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 5),
                       SizedBox(
-                        height: 33,
+                        height: 32,
                         child: OutlinedButton.icon(
                           key: const ValueKey('undo_move_button'),
                           onPressed: canUndo ? onUndo : null,
@@ -278,7 +304,7 @@ class GameSidePanel extends StatelessWidget {
                                   ? palette.goldBright
                                   : palette.goldDark.withValues(alpha: 0.35),
                             ),
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
@@ -289,37 +315,9 @@ class GameSidePanel extends StatelessWidget {
                             fit: BoxFit.scaleDown,
                             child: Text(
                               undoCount > 1
-                                  ? 'برگشت (${toPersianDigits(undoCount)})'
-                                  : 'برگشت',
-                              style: const TextStyle(fontSize: 11.5),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      SizedBox(
-                        height: 30,
-                        child: TextButton.icon(
-                          key: const ValueKey('end_game_button'),
-                          onPressed: onEndGame,
-                          style: TextButton.styleFrom(
-                            foregroundColor:
-                                Colors.redAccent.shade100.withValues(alpha: 0.92),
-                            padding: const EdgeInsets.symmetric(horizontal: 5),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(9),
-                              side: BorderSide(
-                                color: Colors.redAccent.withValues(alpha: 0.35),
-                              ),
-                            ),
-                          ),
-                          icon: const Icon(Icons.exit_to_app_rounded, size: 13),
-                          label: const FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              'پایان و بازی جدید',
-                              style: TextStyle(fontSize: 10.5),
+                                  ? (en ? 'Undo ($undoCount)' : 'برگشت ($undoCount)')
+                                  : (en ? 'Undo' : 'برگشت'),
+                              style: const TextStyle(fontSize: 11),
                             ),
                           ),
                         ),
@@ -336,62 +334,110 @@ class GameSidePanel extends StatelessWidget {
   }
 }
 
-class _UtilityIconRow extends StatelessWidget {
-  const _UtilityIconRow({
+class _CompactMenuButton extends StatelessWidget {
+  const _CompactMenuButton({
     required this.palette,
     required this.isMuted,
-    required this.onBack,
+    required this.en,
     required this.onToggleMute,
-    required this.onOpenScoreboard,
     required this.onReset,
+    required this.onEndGame,
   });
 
   final BoardPalette palette;
   final bool isMuted;
-  final VoidCallback onBack;
+  final bool en;
   final VoidCallback onToggleMute;
-  final VoidCallback onOpenScoreboard;
   final VoidCallback onReset;
+  final VoidCallback onEndGame;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        _CompactIconButton(
-          tooltip: 'صفحه اصلی',
-          icon: Icons.home_rounded,
-          color: palette.goldBright,
-          palette: palette,
-          onTap: onBack,
+    return PopupMenuButton<String>(
+      key: const ValueKey('game_menu_button'),
+      tooltip: en ? 'More' : 'منو',
+      color: palette.woodDarkest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: palette.goldAccent.withValues(alpha: 0.45)),
+      ),
+      onSelected: (value) {
+        switch (value) {
+          case 'mute':
+            onToggleMute();
+          case 'reset':
+            onReset();
+          case 'end':
+            onEndGame();
+        }
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          key: const ValueKey('menu_mute_item'),
+          value: 'mute',
+          child: Row(
+            children: [
+              Icon(
+                isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                size: 18,
+                color: palette.goldBright,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                isMuted
+                    ? (en ? 'Unmute Sound' : 'روشن کردن صدا')
+                    : (en ? 'Mute Sound' : 'بی‌صدا کردن'),
+                style: TextStyle(color: palette.textCream, fontSize: 12.5),
+              ),
+            ],
+          ),
         ),
-        _CompactIconButton(
-          buttonKey: const ValueKey('mute_sound_button'),
-          tooltip: isMuted ? 'روشن کردن صدا' : 'بی‌صدا کردن',
-          icon: isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-          color: isMuted
-              ? palette.textMuted.withValues(alpha: 0.65)
-              : palette.goldBright,
-          palette: palette,
-          onTap: onToggleMute,
+        PopupMenuItem(
+          key: const ValueKey('menu_restart_item'),
+          value: 'reset',
+          child: Row(
+            children: [
+              Icon(Icons.refresh_rounded, size: 18, color: palette.goldBright),
+              const SizedBox(width: 8),
+              Text(
+                en ? 'Restart Match' : 'شروع مسابقه جدید',
+                style: TextStyle(color: palette.textCream, fontSize: 12.5),
+              ),
+            ],
+          ),
         ),
-        _CompactIconButton(
-          buttonKey: const ValueKey('scoreboard_button'),
-          tooltip: 'جدول امتیاز دست‌ها',
-          icon: Icons.leaderboard_rounded,
-          color: palette.goldBright,
-          palette: palette,
-          onTap: onOpenScoreboard,
-        ),
-        _CompactIconButton(
-          buttonKey: const ValueKey('restart_game_button'),
-          tooltip: 'شروع مسابقه جدید',
-          icon: Icons.refresh_rounded,
-          color: palette.goldBright,
-          palette: palette,
-          onTap: onReset,
+        PopupMenuItem(
+          key: const ValueKey('menu_end_item'),
+          value: 'end',
+          child: Row(
+            children: [
+              Icon(Icons.exit_to_app_rounded,
+                  size: 18, color: Colors.redAccent.shade200),
+              const SizedBox(width: 8),
+              Text(
+                en ? 'End & New Game' : 'پایان و بازی جدید',
+                style: TextStyle(
+                  color: Colors.redAccent.shade100,
+                  fontSize: 12.5,
+                ),
+              ),
+            ],
+          ),
         ),
       ],
+      child: Container(
+        width: 26,
+        height: 26,
+        decoration: BoxDecoration(
+          color: palette.woodFrameDark.withValues(alpha: 0.8),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: palette.goldAccent.withValues(alpha: 0.45),
+            width: 0.8,
+          ),
+        ),
+        child: Icon(Icons.more_vert_rounded, size: 16, color: palette.goldBright),
+      ),
     );
   }
 }
@@ -460,12 +506,12 @@ class _SidePlayerCard extends StatelessWidget {
       message: name,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 140),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
         decoration: BoxDecoration(
           color: isActive
               ? palette.woodFrameMid
               : palette.woodFrameDark.withValues(alpha: 0.55),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(9),
           border: Border.all(
             color: isActive
                 ? palette.goldBright
@@ -475,35 +521,33 @@ class _SidePlayerCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            CheckerWidget(player: player, size: 15),
-            const SizedBox(width: 5),
+            CheckerWidget(player: player, size: 14),
+            const SizedBox(width: 4),
             Expanded(
               child: Text(
                 name,
-                maxLines: 2,
-                softWrap: true,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 10.5,
-                  height: 1.22,
+                  fontSize: 10,
                   fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
                   color: isActive ? palette.goldBright : palette.textCream,
                 ),
               ),
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: 3),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
               decoration: BoxDecoration(
                 color: isActive
                     ? palette.goldAccent
                     : palette.woodDarkest.withValues(alpha: 0.85),
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(5),
               ),
               child: Text(
-                toPersianDigits(score),
+                '$score',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 10.5,
                   fontWeight: FontWeight.bold,
                   fontFeatures: const [FontFeature.tabularFigures()],
                   color: isActive ? palette.woodDarkest : palette.textCream,

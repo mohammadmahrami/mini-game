@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/config/app_config.dart';
+import '../core/l10n/app_l10n.dart';
 import '../core/orientation/orientation_service.dart';
 import '../core/sound/sound_service.dart';
 import '../core/theme/app_theme.dart';
@@ -9,6 +10,7 @@ import '../core/widgets/update_dialog.dart';
 import '../games/takht_e_jamshid/ui/widgets/khatam_painter.dart';
 import 'game_registry.dart';
 import 'hub_settings_sheet.dart';
+import 'stats_sheet.dart';
 
 /// Modern, minimal Portrait Hub screen for "Mini Game".
 /// Adapts live to Dark / Light / System mode and 5 curated accent palettes.
@@ -63,6 +65,7 @@ class _HubScreenState extends State<HubScreen> {
   @override
   Widget build(BuildContext context) {
     final c = AppThemeScope.colorsOf(context);
+    final en = AppL10n.isEn(context);
     final available = GameRegistry.availableGames;
     final upcoming = GameRegistry.upcomingGames;
 
@@ -127,7 +130,9 @@ class _HubScreenState extends State<HubScreen> {
                                 ),
                               ),
                               Text(
-                                'مجموعه بازی‌های آفلاین و بدون تبلیغ',
+                                en
+                                    ? 'Offline, fast & ad-free games'
+                                    : 'مجموعه بازی‌های آفلاین و بدون تبلیغ',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -139,10 +144,19 @@ class _HubScreenState extends State<HubScreen> {
                           ),
                         ),
                         _HubIconButton(
+                          buttonKey: const ValueKey('hub_stats_button'),
+                          tooltip: en ? 'Offline Stats' : 'آمار بازی‌ها',
+                          icon: Icons.bar_chart_rounded,
+                          color: c.accentStrong,
+                          colors: c,
+                          onTap: () => showLocalStatsSheet(context),
+                        ),
+                        const SizedBox(width: 6),
+                        _HubIconButton(
                           buttonKey: const ValueKey('hub_mute_button'),
                           tooltip: _sound.isMuted
-                              ? 'روشن کردن صدا'
-                              : 'بی‌صدا کردن',
+                              ? (en ? 'Unmute' : 'روشن کردن صدا')
+                              : (en ? 'Mute' : 'بی‌صدا کردن'),
                           icon: _sound.isMuted
                               ? Icons.volume_off_rounded
                               : Icons.volume_up_rounded,
@@ -152,10 +166,10 @@ class _HubScreenState extends State<HubScreen> {
                           colors: c,
                           onTap: () => setState(() => _sound.toggleMute()),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
                         _HubIconButton(
                           buttonKey: const ValueKey('hub_settings_button'),
-                          tooltip: 'تنظیمات عمومی',
+                          tooltip: en ? 'Settings' : 'تنظیمات عمومی',
                           icon: Icons.tune_rounded,
                           color: c.accentStrong,
                           colors: c,
@@ -173,7 +187,7 @@ class _HubScreenState extends State<HubScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Text(
-                              'بازی‌های آماده',
+                              en ? 'Available Games' : 'بازی‌های آماده',
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
@@ -224,7 +238,9 @@ class _HubScreenState extends State<HubScreen> {
 
                     // Clean Footer
                     Text(
-                      '${AppConfig.appName} • نسخه ${AppConfig.appVersionFa} • ناشر و تولیدکننده: ${AppConfig.creatorNameFa}',
+                      en
+                          ? '${AppConfig.appName} • v${AppConfig.appVersion} • Creator: ${AppConfig.creatorNameEn}'
+                          : '${AppConfig.appName} • نسخه ${AppConfig.appVersion} • ناشر و تولیدکننده: ${AppConfig.creatorNameFa}',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 11,
@@ -369,7 +385,7 @@ class _FeaturedGameCard extends StatelessWidget {
                           children: [
                             Flexible(
                               child: Text(
-                                game.titleFa,
+                                AppL10n.gameTitle(context, game.id),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -395,7 +411,7 @@ class _FeaturedGameCard extends StatelessWidget {
                                   ),
                                 ),
                                 child: Text(
-                                  game.badgeLabel!,
+                                  AppL10n.t(context, 'آماده بازی', 'Playable'),
                                   style: TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.bold,
@@ -408,7 +424,7 @@ class _FeaturedGameCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          game.subtitleFa,
+                          AppL10n.gameSubtitle(context, game.id),
                           style: TextStyle(
                             fontSize: 12.5,
                             color: colors.textPrimary.withValues(alpha: 0.88),
@@ -425,7 +441,7 @@ class _FeaturedGameCard extends StatelessWidget {
                 child: ElevatedButton.icon(
                   onPressed: onTap,
                   icon: const Icon(Icons.play_arrow_rounded, size: 22),
-                  label: const Text('ورود به بازی'),
+                  label: Text(AppL10n.t(context, 'ورود به بازی', 'Play Now')),
                 ),
               ),
             ],

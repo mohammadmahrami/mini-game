@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../../core/l10n/app_l10n.dart';
 import '../../../../../core/theme/board_theme.dart';
 import '../../../../../core/widgets/dice_widget.dart';
 import '../../../engine/engine.dart';
@@ -130,8 +131,9 @@ class _OnBoardRollPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final en = AppL10n.isEn(context);
     final pill = Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: en ? TextDirection.ltr : TextDirection.rtl,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -180,7 +182,9 @@ class _OnBoardRollPill extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  isOpeningRoll ? 'لمس برای قرعه شروع' : 'لمس برای تاس',
+                  isOpeningRoll
+                      ? (en ? 'Tap for Opening Roll' : 'لمس برای قرعه شروع')
+                      : (en ? 'Tap to Roll' : 'لمس برای تاس'),
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.bold,

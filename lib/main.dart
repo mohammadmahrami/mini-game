@@ -2,8 +2,11 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/config/app_config.dart';
+import 'core/haptics/haptics_service.dart';
+import 'core/l10n/app_l10n.dart';
 import 'core/orientation/orientation_service.dart';
 import 'core/sound/sound_service.dart';
+import 'core/stats/stats_service.dart';
 import 'core/storage/prefs_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/board_theme.dart';
@@ -27,6 +30,7 @@ class MiniGameApp extends StatefulWidget {
     this.initialThemeMode = ThemeMode.system,
     this.initialAccent = AppAccentId.royalGold,
     this.initialAmoledDark = false,
+    this.initialLocale = AppLocale.fa,
     this.home,
   });
 
@@ -34,6 +38,7 @@ class MiniGameApp extends StatefulWidget {
   final ThemeMode initialThemeMode;
   final AppAccentId initialAccent;
   final bool initialAmoledDark;
+  final AppLocale initialLocale;
 
   /// Optional override used by targeted game widget tests.
   final Widget? home;
@@ -50,6 +55,7 @@ class _MiniGameAppState extends State<MiniGameApp> {
   late ThemeMode _appThemeMode;
   late AppAccentId _appAccentId;
   late bool _amoledDark;
+  late AppLocale _appLocale;
   DiceColorId _diceColorId = DiceColorId.classic;
 
   @override
@@ -59,24 +65,29 @@ class _MiniGameAppState extends State<MiniGameApp> {
     _appThemeMode = widget.initialThemeMode;
     _appAccentId = widget.initialAccent;
     _amoledDark = widget.initialAmoledDark;
+    _appLocale = widget.initialLocale;
     _loadSavedStartupPrefs();
   }
 
   Future<void> _loadSavedStartupPrefs() async {
     final prefs = await PrefsService.instance.loadMatchPreferences();
     SoundService.instance.setMuted(prefs.isMuted, persist: false);
+    HapticsService.instance.setEnabled(prefs.hapticsEnabled, persist: false);
+    StatsService.instance.load();
     if (!mounted) return;
     if (prefs.themeId != _themeId ||
         prefs.diceColorId != _diceColorId ||
         prefs.appThemeMode != _appThemeMode ||
         prefs.appAccentId != _appAccentId ||
-        prefs.amoledDark != _amoledDark) {
+        prefs.amoledDark != _amoledDark ||
+        prefs.appLocale != _appLocale) {
       setState(() {
         _themeId = prefs.themeId;
         _diceColorId = prefs.diceColorId;
         _appThemeMode = prefs.appThemeMode;
         _appAccentId = prefs.appAccentId;
         _amoledDark = prefs.amoledDark;
+        _appLocale = prefs.appLocale;
       });
     }
   }
@@ -111,35 +122,48 @@ class _MiniGameAppState extends State<MiniGameApp> {
     PrefsService.instance.saveAmoledDark(next);
   }
 
+  void _handleSelectLocale(AppLocale next) {
+    if (_appLocale == next) return;
+    setState(() => _appLocale = next);
+    PrefsService.instance.saveAppLocale(next);
+  }
+
   @override
   Widget build(BuildContext context) {
     final boardPalette = BoardThemes.of(_themeId);
-    return AppThemeScope(
-      themeMode: _appThemeMode,
-      accentId: _appAccentId,
-      amoledDark: _amoledDark,
-      onSelectThemeMode: _handleSelectAppThemeMode,
-      onSelectAccent: _handleSelectAppAccent,
-      onToggleAmoledDark: _handleToggleAmoledDark,
-      child: BoardThemeScope(
-        palette: boardPalette,
-        onSelectTheme: _handleSelectTheme,
-        diceColorId: _diceColorId,
-        onSelectDiceColor: _handleSelectDiceColor,
-        child: MaterialApp(
-          title: AppConfig.appName,
-          debugShowCheckedModeBanner: false,
-          locale: const Locale('fa', 'IR'),
-          supportedLocales: const [Locale('fa', 'IR')],
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          themeMode: _appThemeMode,
-          theme: buildAppTheme(Brightness.light, _appAccentId),
-          darkTheme: buildAppTheme(
-            Brightness.dark,
-            _appAccentId,
-            amoledDark: _amoledDark,
+    return AppLocaleScope(
+      locale: _appLocale,
+      onSelectLocale: _handleSelectLocale,
+      child: AppThemeScope(
+        themeMode: _appThemeMode,
+        accentId: _appAccentId,
+        amoledDark: _amoledDark,
+        onSelectThemeMode: _handleSelectAppThemeMode,
+        onSelectAccent: _handleSelectAppAccent,
+        onToggleAmoledDark: _handleToggleAmoledDark,
+        child: BoardThemeScope(
+          palette: boardPalette,
+          onSelectTheme: _handleSelectTheme,
+          diceColorId: _diceColorId,
+          onSelectDiceColor: _handleSelectDiceColor,
+          child: MaterialApp(
+            title: AppConfig.appName,
+            debugShowCheckedModeBanner: false,
+            locale: _appLocale.flutterLocale,
+            supportedLocales: const [
+              Locale('fa', 'IR'),
+              Locale('en', 'US'),
+            ],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            themeMode: _appThemeMode,
+            theme: buildAppTheme(Brightness.light, _appAccentId),
+            darkTheme: buildAppTheme(
+              Brightness.dark,
+              _appAccentId,
+              amoledDark: _amoledDark,
+            ),
+            home: widget.home ?? const HubScreen(),
           ),
-          home: widget.home ?? const HubScreen(),
         ),
       ),
     );

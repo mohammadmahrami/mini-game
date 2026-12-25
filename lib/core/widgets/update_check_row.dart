@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_l10n.dart';
 import '../theme/app_theme.dart';
 import '../theme/board_theme.dart';
 import '../update/update_service.dart';
@@ -43,9 +44,17 @@ class _UpdateCheckRowState extends State<UpdateCheckRow> {
     setState(() {
       _isChecking = false;
       if (res.status == UpdateCheckStatus.upToDate) {
-        _feedback = 'برنامه به آخرین نسخه به‌روز است.';
+        _feedback = AppL10n.t(
+          context,
+          'برنامه به آخرین نسخه به‌روز است.',
+          'You are on the latest version.',
+        );
       } else if (res.status == UpdateCheckStatus.networkError) {
-        _feedback = 'اتصال اینترنت برقرار نشد.';
+        _feedback = AppL10n.t(
+          context,
+          'اتصال اینترنت برقرار نشد.',
+          'Could not reach server.',
+        );
       }
     });
     if (res.status == UpdateCheckStatus.updateAvailable && res.update != null) {
@@ -88,7 +97,9 @@ class _UpdateCheckRowState extends State<UpdateCheckRow> {
           ),
           icon: const Icon(Icons.system_update_rounded, size: 16),
           label: Text(
-            _isChecking ? 'در حال بررسی...' : 'بررسی به‌روزرسانی',
+            _isChecking
+                ? AppL10n.t(context, 'در حال بررسی...', 'Checking...')
+                : AppL10n.t(context, 'بررسی به‌روزرسانی', 'Check for Updates'),
             style: const TextStyle(fontSize: 11.5),
           ),
         ),

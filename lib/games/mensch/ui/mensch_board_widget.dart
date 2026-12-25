@@ -13,16 +13,12 @@ const List<Color> menschColors = [
 
 /// Clockwise 40-square outer track coordinates `(row, col)` on an 11×11 grid.
 const List<(int, int)> menschTrackCoords = [
-  // 0..9 (Red arm -> top)
   (4, 0), (4, 1), (4, 2), (4, 3), (4, 4),
   (3, 4), (2, 4), (1, 4), (0, 4), (0, 5),
-  // 10..19 (Green arm -> right)
   (0, 6), (1, 6), (2, 6), (3, 6), (4, 6),
   (4, 7), (4, 8), (4, 9), (4, 10), (5, 10),
-  // 20..29 (Yellow arm -> bottom)
   (6, 10), (6, 9), (6, 8), (6, 7), (6, 6),
   (7, 6), (8, 6), (9, 6), (10, 6), (10, 5),
-  // 30..39 (Blue arm -> left)
   (10, 4), (9, 4), (8, 4), (7, 4), (6, 4),
   (6, 3), (6, 2), (6, 1), (6, 0), (5, 0),
 ];
@@ -43,8 +39,9 @@ const List<List<(int, int)>> menschYardCoords = [
   [(9, 0), (9, 1), (10, 0), (10, 1)], // Blue
 ];
 
-/// Interactive 11×11 Mensch / Ludo board with pulsing movable pawn highlights
-/// and smooth animated movement.
+/// Interactive 11×11 Mensch / Ludo board with crisp track contrast, safe-square
+/// stars, pulsing movable pawns, and clean **non-overlapping** multi-pawn layout
+/// when several pawns share the same square.
 class MenschBoardWidget extends StatelessWidget {
   const MenschBoardWidget({
     super.key,
@@ -54,6 +51,19 @@ class MenschBoardWidget extends StatelessWidget {
 
   final MenschGameController game;
   final void Function(int pawnIndex) onTapPawn;
+
+  (int row, int col) _coordOf(MenschPlayer player, int pawnIndex) {
+    final prog = player.pawns[pawnIndex];
+    if (prog == -1) {
+      return menschYardCoords[player.colorIndex][pawnIndex];
+    } else if (prog < menschTrackLength) {
+      final globalIdx = player.globalTrackIndexOf(prog);
+      return menschTrackCoords[globalIdx];
+    } else {
+      final homeIdx = (prog - menschTrackLength).clamp(0, 3);
+      return menschHomeCoords[player.colorIndex][homeIdx];
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -67,35 +77,47 @@ class MenschBoardWidget extends StatelessWidget {
       aspectRatio: 1,
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: c.borderStrong, width: 2),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: c.borderStrong, width: 1.8),
           color: c.surface,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: c.isDark ? 0.55 : 0.16),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
+              color: Colors.black.withValues(alpha: c.isDark ? 0.5 : 0.14),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           child: LayoutBuilder(
             builder: (context, constraints) {
               final boardSize = constraints.maxWidth;
               final cell = boardSize / 11.0;
 
-              // Build list of pawns so active movable pawns render on top.
               final pawns = <({
                 MenschPlayer player,
                 int pawnIndex,
                 bool movable,
+                (int, int) coord,
               })>[];
+              final groupedByCoord =
+                  <(int, int), List<({int playerId, int pawnIndex})>>{};
+
               for (final p in game.players) {
                 for (var pi = 0; pi < p.pawns.length; pi++) {
+                  final coord = _coordOf(p, pi);
                   final movable = p.id == game.currentPlayerIndex &&
                       movableSet.contains(pi);
-                  pawns.add((player: p, pawnIndex: pi, movable: movable));
+                  pawns.add((
+                    player: p,
+                    pawnIndex: pi,
+                    movable: movable,
+                    coord: coord,
+                  ));
+                  groupedByCoord
+                      .putIfAbsent(coord, () => [])
+                      .add((playerId: p.id, pawnIndex: pi));
                 }
               }
               pawns.sort((a, b) => (a.movable ? 1 : 0) - (b.movable ? 1 : 0));
@@ -116,6 +138,8 @@ class MenschBoardWidget extends StatelessWidget {
                       player: entry.player,
                       pawnIndex: entry.pawnIndex,
                       movable: entry.movable,
+                      coord: entry.coord,
+                      occupants: groupedByCoord[entry.coord] ?? const [],
                       cell: cell,
                     ),
                 ],
@@ -131,28 +155,44 @@ class MenschBoardWidget extends StatelessWidget {
     required MenschPlayer player,
     required int pawnIndex,
     required bool movable,
+    required (int, int) coord,
+    required List<({int playerId, int pawnIndex})> occupants,
     required double cell,
   }) {
-    final prog = player.pawns[pawnIndex];
-    final (int row, int col) coord;
-    if (prog == -1) {
-      coord = menschYardCoords[player.colorIndex][pawnIndex];
-    } else if (prog < menschTrackLength) {
-      final globalIdx = player.globalTrackIndexOf(prog);
-      coord = menschTrackCoords[globalIdx];
-    } else {
-      final homeIdx = (prog - menschTrackLength).clamp(0, 3);
-      coord = menschHomeCoords[player.colorIndex][homeIdx];
+    final count = occupants.length;
+    final slot = occupants.indexWhere(
+      (o) => o.playerId == player.id && o.pawnIndex == pawnIndex,
+    );
+
+    final double baseSize = count > 1 ? cell * 0.48 : cell * 0.68;
+    final double tokenSize = movable
+        ? (count > 1 ? cell * 0.54 : cell * 0.80)
+        : baseSize;
+
+    // Fan out multiple pawns sharing the same square so all stay visible & tappable.
+    double dx = 0;
+    double dy = 0;
+    if (count == 2) {
+      dx = (slot == 0 ? -0.22 : 0.22) * cell;
+    } else if (count == 3) {
+      if (slot == 0) {
+        dy = -0.20 * cell;
+      } else {
+        dx = (slot == 1 ? -0.22 : 0.22) * cell;
+        dy = 0.18 * cell;
+      }
+    } else if (count >= 4) {
+      dx = (slot.isEven ? -0.22 : 0.22) * cell;
+      dy = (slot < 2 ? -0.22 : 0.22) * cell;
     }
 
-    final tokenSize = movable ? cell * 0.78 : cell * 0.66;
-    final left = coord.$2 * cell + (cell - tokenSize) / 2;
-    final top = coord.$1 * cell + (cell - tokenSize) / 2;
+    final left = coord.$2 * cell + (cell - tokenSize) / 2 + dx;
+    final top = coord.$1 * cell + (cell - tokenSize) / 2 + dy;
     final baseColor = menschColors[player.colorIndex % 4];
 
     return AnimatedPositioned(
       key: ValueKey('mensch_pawn_${player.id}_$pawnIndex'),
-      duration: const Duration(milliseconds: 220),
+      duration: const Duration(milliseconds: 210),
       curve: Curves.easeOutCubic,
       left: left,
       top: top,
@@ -161,7 +201,7 @@ class MenschBoardWidget extends StatelessWidget {
       child: GestureDetector(
         onTap: movable ? () => onTapPawn(pawnIndex) : null,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration: const Duration(milliseconds: 160),
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: RadialGradient(
@@ -174,7 +214,7 @@ class MenschBoardWidget extends StatelessWidget {
             ),
             border: Border.all(
               color: movable ? const Color(0xFFFFEE58) : Colors.white,
-              width: movable ? 2.8 : 1.5,
+              width: movable ? 2.6 : 1.5,
             ),
             boxShadow: [
               if (movable)
@@ -192,11 +232,11 @@ class MenschBoardWidget extends StatelessWidget {
           ),
           child: Center(
             child: Container(
-              width: tokenSize * 0.34,
-              height: tokenSize * 0.34,
+              width: tokenSize * 0.32,
+              height: tokenSize * 0.32,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.5),
+                color: Colors.white.withValues(alpha: 0.55),
               ),
             ),
           ),
@@ -219,57 +259,59 @@ class _MenschBoardPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final cell = size.width / 11.0;
 
-    // Subtle board surface background
     canvas.drawRect(
       Offset.zero & size,
       Paint()..color = colors.surfaceMuted,
     );
 
-    // 1. Draw the 4 corner yard bases (2x2 each)
+    // 1. Corner yards
     for (var colorIdx = 0; colorIdx < 4; colorIdx++) {
       final baseColor = menschColors[colorIdx];
       for (final (r, c) in menschYardCoords[colorIdx]) {
         final center = Offset((c + 0.5) * cell, (r + 0.5) * cell);
         canvas.drawCircle(
           center,
-          cell * 0.42,
-          Paint()..color = baseColor.withValues(alpha: colors.isDark ? 0.32 : 0.22),
+          cell * 0.44,
+          Paint()
+            ..color = baseColor.withValues(alpha: colors.isDark ? 0.34 : 0.22),
         );
         canvas.drawCircle(
           center,
-          cell * 0.42,
+          cell * 0.44,
           Paint()
-            ..color = baseColor.withValues(alpha: 0.85)
+            ..color = baseColor.withValues(alpha: 0.88)
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.6,
+            ..strokeWidth = 1.7,
         );
       }
     }
 
-    // 2. Draw the 40-square outer track
+    // 2. Outer 40-square track with crisp high-contrast rims
     final trackFill = colors.isDark ? colors.surfaceElevated : Colors.white;
     final trackStroke = Paint()
-      ..color = colors.borderStrong
+      ..color = colors.isDark
+          ? colors.borderStrong.withValues(alpha: 0.85)
+          : const Color(0xFF9E9280)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1;
+      ..strokeWidth = 1.25;
 
     for (var i = 0; i < menschTrackCoords.length; i++) {
       final (r, c) = menschTrackCoords[i];
       final center = Offset((c + 0.5) * cell, (r + 0.5) * cell);
       final isStart = i % 10 == 0;
       final fillColor = isStart
-          ? menschColors[i ~/ 10].withValues(alpha: colors.isDark ? 0.42 : 0.32)
+          ? menschColors[i ~/ 10].withValues(alpha: colors.isDark ? 0.44 : 0.34)
           : trackFill;
 
-      canvas.drawCircle(center, cell * 0.40, Paint()..color = fillColor);
-      canvas.drawCircle(center, cell * 0.40, trackStroke);
+      canvas.drawCircle(center, cell * 0.42, Paint()..color = fillColor);
+      canvas.drawCircle(center, cell * 0.42, trackStroke);
 
       if (safeSquaresEnabled && isStart) {
         final tp = TextPainter(
           text: TextSpan(
             text: '★',
             style: TextStyle(
-              fontSize: cell * 0.36,
+              fontSize: cell * 0.38,
               color: menschColors[i ~/ 10],
               height: 1.0,
             ),
@@ -283,41 +325,42 @@ class _MenschBoardPainter extends CustomPainter {
       }
     }
 
-    // 3. Draw the 4 colored home finish columns
+    // 3. Colored home finish columns
     for (var colorIdx = 0; colorIdx < 4; colorIdx++) {
       final baseColor = menschColors[colorIdx];
       for (final (r, c) in menschHomeCoords[colorIdx]) {
         final center = Offset((c + 0.5) * cell, (r + 0.5) * cell);
         canvas.drawCircle(
           center,
-          cell * 0.38,
-          Paint()..color = baseColor.withValues(alpha: colors.isDark ? 0.36 : 0.28),
+          cell * 0.40,
+          Paint()
+            ..color = baseColor.withValues(alpha: colors.isDark ? 0.40 : 0.30),
         );
         canvas.drawCircle(
           center,
-          cell * 0.38,
+          cell * 0.40,
           Paint()
             ..color = baseColor
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.4,
+            ..strokeWidth = 1.5,
         );
       }
     }
 
-    // 4. Center emblem at (5, 5)
+    // 4. Center emblem
     final center = Offset(5.5 * cell, 5.5 * cell);
     canvas.drawCircle(
       center,
-      cell * 0.44,
-      Paint()..color = colors.accent.withValues(alpha: 0.22),
+      cell * 0.46,
+      Paint()..color = colors.accent.withValues(alpha: 0.25),
     );
     canvas.drawCircle(
       center,
-      cell * 0.44,
+      cell * 0.46,
       Paint()
         ..color = colors.accentStrong
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.6,
+        ..strokeWidth = 1.8,
     );
   }
 

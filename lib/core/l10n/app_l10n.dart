@@ -1,0 +1,111 @@
+import 'package:material_ui/material_ui.dart';
+
+/// Supported UI languages for Mini Game.
+/// Per project standard, digits stay Western Arabic (0-9) in BOTH languages.
+enum AppLocale {
+  fa('fa', 'فارسی', TextDirection.rtl),
+  en('en', 'English', TextDirection.ltr);
+
+  const AppLocale(this.storageKey, this.label, this.direction);
+
+  final String storageKey;
+  final String label;
+  final TextDirection direction;
+
+  bool get isEnglish => this == AppLocale.en;
+  Locale get flutterLocale =>
+      this == AppLocale.en ? const Locale('en', 'US') : const Locale('fa', 'IR');
+
+  static AppLocale fromStorageKey(String? raw) {
+    if (raw == 'en') return AppLocale.en;
+    return AppLocale.fa;
+  }
+}
+
+/// Lightweight, zero-dependency localization scope propagated across the app.
+class AppLocaleScope extends InheritedWidget {
+  const AppLocaleScope({
+    super.key,
+    required this.locale,
+    required this.onSelectLocale,
+    required super.child,
+  });
+
+  final AppLocale locale;
+  final ValueChanged<AppLocale> onSelectLocale;
+
+  static AppLocaleScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppLocaleScope>();
+
+  static AppLocale localeOf(BuildContext context) =>
+      maybeOf(context)?.locale ?? AppLocale.fa;
+
+  static bool isEn(BuildContext context) => localeOf(context).isEnglish;
+
+  @override
+  bool updateShouldNotify(AppLocaleScope oldWidget) =>
+      locale != oldWidget.locale;
+}
+
+/// Concise bilingual lookup helper keeping all UI strings clean and centralized.
+/// All numbers remain English digits (0-9) regardless of active [AppLocale].
+class AppL10n {
+  const AppL10n._();
+
+  static AppLocale localeOf(BuildContext context) =>
+      AppLocaleScope.localeOf(context);
+
+  static bool isEn(BuildContext context) => AppLocaleScope.isEn(context);
+
+  /// Picks [en] when English is active, otherwise [fa].
+  static String t(BuildContext context, String fa, String en) =>
+      isEn(context) ? en : fa;
+
+  static String themeModeLabel(BuildContext context, ThemeMode mode) {
+    final en = isEn(context);
+    switch (mode) {
+      case ThemeMode.system:
+        return en ? 'System' : 'سیستم';
+      case ThemeMode.dark:
+        return en ? 'Dark' : 'تاریک';
+      case ThemeMode.light:
+        return en ? 'Light' : 'روشن';
+    }
+  }
+
+  static String gameTitle(BuildContext context, String gameId) {
+    final en = isEn(context);
+    switch (gameId) {
+      case 'takht_e_jamshid':
+        return en ? 'Takht-e Jamshid' : 'تخت جمشید';
+      case 'snakes_and_ladders':
+        return en ? 'Snakes & Ladders' : 'مار و پله';
+      case 'mensch':
+      case 'ludo_mench':
+        return en ? 'Mensch (Ludo)' : 'منچ';
+      default:
+        return gameId;
+    }
+  }
+
+  static String gameSubtitle(BuildContext context, String gameId) {
+    final en = isEn(context);
+    switch (gameId) {
+      case 'takht_e_jamshid':
+        return en
+            ? 'Persian Backgammon • 2P & AI'
+            : 'تخته‌نرد ایرانی • دونفره و هوش مصنوعی';
+      case 'snakes_and_ladders':
+        return en
+            ? 'Classic 10x10 • 2-4 Players & AI'
+            : 'کلاسیک 10x10 • 2 تا 4 نفره و هوش مصنوعی';
+      case 'mensch':
+      case 'ludo_mench':
+        return en
+            ? '4-Player Offline • Safe Squares & AI'
+            : 'چهارنفره آفلاین با هوش مصنوعی و خانه‌های امن';
+      default:
+        return '';
+    }
+  }
+}

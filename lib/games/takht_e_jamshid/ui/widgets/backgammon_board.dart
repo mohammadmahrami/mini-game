@@ -75,11 +75,11 @@ class _BackgammonBoardState extends State<BackgammonBoard>
   CheckerFlight? _activeFlight;
   CheckerFlight? _landingEffect;
 
-  static const double _barWidth = 38;
-  static const double _bearOffWidth = 50;
-  static const double _bearOffGap = 6;
-  static const double _framePad = 12;
-  static const double _railHeight = 17;
+  static const double _barWidth = 32;
+  static const double _bearOffWidth = 44;
+  static const double _bearOffGap = 4;
+  static const double _framePad = 7;
+  static const double _railHeight = 15;
 
   @override
   void initState() {

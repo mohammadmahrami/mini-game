@@ -56,7 +56,7 @@ class GameRegistry {
     GameEntry(
       id: 'snakes_and_ladders',
       titleFa: 'مار و پله',
-      subtitleFa: 'کلاسیک ۱۰×۱۰ • ۲ تا ۴ نفره و هوش مصنوعی',
+      subtitleFa: 'کلاسیک 10x10 • 2 تا 4 نفره و هوش مصنوعی',
       icon: Icons.stairs_rounded,
       orientation: GameOrientation.portrait,
       isAvailable: true,
@@ -65,7 +65,7 @@ class GameRegistry {
       builder: (_) => const SnakesEntryScreen(),
     ),
     GameEntry(
-      id: 'ludo_mench',
+      id: 'mensch',
       titleFa: 'منچ',
       subtitleFa: 'چهارنفره آفلاین با هوش مصنوعی و خانه‌های امن',
       icon: Icons.grid_view_rounded,
@@ -83,9 +83,11 @@ class GameRegistry {
   static List<GameEntry> get upcomingGames =>
       games.where((g) => !g.isAvailable).toList(growable: false);
 
+  /// Finds a registered game by ID, normalizing legacy `'ludo_mench'` to `'mensch'`.
   static GameEntry? findById(String id) {
+    final normalized = id == 'ludo_mench' ? 'mensch' : id;
     for (final g in games) {
-      if (g.id == id) return g;
+      if (g.id == normalized) return g;
     }
     return null;
   }

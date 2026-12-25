@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/config/app_config.dart';
+import '../core/haptics/haptics_service.dart';
+import '../core/l10n/app_l10n.dart';
 import '../core/sound/sound_service.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/board_theme.dart';
@@ -21,11 +23,15 @@ Future<void> showHubSettingsSheet(BuildContext context) {
     backgroundColor: Colors.transparent,
     builder: (sheetContext) {
       bool isMuted = SoundService.instance.isMuted;
+      bool hapticsEnabled = HapticsService.instance.isEnabled;
       DiceColorId diceColor = boardScope?.diceColorId ?? DiceColorId.classic;
 
       return StatefulBuilder(
         builder: (modalContext, setModalState) {
           final appScope = AppThemeScope.maybeOf(modalContext);
+          final localeScope = AppLocaleScope.maybeOf(modalContext);
+          final activeLocale = localeScope?.locale ?? AppLocale.fa;
+          final en = activeLocale.isEnglish;
           final activeMode = appScope?.themeMode ?? ThemeMode.system;
           final activeAccent = appScope?.accentId ?? AppAccentId.royalGold;
           final isAmoledDark = appScope?.amoledDark ?? false;
@@ -61,7 +67,9 @@ Future<void> showHubSettingsSheet(BuildContext context) {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'تنظیمات عمومی ${AppConfig.appName}',
+                            en
+                                ? '${AppConfig.appName} Settings'
+                                : 'تنظیمات عمومی ${AppConfig.appName}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -89,6 +97,58 @@ Future<void> showHubSettingsSheet(BuildContext context) {
                       ],
                     ),
                     const SizedBox(height: 12),
+
+                    // Language switcher (FA RTL / EN LTR)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: c.surfaceMuted,
+                        borderRadius: BorderRadius.circular(11),
+                        border: Border.all(color: c.border),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.translate_rounded,
+                            size: 19,
+                            color: c.accentStrong,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              en ? 'Language' : 'زبان برنامه',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: c.textPrimary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          for (final loc in AppLocale.values)
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(start: 4),
+                              child: ChoiceChip(
+                                key: ValueKey('hub_lang_${loc.storageKey}'),
+                                label: Text(
+                                  loc.label,
+                                  style: const TextStyle(fontSize: 11.5),
+                                ),
+                                selected: activeLocale == loc,
+                                visualDensity: VisualDensity.compact,
+                                onSelected: (_) {
+                                  localeScope?.onSelectLocale(loc);
+                                  setModalState(() {});
+                                },
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
 
                     // ThemeMode selector (System / Dark / Light)
                     _AppearanceModeCard(
@@ -156,7 +216,7 @@ Future<void> showHubSettingsSheet(BuildContext context) {
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                'افکت‌های صوتی بازی‌ها',
+                                en ? 'Game Sound Effects' : 'افکت‌های صوتی بازی‌ها',
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
@@ -181,11 +241,88 @@ Future<void> showHubSettingsSheet(BuildContext context) {
                                 ),
                               ),
                               child: Text(
-                                isMuted ? 'بی‌صدا' : 'روشن',
+                                isMuted
+                                    ? (en ? 'Muted' : 'بی‌صدا')
+                                    : (en ? 'On' : 'روشن'),
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.bold,
                                   color: isMuted ? c.textMuted : c.success,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+
+                    // Haptic feedback toggle
+                    InkWell(
+                      key: const ValueKey('hub_settings_haptics_toggle'),
+                      onTap: () {
+                        final next = !hapticsEnabled;
+                        HapticsService.instance.setEnabled(next);
+                        setModalState(() => hapticsEnabled = next);
+                      },
+                      borderRadius: BorderRadius.circular(11),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: c.surfaceMuted,
+                          borderRadius: BorderRadius.circular(11),
+                          border: Border.all(
+                            color: hapticsEnabled ? c.borderStrong : c.border,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.vibration_rounded,
+                              size: 20,
+                              color: hapticsEnabled
+                                  ? c.accentStrong
+                                  : c.textMuted,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                en ? 'Haptic Feedback' : 'ویبره لمسی سبک',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: c.textPrimary,
+                                ),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: hapticsEnabled
+                                    ? c.successBg
+                                    : c.surfaceElevated,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: hapticsEnabled
+                                      ? c.success.withValues(alpha: 0.6)
+                                      : c.border,
+                                ),
+                              ),
+                              child: Text(
+                                hapticsEnabled
+                                    ? (en ? 'On' : 'روشن')
+                                    : (en ? 'Off' : 'خاموش'),
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.bold,
+                                  color:
+                                      hapticsEnabled ? c.success : c.textMuted,
                                 ),
                               ),
                             ),
@@ -213,7 +350,9 @@ Future<void> showHubSettingsSheet(BuildContext context) {
                     const SizedBox(height: 12),
 
                     Text(
-                      '${AppConfig.appName} • نسخه ${AppConfig.appVersionFa} • ناشر و تولیدکننده: ${AppConfig.creatorNameFa}',
+                      en
+                          ? '${AppConfig.appName} • v${AppConfig.appVersion} • Creator: ${AppConfig.creatorNameEn}'
+                          : '${AppConfig.appName} • نسخه ${AppConfig.appVersion} • ناشر و تولیدکننده: ${AppConfig.creatorNameFa}',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 11,
@@ -261,7 +400,7 @@ class _AppearanceModeCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'حالت روشنایی برنامه:',
+            AppL10n.t(context, 'حالت روشنایی برنامه:', 'Appearance Mode:'),
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
@@ -277,7 +416,7 @@ class _AppearanceModeCard extends StatelessWidget {
                     buttonKey: ValueKey(
                       'theme_mode_${themeModeToStorageKey(options[i].$1)}',
                     ),
-                    label: themeModeTitleFa(options[i].$1),
+                    label: AppL10n.themeModeLabel(context, options[i].$1),
                     icon: options[i].$2,
                     isSelected: selectedMode == options[i].$1,
                     colors: colors,
@@ -396,7 +535,11 @@ class _AmoledDarkTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'دارک کامل (AMOLED مشکی)',
+                    AppL10n.t(
+                      context,
+                      'دارک کامل (AMOLED مشکی)',
+                      'Pure Black (AMOLED Dark)',
+                    ),
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
@@ -404,7 +547,11 @@ class _AmoledDarkTile extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    'پس‌زمینه مشکی خالص خنثی با حفظ رنگ تم انتخابی شما',
+                    AppL10n.t(
+                      context,
+                      'پس‌زمینه مشکی خالص خنثی با حفظ رنگ تم انتخابی شما',
+                      'True neutral black background keeping your accent color',
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -426,7 +573,9 @@ class _AmoledDarkTile extends StatelessWidget {
                 ),
               ),
               child: Text(
-                enabled ? 'روشن' : 'خاموش',
+                enabled
+                    ? AppL10n.t(context, 'روشن', 'On')
+                    : AppL10n.t(context, 'خاموش', 'Off'),
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
@@ -465,7 +614,7 @@ class _AccentPaletteCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'رنگ تم اپلیکیشن:',
+            AppL10n.t(context, 'رنگ تم اپلیکیشن:', 'Accent Color:'),
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,

@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/haptics/haptics_service.dart';
+import '../../../../core/l10n/app_l10n.dart';
 import '../../../../core/sound/sound_service.dart';
+import '../../../../core/stats/stats_service.dart';
 import '../../../../core/storage/prefs_service.dart';
 import '../../../../core/theme/board_theme.dart';
 import '../../engine/engine.dart';
@@ -113,6 +116,7 @@ class _GameScreenState extends State<GameScreen> {
 
   void _performOpeningRoll() {
     _sound.play(GameSound.dice);
+    HapticsService.instance.lightTap();
     setState(() {
       if (widget.vsAi) {
         _game.rollHumanOpeningDie();
@@ -128,6 +132,7 @@ class _GameScreenState extends State<GameScreen> {
 
   void _performAiOpeningRoll() {
     _sound.play(GameSound.dice);
+    HapticsService.instance.lightTap();
     setState(() {
       _game.resolveAiOpeningDie();
       _rollSequence++;
@@ -139,6 +144,7 @@ class _GameScreenState extends State<GameScreen> {
 
   void _performAiDiceRoll() {
     _sound.play(GameSound.dice);
+    HapticsService.instance.lightTap();
     setState(() {
       if (_game.canConfirmTurn) {
         _game.confirmTurn();
@@ -169,6 +175,11 @@ class _GameScreenState extends State<GameScreen> {
           _match.recordRound(_game.result!);
           _scoreRecordedForCurrentRound = true;
           _sound.play(GameSound.win);
+          HapticsService.instance.win();
+          StatsService.instance.recordGame(
+            'takht_e_jamshid',
+            won: _game.result!.winner == Player.white,
+          );
         } else if (_game.canConfirmTurn && _game.undoOwner == Player.black) {
           _game.confirmTurn();
         }
@@ -208,6 +219,7 @@ class _GameScreenState extends State<GameScreen> {
   void _handleRollDice() {
     if (_game.phase != GamePhase.waitingForRoll || _isAiActive) return;
     _sound.play(GameSound.dice);
+    HapticsService.instance.lightTap();
     setState(() {
       _game.rollDice();
       _rollSequence++;
@@ -229,6 +241,16 @@ class _GameScreenState extends State<GameScreen> {
       return;
     }
 
+    // Single-tap quick move: if a movable checker has exactly ONE legal move,
+    // play it immediately on a single tap for fast mobile play!
+    if (_game.movableSources.contains(pointIndex)) {
+      final fromMoves = _game.legalMovesFrom(pointIndex);
+      if (fromMoves.length == 1) {
+        _executePreferredMove(fromMoves);
+        return;
+      }
+    }
+
     setState(() {
       if (_selectedSource == pointIndex) {
         _selectedSource = null;
@@ -243,6 +265,11 @@ class _GameScreenState extends State<GameScreen> {
   void _handleTapBar() {
     if (_game.phase != GamePhase.moving || _isAiActive) return;
     if (!_game.movableSources.contains(barIndex)) return;
+    final fromBar = _game.legalMovesFrom(barIndex);
+    if (fromBar.length == 1) {
+      _executePreferredMove(fromBar);
+      return;
+    }
     setState(() {
       _selectedSource = _selectedSource == barIndex ? null : barIndex;
     });
@@ -281,6 +308,11 @@ class _GameScreenState extends State<GameScreen> {
           _match.recordRound(_game.result!);
           _scoreRecordedForCurrentRound = true;
           _sound.play(GameSound.win);
+          HapticsService.instance.win();
+          StatsService.instance.recordGame(
+            'takht_e_jamshid',
+            won: _game.result!.winner == Player.white,
+          );
         }
       }
       _selectedSource = null;
@@ -294,8 +326,10 @@ class _GameScreenState extends State<GameScreen> {
     if (flight.isUndo) return;
     if (flight.isBearOff) {
       _sound.play(GameSound.bearOff);
+      HapticsService.instance.lightTap();
     } else if (flight.isHit) {
       _sound.play(GameSound.hit);
+      HapticsService.instance.impact();
     } else {
       _sound.play(GameSound.move);
     }
@@ -380,6 +414,7 @@ class _GameScreenState extends State<GameScreen> {
 
   Future<void> _confirmEndGameAndExit() async {
     final p = BoardThemeScope.of(context);
+    final en = AppL10n.isEn(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -389,7 +424,7 @@ class _GameScreenState extends State<GameScreen> {
           side: BorderSide(color: p.goldAccent.withValues(alpha: 0.5)),
         ),
         title: Text(
-          'پایان بازی و شروع جدید',
+          en ? 'End Game & Start New' : 'پایان بازی و شروع جدید',
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.bold,
@@ -397,13 +432,18 @@ class _GameScreenState extends State<GameScreen> {
           ),
         ),
         content: Text(
-          'بازی فعلی به پایان می‌رسد و ذخیره آن پاک می‌شود تا بتوانید بازی جدیدی شروع کنید. مطمئن هستید؟',
+          en
+              ? 'This will end the current match and clear its saved progress. Are you sure?'
+              : 'بازی فعلی به پایان می‌رسد و ذخیره آن پاک می‌شود تا بتوانید بازی جدیدی شروع کنید. مطمئن هستید؟',
           style: TextStyle(fontSize: 12.5, height: 1.5, color: p.textCream),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text('انصراف', style: TextStyle(color: p.textMuted)),
+            child: Text(
+              en ? 'Cancel' : 'انصراف',
+              style: TextStyle(color: p.textMuted),
+            ),
           ),
           ElevatedButton(
             key: const ValueKey('confirm_end_game_button'),
@@ -412,7 +452,7 @@ class _GameScreenState extends State<GameScreen> {
               backgroundColor: Colors.redAccent.shade700,
               foregroundColor: Colors.white,
             ),
-            child: const Text('پایان بازی'),
+            child: Text(en ? 'End Game' : 'پایان بازی'),
           ),
         ],
       ),
@@ -465,6 +505,7 @@ class _GameScreenState extends State<GameScreen> {
                       isAiActive: _isAiActive,
                       vsAi: widget.vsAi,
                       selectedSource: _selectedSource,
+                      isEn: AppL10n.isEn(context),
                     ),
                     rollSequence: _rollSequence,
                     isMuted: _sound.isMuted,

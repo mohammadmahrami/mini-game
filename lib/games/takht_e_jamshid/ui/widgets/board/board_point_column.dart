@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../../core/theme/board_theme.dart';
 import '../../../../../core/theme/theme.dart';
-import '../../../../../core/utils/persian_text.dart';
 import '../../../engine/engine.dart';
 import '../checker_widget.dart';
 import 'board_painters.dart';
@@ -32,18 +31,18 @@ class PointNumbersRail extends StatelessWidget {
             Expanded(
               child: Center(
                 child: Text(
-                  toPersianDigits(idx + 1),
+                  '${idx + 1}',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: kPersianFontFamily,
                     fontSize: 11.0,
                     height: 1.0,
                     letterSpacing: 0.2,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                     fontFeatures: const [FontFeature.tabularFigures()],
                     color: isHomeHalf
                         ? palette.goldBright
-                        : palette.textCream.withValues(alpha: 0.86),
+                        : palette.textCream.withValues(alpha: 0.9),
                   ),
                 ),
               ),

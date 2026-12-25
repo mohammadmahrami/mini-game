@@ -173,8 +173,10 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('open_game_btn')));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const ValueKey('end_game_button')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('end_game_button')));
+      expect(find.byKey(const ValueKey('game_menu_button')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('game_menu_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('menu_end_item')));
       await tester.pumpAndSettle();
 
       expect(
@@ -416,8 +418,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Launch Mensch
-      await tester.ensureVisible(find.byKey(const ValueKey('game_card_ludo_mench')));
-      await tester.tap(find.byKey(const ValueKey('game_card_ludo_mench')));
+      await tester.ensureVisible(find.byKey(const ValueKey('game_card_mensch')));
+      await tester.tap(find.byKey(const ValueKey('game_card_mensch')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('mensch_start_button')), findsOneWidget);
     });
