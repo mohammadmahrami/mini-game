@@ -1,21 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/config/app_config.dart';
+import '../../../../core/l10n/app_l10n.dart';
 import '../../../../core/orientation/orientation_service.dart';
 import '../../../../core/storage/prefs_service.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/board_theme.dart';
-import '../../../../core/utils/persian_text.dart';
 import '../../engine/engine.dart';
 import '../widgets/about_dialog.dart';
-import '../widgets/checker_widget.dart';
 import '../widgets/home/rules_dialog.dart';
 import '../widgets/home/settings_sheet.dart';
 import '../widgets/home/theme_preview_card.dart';
 import '../widgets/khatam_painter.dart';
 import 'game_screen.dart';
 
-/// Landscape Persian lobby for "تخت جمشید" (Backgammon) inside Mini Game.
-/// Switches device orientation to landscape on entry and restores portrait
-/// when returning to the Mini Game Hub.
+/// Clean, compact Portrait lobby for "تخت جمشید" (Persian Backgammon).
+/// Transitions smoothly to Landscape ONLY when launching or resuming a match,
+/// and restores Portrait safely upon returning.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
@@ -43,7 +44,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    OrientationService.setLandscape();
+    OrientationService.setPortrait();
     _loadSavedData();
   }
 
@@ -79,50 +80,62 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Future<void> _launchMatch(Widget gameScreen) async {
+    OrientationService.setLandscape();
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => gameScreen),
+    );
+    OrientationService.setPortrait();
+    await _loadSavedData();
+  }
+
   Future<void> _startNewGame() async {
     final activeTheme = BoardThemeScope.of(context).id;
+    final en = AppL10n.isEn(context);
     _persistPrefs(activeTheme);
     PrefsService.instance.clearSavedGameSession();
     final blackDisplayName = _vsAi
-        ? 'هوش مصنوعی (${_aiDifficulty.titleFa})'
+        ? (en
+            ? 'AI (${_aiDifficulty.storageKey})'
+            : 'هوش مصنوعی (${_aiDifficulty.titleFa})')
         : _blackNameController.text;
     final match = MatchController(
       whiteName: _whiteNameController.text,
       blackName: blackDisplayName,
       targetScore: _targetScore,
     );
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => GameScreen(
-          matchController: match,
-          requireOpeningRoll: true,
-          vsAi: _vsAi,
-          aiDifficulty: _aiDifficulty,
-          tabletopMode: _tabletopMode,
-          autoMoveSingle: _autoMoveSingle,
-        ),
+    await _launchMatch(
+      GameScreen(
+        matchController: match,
+        requireOpeningRoll: true,
+        vsAi: _vsAi,
+        aiDifficulty: _aiDifficulty,
+        tabletopMode: _tabletopMode,
+        autoMoveSingle: _autoMoveSingle,
       ),
     );
-    await _loadSavedData();
   }
 
   Future<void> _resumeSavedGame() async {
     final session = _savedSession;
     if (session == null) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => GameScreen(
-          controller: session.game,
-          matchController: session.match,
-          requireOpeningRoll: true,
-          vsAi: session.vsAi,
-          aiDifficulty: session.aiDifficulty,
-          tabletopMode: _tabletopMode,
-          autoMoveSingle: _autoMoveSingle,
-        ),
+    await _launchMatch(
+      GameScreen(
+        controller: session.game,
+        matchController: session.match,
+        requireOpeningRoll: true,
+        vsAi: session.vsAi,
+        aiDifficulty: session.aiDifficulty,
+        tabletopMode: _tabletopMode,
+        autoMoveSingle: _autoMoveSingle,
       ),
     );
-    await _loadSavedData();
+  }
+
+  Future<void> _clearSavedMatch() async {
+    await PrefsService.instance.clearSavedGameSession();
+    if (!mounted) return;
+    setState(() => _savedSession = null);
   }
 
   void _openSettingsSheet() {
@@ -151,10 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _openRulesDialog() {
-    showDialog<void>(
-      context: context,
-      builder: (_) => const RulesDialog(),
-    );
+    showDialog<void>(context: context, builder: (_) => const RulesDialog());
   }
 
   void _openAboutDialog() {
@@ -177,9 +187,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final p = BoardThemeScope.of(context);
+    final c = AppThemeScope.colorsOf(context);
+    final en = AppL10n.isEn(context);
     final themeScope = BoardThemeScope.maybeScope(context);
-    final saved = _savedSession;
-    final canReturnToHub = Navigator.of(context).canPop();
+    final canPopToHub = Navigator.of(context).canPop();
 
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
@@ -188,516 +199,302 @@ class _HomeScreenState extends State<HomeScreen> {
         }
       },
       child: Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment.center,
-            radius: 1.05,
-            colors: [p.backgroundWarm, p.backgroundDeep],
-          ),
-        ),
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 670),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [p.woodFrameMid, p.woodFrameDark, p.woodDarkest],
+        backgroundColor: c.bgBottom,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          leading: canPopToHub
+              ? IconButton(
+                  key: const ValueKey('back_to_hub_button'),
+                  tooltip: en ? 'Back to Hub' : 'بازگشت به Hub',
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: Icon(Icons.arrow_back_rounded, color: c.accentStrong),
+                )
+              : null,
+          title: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const KhatamStarEmblem(size: 22),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  en ? 'Takht-e Jamshid' : 'تخت جمشید',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: c.textPrimary,
                   ),
-                  border: Border.all(color: p.goldDark, width: 1.5),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.75),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
                 ),
-                child: CustomPaint(
-                  foregroundPainter: KhatamFramePainter(
-                    palette: p,
-                    borderRadius: 20,
-                    stripInset: 3.2,
-                    stripWidth: 5.5,
+              ),
+            ],
+          ),
+          actions: [
+            IconButton(
+              key: const ValueKey('rules_sheet_button'),
+              tooltip: en ? 'Rules' : 'قوانین',
+              onPressed: _openRulesDialog,
+              icon: Icon(Icons.menu_book_rounded, color: c.accentStrong),
+            ),
+            IconButton(
+              key: const ValueKey('settings_sheet_button'),
+              tooltip: en ? 'Settings' : 'تنظیمات',
+              onPressed: _openSettingsSheet,
+              icon: Icon(Icons.tune_rounded, color: c.accentStrong),
+            ),
+            IconButton(
+              key: const ValueKey('about_game_button'),
+              tooltip: en ? 'About' : 'درباره بازی',
+              onPressed: _openAboutDialog,
+              icon: Icon(Icons.info_outline_rounded, color: c.accentStrong),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
+            children: [
+              // Resume card when unfinished game exists
+              if (_savedSession != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: c.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: c.accentStrong, width: 1.4),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 13, 22, 12),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Header + Back-to-Hub + Mode Selector
-                        SizedBox(
-                          width: double.infinity,
-                          child: Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            alignment: WrapAlignment.spaceBetween,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (canReturnToHub) ...[
-                                    Tooltip(
-                                      message: 'بازگشت به Mini Game',
-                                      child: InkWell(
-                                        key:
-                                            const ValueKey('back_to_hub_button'),
-                                        onTap: () =>
-                                            Navigator.of(context).pop(),
-                                        borderRadius: BorderRadius.circular(9),
-                                        child: Container(
-                                          width: 30,
-                                          height: 30,
-                                          decoration: BoxDecoration(
-                                            color: p.woodDarkest.withValues(
-                                              alpha: 0.75,
-                                            ),
-                                            borderRadius:
-                                                BorderRadius.circular(9),
-                                            border: Border.all(
-                                              color: p.goldAccent.withValues(
-                                                alpha: 0.55,
-                                              ),
-                                            ),
-                                          ),
-                                          child: Icon(
-                                            Icons.arrow_forward_rounded,
-                                            size: 16,
-                                            color: p.goldBright,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                  ],
-                                  const CheckerWidget(
-                                    player: Player.white,
-                                    size: 21,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  const KhatamStarEmblem(size: 28),
-                                  const SizedBox(width: 7),
-                                  Text(
-                                    'تخت جمشید',
-                                    style: TextStyle(
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.bold,
-                                      color: p.goldBright,
-                                      shadows: const [
-                                        Shadow(
-                                          color: Colors.black87,
-                                          blurRadius: 5,
-                                          offset: Offset(0, 2),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  const CheckerWidget(
-                                    player: Player.black,
-                                    size: 21,
-                                  ),
-                                ],
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.play_circle_filled_rounded,
+                              color: c.accentStrong),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              en
+                                  ? 'Unfinished match saved'
+                                  : 'بازی نیمه‌تمام ذخیره شده',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: c.textPrimary,
                               ),
                             ),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: _GameModeBar(
-                                palette: p,
-                                vsAi: _vsAi,
-                                difficulty: _aiDifficulty,
-                                onSelectMode: (vsAi) {
-                                  setState(() => _vsAi = vsAi);
-                                  _persistPrefs(p.id);
-                                },
-                                  onSelectDifficulty: (diff) {
+                          ),
+                          TextButton(
+                            key: const ValueKey('clear_saved_game_button'),
+                            onPressed: _clearSavedMatch,
+                            child: Text(
+                              en ? 'Discard' : 'حذف',
+                              style: TextStyle(color: c.danger, fontSize: 12),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      ElevatedButton.icon(
+                        key: const ValueKey('resume_game_button'),
+                        onPressed: _resumeSavedGame,
+                        icon: const Icon(Icons.play_arrow_rounded),
+                        label: Text(en ? 'Resume Match' : 'ادامه بازی نیمه‌تمام'),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ],
+
+              // Mode & Difficulty & Target Card
+              Container(
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(
+                  color: c.surface,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: c.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      en ? 'Game Mode' : 'حالت بازی',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.bold,
+                        color: c.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ChoiceChip(
+                            key: const ValueKey('mode_two_player'),
+                            label: Center(
+                              child: Text(en ? '2 Players' : 'دونفره آفلاین'),
+                            ),
+                            selected: !_vsAi,
+                            onSelected: (_) {
+                              setState(() => _vsAi = false);
+                              _persistPrefs(p.id);
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: ChoiceChip(
+                            key: const ValueKey('mode_vs_ai'),
+                            label: Center(
+                              child: Text(en ? 'vs AI' : 'هوش مصنوعی'),
+                            ),
+                            selected: _vsAi,
+                            onSelected: (_) {
+                              setState(() => _vsAi = true);
+                              _persistPrefs(p.id);
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (_vsAi) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        en ? 'AI Difficulty' : 'سطح هوش مصنوعی',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: c.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          for (final diff in AiDifficulty.values)
+                            Expanded(
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 3),
+                                child: ChoiceChip(
+                                  key: ValueKey('ai_diff_${diff.storageKey}'),
+                                  label: Center(
+                                    child: Text(
+                                      en
+                                          ? _diffEn(diff)
+                                          : diff.titleFa,
+                                    ),
+                                  ),
+                                  selected: _aiDifficulty == diff,
+                                  onSelected: (_) {
                                     setState(() => _aiDifficulty = diff);
                                     _persistPrefs(p.id);
                                   },
                                 ),
                               ),
-                            ],
+                            ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Text(
+                          en ? 'Match Target:' : 'هدف مسابقه:',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: c.textPrimary,
                           ),
                         ),
-                        const SizedBox(height: 10),
-
-                        // Primary CTA row + Quick target score selector
-                        Row(
-                          children: [
-                            if (saved != null) ...[
-                              Expanded(
-                                flex: 5,
-                                child: SizedBox(
-                                  height: 40,
-                                  child: ElevatedButton.icon(
-                                    key: const ValueKey('resume_game_button'),
-                                    onPressed: _resumeSavedGame,
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: p.emeraldHighlight,
-                                      foregroundColor: Colors.white,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                      ),
-                                    ),
-                                    icon: const Icon(
-                                      Icons.restore_rounded,
-                                      size: 19,
-                                    ),
-                                    label: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(
-                                        'ادامه بازی (${formatDigits(saved.match.whiteScore)}-${formatDigits(saved.match.blackScore)})',
-                                        style: const TextStyle(fontSize: 13),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                            ],
-                            Expanded(
-                              flex: 5,
-                              child: SizedBox(
-                                height: 40,
-                                child: ElevatedButton.icon(
-                                  key: const ValueKey('start_game_button'),
-                                  onPressed: _startNewGame,
-                                  style: ElevatedButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                    ),
-                                  ),
-                                  icon: const Icon(
-                                    Icons.play_arrow_rounded,
-                                    size: 23,
-                                  ),
-                                  label: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      saved != null ? 'بازی جدید' : 'شروع بازی',
-                                      style: const TextStyle(fontSize: 14.5),
-                                    ),
-                                  ),
-                                ),
-                              ),
+                        const Spacer(),
+                        for (final target in MatchController.availableTargets)
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(start: 6),
+                            child: ChoiceChip(
+                              key: ValueKey('target_$target'),
+                              label: Text('$target'),
+                              selected: _targetScore == target,
+                              onSelected: (_) {
+                                setState(() => _targetScore = target);
+                                _persistPrefs(p.id);
+                              },
                             ),
-                            const SizedBox(width: 10),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: p.woodDarkest.withValues(alpha: 0.7),
-                                borderRadius: BorderRadius.circular(11),
-                                border: Border.all(
-                                  color: p.goldDark.withValues(alpha: 0.55),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    'هدف:',
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: p.textMuted,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 5),
-                                  for (final target
-                                      in MatchController.availableTargets) ...[
-                                    TargetScoreChip(
-                                      chipKey: ValueKey('target_$target'),
-                                      target: target,
-                                      isSelected: _targetScore == target,
-                                      palette: p,
-                                      onTap: () {
-                                        setState(() => _targetScore = target);
-                                        _persistPrefs(p.id);
-                                      },
-                                    ),
-                                    if (target !=
-                                        MatchController.availableTargets.last)
-                                      const SizedBox(width: 4),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-
-                        // Quick Theme Selector (4 miniature visual previews)
-                        Row(
-                          children: [
-                            for (int i = 0; i < BoardThemes.all.length; i++) ...[
-                              Expanded(
-                                child: ThemePreviewCard(
-                                  cardKey: ValueKey(
-                                    'theme_${BoardThemes.all[i].id.storageKey}',
-                                  ),
-                                  themePalette: BoardThemes.all[i],
-                                  isSelected: p.id == BoardThemes.all[i].id,
-                                  onTap: () {
-                                    themeScope
-                                        ?.onSelectTheme(BoardThemes.all[i].id);
-                                  },
-                                ),
-                              ),
-                              if (i < BoardThemes.all.length - 1)
-                                const SizedBox(width: 7),
-                            ],
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-
-                        // Minimal Footer: Settings / Rules / About + Publisher credit
-                        SizedBox(
-                          width: double.infinity,
-                          child: Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            alignment: WrapAlignment.spaceBetween,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 6,
-                                children: [
-                                  _HomeFooterButton(
-                                    buttonKey: const ValueKey(
-                                      'settings_sheet_button',
-                                    ),
-                                    icon: Icons.tune_rounded,
-                                    label: 'تنظیمات',
-                                    palette: p,
-                                    onTap: _openSettingsSheet,
-                                  ),
-                                  _HomeFooterButton(
-                                    buttonKey: const ValueKey(
-                                      'rules_sheet_button',
-                                    ),
-                                    icon: Icons.menu_book_rounded,
-                                    label: 'قوانین',
-                                    palette: p,
-                                    onTap: _openRulesDialog,
-                                  ),
-                                  _HomeFooterButton(
-                                    buttonKey: const ValueKey(
-                                      'about_game_button',
-                                    ),
-                                    icon: Icons.info_outline_rounded,
-                                    label: 'درباره بازی',
-                                    palette: p,
-                                    onTap: _openAboutDialog,
-                                  ),
-                                ],
-                              ),
-                              Text(
-                                'ناشر و تولیدکننده: محمد محرمی',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: p.textMuted,
-                                ),
-                              ),
-                            ],
                           ),
-                        ),
                       ],
                     ),
-                  ),
+                    const SizedBox(height: 14),
+                    Text(
+                      en ? 'Board Theme' : 'تم تخته',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: c.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    GridView.count(
+                      crossAxisCount: 2,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                      childAspectRatio: 1.85,
+                      children: [
+                        for (final themePalette in BoardThemes.all)
+                          ThemePreviewCard(
+                            cardKey: ValueKey(
+                              'theme_${themePalette.id.storageKey}',
+                            ),
+                            themePalette: themePalette,
+                            isSelected: themePalette.id == p.id,
+                            onTap: () {
+                              themeScope?.onSelectTheme(themePalette.id);
+                              _persistPrefs(themePalette.id);
+                            },
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      height: 48,
+                      child: ElevatedButton.icon(
+                        key: const ValueKey('start_game_button'),
+                        onPressed: _startNewGame,
+                        icon: const Icon(Icons.casino_rounded),
+                        label: Text(
+                          en ? 'Start New Game' : 'شروع بازی جدید',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-          ),
-        ),
-      ),
-      ),
-    );
-  }
-}
-
-class _GameModeBar extends StatelessWidget {
-  const _GameModeBar({
-    required this.palette,
-    required this.vsAi,
-    required this.difficulty,
-    required this.onSelectMode,
-    required this.onSelectDifficulty,
-  });
-
-  final BoardPalette palette;
-  final bool vsAi;
-  final AiDifficulty difficulty;
-  final ValueChanged<bool> onSelectMode;
-  final ValueChanged<AiDifficulty> onSelectDifficulty;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
-      decoration: BoxDecoration(
-        color: palette.woodDarkest.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(11),
-        border: Border.all(
-          color: palette.goldDark.withValues(alpha: 0.55),
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _ModeChip(
-            chipKey: const ValueKey('mode_two_player'),
-            icon: Icons.people_rounded,
-            label: 'دونفره',
-            isSelected: !vsAi,
-            palette: palette,
-            onTap: () => onSelectMode(false),
-          ),
-          const SizedBox(width: 4),
-          _ModeChip(
-            chipKey: const ValueKey('mode_vs_ai'),
-            icon: Icons.smart_toy_rounded,
-            label: 'هوش مصنوعی',
-            isSelected: vsAi,
-            palette: palette,
-            onTap: () => onSelectMode(true),
-          ),
-          if (vsAi) ...[
-            const SizedBox(width: 5),
-            Container(
-              width: 1,
-              height: 18,
-              color: palette.goldDark.withValues(alpha: 0.5),
-            ),
-            const SizedBox(width: 5),
-            for (final diff in AiDifficulty.values) ...[
-              _ModeChip(
-                chipKey: ValueKey('ai_${diff.storageKey}'),
-                label: diff.titleFa,
-                isSelected: difficulty == diff,
-                palette: palette,
-                onTap: () => onSelectDifficulty(diff),
+              const SizedBox(height: 12),
+              Text(
+                en
+                    ? 'Publisher & Creator: ${AppConfig.creatorNameEn}'
+                    : 'ناشر و تولیدکننده: ${AppConfig.creatorNameFa}',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 11, color: c.textMuted),
               ),
-              if (diff != AiDifficulty.values.last) const SizedBox(width: 3),
             ],
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _ModeChip extends StatelessWidget {
-  const _ModeChip({
-    required this.chipKey,
-    this.icon,
-    required this.label,
-    required this.isSelected,
-    required this.palette,
-    required this.onTap,
-  });
-
-  final Key chipKey;
-  final IconData? icon;
-  final String label;
-  final bool isSelected;
-  final BoardPalette palette;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      key: chipKey,
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 110),
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? palette.goldAccent
-              : palette.woodFrameDark.withValues(alpha: 0.75),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: isSelected
-                ? palette.goldBright
-                : palette.goldDark.withValues(alpha: 0.45),
           ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(
-                icon,
-                size: 13,
-                color: isSelected ? palette.woodDarkest : palette.goldBright,
-              ),
-              const SizedBox(width: 3),
-            ],
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                color: isSelected ? palette.woodDarkest : palette.textCream,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
 }
 
-class _HomeFooterButton extends StatelessWidget {
-  const _HomeFooterButton({
-    required this.buttonKey,
-    required this.icon,
-    required this.label,
-    required this.palette,
-    required this.onTap,
-  });
-
-  final Key buttonKey;
-  final IconData icon;
-  final String label;
-  final BoardPalette palette;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton.icon(
-      key: buttonKey,
-      onPressed: onTap,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: palette.goldBright,
-        side: BorderSide(
-          color: palette.goldAccent.withValues(alpha: 0.55),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-        minimumSize: const Size(0, 30),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(9),
-        ),
-      ),
-      icon: Icon(icon, size: 14),
-      label: Text(label, style: const TextStyle(fontSize: 11)),
-    );
+String _diffEn(AiDifficulty diff) {
+  switch (diff) {
+    case AiDifficulty.easy:
+      return 'Easy';
+    case AiDifficulty.medium:
+      return 'Medium';
+    case AiDifficulty.hard:
+      return 'Hard';
   }
 }

@@ -168,30 +168,33 @@ class _OnBoardRollPill extends StatelessWidget {
                 ),
               ],
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (!isOpeningRoll) ...[
-                  CheckerWidget(player: player, size: 17),
-                  const SizedBox(width: 6),
-                ],
-                Icon(
-                  Icons.casino_rounded,
-                  size: 18,
-                  color: palette.woodDarkest,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  isOpeningRoll
-                      ? (en ? 'Tap for Opening Roll' : 'لمس برای قرعه شروع')
-                      : (en ? 'Tap to Roll' : 'لمس برای تاس'),
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.bold,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!isOpeningRoll) ...[
+                    CheckerWidget(player: player, size: 17),
+                    const SizedBox(width: 6),
+                  ],
+                  Icon(
+                    Icons.casino_rounded,
+                    size: 18,
                     color: palette.woodDarkest,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 6),
+                  Text(
+                    isOpeningRoll
+                        ? (en ? 'Tap for Opening Roll' : 'لمس برای قرعه شروع')
+                        : (en ? 'Tap to Roll' : 'لمس برای تاس'),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.bold,
+                      color: palette.woodDarkest,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

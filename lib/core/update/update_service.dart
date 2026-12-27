@@ -33,7 +33,7 @@ class UpdateService {
   static final UpdateService instance = UpdateService._();
 
   static const String currentAppVersion = AppConfig.appVersion;
-  static const Duration _autoCheckCooldown = Duration(hours: 24);
+  static const Duration _autoCheckCooldown = Duration(minutes: 5);
 
   bool get isSupported => backend.isInAppUpdateSupported;
 

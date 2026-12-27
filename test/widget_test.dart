@@ -13,7 +13,7 @@ void main() {
   testWidgets(
       'Minimal home screen supports Settings sheet, Rules, About, 4 themes & opening roll',
       (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(844, 390);
+    tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() {
       tester.view.resetPhysicalSize();
@@ -66,11 +66,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('settings_done_button')));
     await tester.pumpAndSettle();
 
-    // Quick-select target 3 on Home screen and start game.
+    // Quick-select target 3 on Home screen and start game (rotates to landscape).
     await tester.tap(find.byKey(const ValueKey('target_3')));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.byKey(const ValueKey('start_game_button')));
     await tester.tap(find.byKey(const ValueKey('start_game_button')));
+    tester.view.physicalSize = const Size(844, 390);
     await tester.pumpAndSettle();
 
     expect(find.text('آرش'), findsOneWidget);

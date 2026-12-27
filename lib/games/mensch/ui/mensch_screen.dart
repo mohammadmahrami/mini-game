@@ -61,7 +61,7 @@ class _MenschGameScreenState extends State<MenschGameScreen> {
     if (!_game.currentPlayer.isAi) return;
 
     if (_game.phase == MenschPhase.waitingForRoll) {
-      _aiTimer = Timer(const Duration(milliseconds: 520), () {
+      _aiTimer = Timer(const Duration(milliseconds: 950), () {
         if (!mounted ||
             _game.isGameOver ||
             !_game.currentPlayer.isAi ||
@@ -71,7 +71,7 @@ class _MenschGameScreenState extends State<MenschGameScreen> {
         _handleRoll();
       });
     } else if (_game.phase == MenschPhase.selectingPawn) {
-      _aiTimer = Timer(const Duration(milliseconds: 420), () {
+      _aiTimer = Timer(const Duration(milliseconds: 650), () {
         if (!mounted ||
             _game.isGameOver ||
             !_game.currentPlayer.isAi ||

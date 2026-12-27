@@ -76,19 +76,25 @@ not-a-valid-hash  broken.apk
   });
 
   group('v1.4.0 GameRegistry', () {
-    test('Registers all 5 offline games as active in v1.9.0', () {
-      expect(GameRegistry.games.length, 5);
-      expect(GameRegistry.availableGames.length, 5);
+    test('Registers all 6 offline games as active in v2.0.0', () {
+      expect(GameRegistry.games.length, 6);
+      expect(GameRegistry.availableGames.length, 6);
       expect(GameRegistry.upcomingGames, isEmpty);
 
       final takht = GameRegistry.findById('takht_e_jamshid');
       expect(takht, isNotNull);
       expect(takht!.titleFa, 'تخت جمشید');
       expect(takht.isAvailable, isTrue);
-      expect(takht.orientation, GameOrientation.landscape);
+      expect(takht.orientation, GameOrientation.portrait);
       expect(takht.builder, isNotNull);
 
-      for (final id in ['snakes_and_ladders', 'mensch', 'connect_four', 'othello']) {
+      for (final id in [
+        'chess',
+        'snakes_and_ladders',
+        'mensch',
+        'connect_four',
+        'othello',
+      ]) {
         final g = GameRegistry.findById(id);
         expect(g, isNotNull);
         expect(g!.isAvailable, isTrue);

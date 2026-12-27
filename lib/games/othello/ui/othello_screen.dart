@@ -61,7 +61,7 @@ class _OthelloGameScreenState extends State<OthelloGameScreen> {
     if (!mounted || !_game.vsAi || _game.isGameOver) return;
     if (_game.currentPlayer != OthelloPlayer.white) return;
     setState(() => _aiThinking = true);
-    _aiTimer = Timer(const Duration(milliseconds: 380), () {
+    _aiTimer = Timer(const Duration(milliseconds: 850), () {
       if (!mounted ||
           _game.isGameOver ||
           _game.currentPlayer != OthelloPlayer.white) {

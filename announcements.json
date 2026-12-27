@@ -1,0 +1,23 @@
+{
+  "schema": "mini-game-announcements-v1",
+  "announcements": [
+    {
+      "id": "v2.0.0-launch",
+      "date": "2026-12-27",
+      "tag": "v2.0.0",
+      "titleFa": "نسخه 2.0.0 منتشر شد: شطرنج + لابی عمودی تخت جمشید!",
+      "titleEn": "v2.0.0 Released: Offline Chess + Portrait Takht-e Jamshid!",
+      "bodyFa": "بازی کامل شطرنج آفلاین (با هوش مصنوعی Minimax روی Isolate)، لابی عمودی جدید تخت جمشید، سرعت طبیعی‌تر هوش مصنوعی در همه بازی‌ها و سیستم اعلان‌های درون‌برنامه‌ای اضافه شد.",
+      "bodyEn": "Full offline Chess with Isolate Minimax AI, a new portrait Takht-e Jamshid lobby, human-like AI pacing across all 6 games, and in-app announcements are now live!"
+    },
+    {
+      "id": "offline-privacy-note",
+      "date": "2026-12-25",
+      "tag": "Info",
+      "titleFa": "همیشه آفلاین و بدون تبلیغ",
+      "titleEn": "Always Offline & Ad-Free",
+      "bodyFa": "تمام 6 بازی Mini Game بدون نیاز به اینترنت و بدون هیچ تبلیغی کار می‌کنند. اتصال اینترنت فقط برای دریافت آپدیت‌ها و اعلان‌ها استفاده می‌شود.",
+      "bodyEn": "All 6 Mini Game titles run 100% offline with zero ads. Internet is only used to check for app updates and announcements."
+    }
+  ]
+}

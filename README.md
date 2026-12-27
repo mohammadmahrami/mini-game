@@ -46,22 +46,23 @@
 
 **Mini Game** یک اپلیکیشن ماژولار، رایگان و کاملاً آفلاین است که بازی‌های کلاسیک و دورهمی را در یک محیط مدرن، سریع و بدون هیچ‌گونه تبلیغ، سکه یا خرید درون‌برنامه‌ای گرد هم می‌آورد. هر بازی به‌صورت مستقل در پوشه `lib/games/` قرار می‌گیرد تا افزودن بازی‌های جدید در نسخه‌های بعدی به‌سادگی انجام شود.
 
-### ✨ ویژگی‌های نسخه `v1.9.0` (نسخه نهایی آفلاین)
-- **5 بازی کامل آفلاین در Mini Game Hub**:
-  - **تخت جمشید (تخته‌نرد ایرانی)**: اصلاح کامل نمایش سبز مقصدهای مجاز برای هر دو بازیکن (نمایش عدد تاس روی مقصد + گزینه اختیاری حرکت خودکار تک‌مقصد)
+### ✨ ویژگی‌های نسخه `v2.0.0` (نسخه جامع آفلاین با 6 بازی)
+- **6 بازی کامل آفلاین در Mini Game Hub**:
+  - **تخت جمشید (تخته‌نرد ایرانی)**: لابی عمودی جدید و منظم (چرخیدن نرم به افقی فقط موقع شروع بازی)، نمایش سبز مقصدهای مجاز با عدد تاس، هوش مصنوعی با ریتم انسانی
+  - **شطرنج (Chess — جدید!)**: قوانین کامل (قلعه رفتن، آن‌پاسان، ارتقای سرباز، کیش و مات، پات و مساوی)، دونفره و هوش مصنوعی 3 سطحی (Minimax + alpha-beta روی `Isolate` مجزا)
   - **مار و پله**: تخته کلاسیک 10x10، 2 تا 4 نفره، تاس جایزه روی 6 و پایان دقیق 100
-  - **منچ**: تخته کلاسیک 4 رنگ، 2 تا 4 نفره، خانه‌های امن ستاره‌دار و چیدمان غیرهم‌پوشان چند مهره هم‌خانه
-  - **چهار در یک (Connect 4)**: شبکه 7x6 با انیمیشن سقوط مهره، درخشش 4 مهره برنده، برگشت حرکت و هوش مصنوعی 3 سطحی (سخت با Minimax + alpha-beta)
-  - **اتللو (Othello / Reversi)**: صفحه 8x8 با انیمیشن برگشت مهره، پیش‌نمایش تعداد مهره‌های قابل برگشت، رد خودکار نوبت و هوش مصنوعی وزنی 3 سطحی
-- **دو زبانه کامل فارسی (RTL) / انگلیسی (LTR)** با **ارقام همیشه انگلیسی (`0-9`)** در تمام بخش‌های برنامه
-- **ویبره لمسی سبک (`HapticFeedback`)** و **آمار آفلاین بردها** برای هر 5 بازی (قابل مشاهده و ریست در Hub)
-- **آپدیتر درون‌برنامه‌ای فوق‌سریع اندروید** (`HTTP Range` موازی + SHA-256 روی `Isolate`) و تم‌های **Light / Dark / AMOLED**
+  - **منچ**: تخته کلاسیک 4 رنگ، 2 تا 4 نفره، خانه‌های امن ستاره‌دار و چیدمان غیرهم‌پوشان
+  - **چهار در یک (Connect 4)**: شبکه 7x6، انیمیشن سقوط، برگشت حرکت و هوش مصنوعی Minimax
+  - **اتللو (Othello / Reversi)**: صفحه 8x8، انیمیشن برگشت مهره، پیش‌نمایش تعداد برگشت و هوش مصنوعی وزنی
+- **اعلان‌های درون‌برنامه‌ای بدون سرور (`announcements.json`)** با آیکون زنگوله و نقطه خوانده‌نشده در Hub + پنجره خودکار **«تازه‌های نسخه»** یک‌بار بعد از هر آپدیت
+- **انیمیشن نرم ورود برنامه** و نمایش تدریجی کارت‌های بازی، دو زبانه **FA (RTL) / EN (LTR)** با ارقام همیشه انگلیسی (`0-9`)، ویبره لمسی و آمار آفلاین
 
 ### 🎮 بازی‌های موجود در Mini Game
 
 | بازی | وضعیت | توضیحات |
 | :---: | :---: | :--- |
-| **تخت جمشید** (تخته‌نرد ایرانی) | ✅ آماده بازی | قوانین کامل، دونفره و هوش مصنوعی 3 سطحی، هایلایت سبز مقصدها با عدد تاس، 4 تم چوبی/خاتم‌کاری |
+| **تخت جمشید** (تخته‌نرد ایرانی) | ✅ آماده بازی | لابی عمودی، قوانین کامل، دونفره و هوش مصنوعی 3 سطحی، هایلایت سبز مقصدها با عدد تاس، 4 تم چوبی/خاتم‌کاری |
+| **شطرنج** (Chess) | ✅ جدید | قوانین کامل، دونفره و هوش مصنوعی 3 سطحی روی Isolate، ارتقای سرباز، مهره‌های زده‌شده و برگشت حرکت |
 | **مار و پله** | ✅ آماده بازی | تخته 10x10، 2 تا 4 نفره، تاس جایزه روی 6، ذخیره/ادامه بازی |
 | **منچ** | ✅ آماده بازی | تخته 4 رنگ، 2 تا 4 نفره، خانه‌های امن، چیدمان غیرهم‌پوشان و هوش مصنوعی |
 | **چهار در یک** (Connect 4) | ✅ آماده بازی | شبکه 7x6، دونفره و هوش مصنوعی Minimax، انیمیشن سقوط و برگشت حرکت |
@@ -93,8 +94,8 @@
 - روی **آیفون (Safari)** از طریق **Share → Add to Home Screen** می‌توانید Mini Game را به‌صورت تمام‌صفحه (PWA) به صفحه اصلی اضافه کنید.
 
 ### 📲 نصب روی گوشی اندروید
-1. از بخش **[Releases](https://github.com/mohammadmahrami/mini-game/releases/latest)** فایل **`mini-game-v1.9.0-arm64-v8a.apk`** (پیشنهادی برای گوشی‌های 64 بیتی امروزی) را دانلود کنید.
-2. برای گوشی‌های قدیمی‌تر (32 بیتی)، فایل **`mini-game-v1.9.0-armeabi-v7a.apk`** را نصب کنید.
+1. از بخش **[Releases](https://github.com/mohammadmahrami/mini-game/releases/latest)** فایل **`mini-game-v2.0.0-arm64-v8a.apk`** (پیشنهادی برای گوشی‌های 64 بیتی امروزی) را دانلود کنید.
+2. برای گوشی‌های قدیمی‌تر (32 بیتی)، فایل **`mini-game-v2.0.0-armeabi-v7a.apk`** را نصب کنید.
 3. فایل APK را باز کنید و اجازه نصب را تأیید نمایید.
    > **نکته برای آپدیت از نسخه‌های قدیمی (`v1.3` / `v1.4`):** چون از نسخه `v1.5.0` کلید امضای دائمی Release اجباری شده است، اگر هنگام نصب روی نسخه‌های قبل از `v1.5.0` خطای عدم تطابق امضا دیدید، یک‌بار نسخه قبلی را پاک و این نسخه را نصب کنید. آپدیت از `v1.5.0` به `v1.6.0` و نسخه‌های بعدی مستقیم و بدون حذف اطلاعات انجام می‌شود.
 
@@ -116,10 +117,12 @@
 
 - **Publisher & Creator:** Mohammad Moharrami (**محمد محرمی**)
 
-### ✨ Key Features (`v1.9.0` — Final Offline Release)
-- **5 Complete Offline Games**: Takht-e Jamshid (Backgammon with crisp green destination highlights & die badges), Snakes & Ladders, Mensch (Ludo), **Connect 4** (7x6 with Minimax alpha-beta AI), and **Othello / Reversi** (8x8 with flip-count preview & positional AI)
-- **Bilingual FA (RTL) / EN (LTR)** with **strictly Western digits (`0-9`)** everywhere in both languages
-- **Haptic Feedback & Offline Local Stats** across all 5 games, modular Hub settings sheet, and **fast parallel HTTP Range + Isolate SHA-256 updater**
+### ✨ Key Features (`v2.0.0` — 6 Full Offline Games)
+- **New Offline Chess (`lib/games/chess/`)**: full rules (castling, en passant, pawn promotion dialog, check, checkmate, stalemate, draws) + 3-level Minimax alpha-beta AI in `compute()` Isolate
+- **Takht-e Jamshid Portrait Lobby Overhaul**: smooth Portrait lobby matching all other games; rotates to Landscape only on Play/Resume and restores Portrait cleanly on Back
+- **Human-like AI Pacing** (~0.8–1.2s roll/thinking pause + ~0.5–0.8s between moves, safely cancelled on exit/dispose) across all 6 games
+- **Serverless In-App Announcements (`announcements.json`) & One-Time What's New Dialog** + smooth cold-start App Intro animation
+- **Bilingual FA (RTL) / EN (LTR)** with **strictly Western digits (`0-9`)** everywhere, Haptic Feedback, Offline Local Stats, and fast parallel HTTP Range + Isolate SHA-256 updater
 - **Portrait Game Hub & Central `GameRegistry`**:
   - Automatic orientation switching (Portrait Hub ↔ Landscape games) guarded by `PopScope` so Android Back never gets stuck in landscape
   - Shared quick settings for sound effects, customizable dice colors (Classic Ivory, Ruby Red, Royal Blue, Obsidian Gold), and updates

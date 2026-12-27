@@ -135,30 +135,24 @@ Future<void> showHomeSettingsSheet({
                         ],
                       ),
                       const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _TargetRowCard(
-                              palette: palette,
-                              targetScore: targetScore,
-                              onSelect: (target) {
-                                setModalState(() => targetScore = target);
-                                onTargetScoreChanged(target);
-                                onChanged();
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          _SoundToggleChip(
-                            palette: palette,
-                            isMuted: isMuted,
-                            onTap: () {
-                              final nextMuted = !isMuted;
-                              SoundService.instance.setMuted(nextMuted);
-                              setModalState(() => isMuted = nextMuted);
-                            },
-                          ),
-                        ],
+                      _TargetRowCard(
+                        palette: palette,
+                        targetScore: targetScore,
+                        onSelect: (target) {
+                          setModalState(() => targetScore = target);
+                          onTargetScoreChanged(target);
+                          onChanged();
+                        },
+                      ),
+                      const SizedBox(height: 10),
+                      _SoundToggleChip(
+                        palette: palette,
+                        isMuted: isMuted,
+                        onTap: () {
+                          final nextMuted = !isMuted;
+                          SoundService.instance.setMuted(nextMuted);
+                          setModalState(() => isMuted = nextMuted);
+                        },
                       ),
                       const SizedBox(height: 10),
                       _TabletopModeTile(

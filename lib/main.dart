@@ -16,7 +16,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await OrientationService.setPortrait();
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-  runApp(const MiniGameApp());
+  runApp(const MiniGameApp(showIntro: true));
 }
 
 /// Root widget for the Mini Game suite.
@@ -31,6 +31,7 @@ class MiniGameApp extends StatefulWidget {
     this.initialAccent = AppAccentId.royalGold,
     this.initialAmoledDark = false,
     this.initialLocale = AppLocale.fa,
+    this.showIntro = false,
     this.home,
   });
 
@@ -39,6 +40,7 @@ class MiniGameApp extends StatefulWidget {
   final AppAccentId initialAccent;
   final bool initialAmoledDark;
   final AppLocale initialLocale;
+  final bool showIntro;
 
   /// Optional override used by targeted game widget tests.
   final Widget? home;
@@ -162,7 +164,7 @@ class _MiniGameAppState extends State<MiniGameApp> {
               _appAccentId,
               amoledDark: _amoledDark,
             ),
-            home: widget.home ?? const HubScreen(),
+            home: widget.home ?? HubScreen(showIntro: widget.showIntro),
           ),
         ),
       ),

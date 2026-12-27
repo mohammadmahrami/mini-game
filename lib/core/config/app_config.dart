@@ -7,8 +7,8 @@ class AppConfig {
   const AppConfig._();
 
   static const String appName = 'Mini Game';
-  static const String appVersion = '1.9.0';
-  static const String appVersionFa = '1.9.0';
+  static const String appVersion = '2.0.0';
+  static const String appVersionFa = '2.0.0';
   static const String creatorNameFa = 'محمد محرمی';
   static const String creatorNameEn = 'Mohammad Moharrami';
 
@@ -22,4 +22,7 @@ class AppConfig {
       'https://github.com/$githubOwner/$githubRepo/releases/latest';
 
   static String get webAppUrl => 'https://$githubOwner.github.io/$githubRepo/';
+
+  static String get announcementsJsonUrl =>
+      'https://raw.githubusercontent.com/$githubOwner/$githubRepo/main/announcements.json';
 }

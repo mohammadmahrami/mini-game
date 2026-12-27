@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../games/chess/ui/chess_screen.dart';
 import '../games/connect_four/ui/connect_four_screen.dart';
 import '../games/mensch/ui/mensch_screen.dart';
 import '../games/othello/ui/othello_screen.dart';
 import '../games/snakes_and_ladders/ui/snakes_screen.dart';
 import '../games/takht_e_jamshid/ui/screens/home_screen.dart';
 
-/// Preferred screen orientation for a registered mini-game.
+/// Preferred screen orientation for a registered mini-game's entry lobby.
 enum GameOrientation {
   portrait,
   landscape,
@@ -37,7 +38,7 @@ class GameEntry {
   final WidgetBuilder? builder;
 }
 
-/// Central registry of all 5 offline games in Mini Game v1.9.0.
+/// Central registry of all 6 offline games in Mini Game v2.0.0.
 class GameRegistry {
   const GameRegistry._();
 
@@ -47,11 +48,22 @@ class GameRegistry {
       titleFa: 'تخت جمشید',
       subtitleFa: 'تخته‌نرد ایرانی • دونفره و هوش مصنوعی',
       icon: Icons.casino_rounded,
-      orientation: GameOrientation.landscape,
+      orientation: GameOrientation.portrait,
       isAvailable: true,
       accentColor: const Color(0xFFD9A648),
       badgeLabel: 'آماده بازی',
       builder: (_) => const HomeScreen(),
+    ),
+    GameEntry(
+      id: 'chess',
+      titleFa: 'شطرنج',
+      subtitleFa: 'قوانین کامل • دونفره و هوش مصنوعی (Isolate)',
+      icon: Icons.castle_rounded,
+      orientation: GameOrientation.portrait,
+      isAvailable: true,
+      accentColor: const Color(0xFF9C6ADE),
+      badgeLabel: 'جدید',
+      builder: (_) => const ChessEntryScreen(),
     ),
     GameEntry(
       id: 'snakes_and_ladders',

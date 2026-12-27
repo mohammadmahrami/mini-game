@@ -256,25 +256,32 @@ class _WoodenBearOffPocket extends StatelessWidget {
             ),
             child: Column(
               children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    color: isTurnOwner ? palette.goldBright : palette.textMuted,
-                    fontWeight: FontWeight.bold,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      color:
+                          isTurnOwner ? palette.goldBright : palette.textMuted,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  '$count/15',
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.bold,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    color: isHighlighted ? Colors.white : palette.goldBright,
+                const SizedBox(height: 1),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '$count/15',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.bold,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: isHighlighted ? Colors.white : palette.goldBright,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.end,

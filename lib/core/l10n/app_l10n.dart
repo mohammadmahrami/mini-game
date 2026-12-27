@@ -87,6 +87,8 @@ class AppL10n {
         return en ? 'Connect 4' : 'چهار در یک';
       case 'othello':
         return en ? 'Othello (Reversi)' : 'اتللو';
+      case 'chess':
+        return en ? 'Chess' : 'شطرنج';
       default:
         return gameId;
     }
@@ -116,6 +118,10 @@ class AppL10n {
         return en
             ? '8x8 Flip Strategy • 2P & Smart AI'
             : 'صفحه 8x8 • دونفره و هوش مصنوعی';
+      case 'chess':
+        return en
+            ? 'Full Rules • 2P & Minimax Isolate AI'
+            : 'قوانین کامل • دونفره و هوش مصنوعی';
       default:
         return '';
     }

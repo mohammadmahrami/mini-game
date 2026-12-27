@@ -49,12 +49,16 @@ class TakhtehAboutDialog extends StatelessWidget {
                     children: [
                       const KhatamStarEmblem(size: 26),
                       const SizedBox(width: 8),
-                      Text(
-                        'درباره تخت جمشید',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: p.goldBright,
+                      Flexible(
+                        child: Text(
+                          'درباره تخت جمشید',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: p.goldBright,
+                          ),
                         ),
                       ),
                     ],

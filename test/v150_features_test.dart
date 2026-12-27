@@ -136,10 +136,23 @@ void main() {
         contains('DeviceOrientation.portraitUp'),
       );
 
-      // Launch Takht-e Jamshid -> switches to landscape.
+      // Launch Takht-e Jamshid lobby -> stays in portraitUp until Play!
       recordedOrientations.clear();
-      tester.view.physicalSize = const Size(844, 390);
       await tester.tap(find.byKey(const ValueKey('game_card_takht_e_jamshid')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('start_game_button')), findsOneWidget);
+      expect(
+        recordedOrientations.any(
+          (list) => list.contains('DeviceOrientation.landscapeLeft'),
+        ),
+        isFalse,
+      );
+
+      // Tap Start New Game -> switches smoothly to landscape!
+      recordedOrientations.clear();
+      await tester.ensureVisible(find.byKey(const ValueKey('start_game_button')));
+      await tester.tap(find.byKey(const ValueKey('start_game_button')));
+      tester.view.physicalSize = const Size(844, 390);
       await tester.pumpAndSettle();
 
       expect(
@@ -148,12 +161,21 @@ void main() {
         ),
         isTrue,
       );
-      expect(find.byKey(const ValueKey('start_game_button')), findsOneWidget);
 
-      // Simulate Android system Back button (Navigator.maybePop / PopScope).
+      // Simulate Android system Back button from Match -> restores portraitUp!
       recordedOrientations.clear();
       tester.view.physicalSize = const Size(390, 844);
       final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      await navigator.maybePop();
+      await tester.pumpAndSettle();
+      expect(
+        recordedOrientations.any(
+          (list) => list.contains('DeviceOrientation.portraitUp'),
+        ),
+        isTrue,
+      );
+
+      // Pop from Portrait Lobby back to Hub -> stays portraitUp!
       await navigator.maybePop();
       await tester.pumpAndSettle();
 

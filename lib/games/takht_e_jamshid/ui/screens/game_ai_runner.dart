@@ -58,9 +58,9 @@ class GameAiRunner {
 
     if (game.phase == GamePhase.openingRoll) {
       // Fair opening roll: wait until the human rolls first, then AI rolls
-      // after a short natural pause (~500 ms).
+      // after a natural human-like pause (~950 ms).
       if (game.pendingHumanOpeningDie == null) return;
-      _timer = Timer(const Duration(milliseconds: 500), () {
+      _timer = Timer(const Duration(milliseconds: 950), () {
         if (!isMounted() || token != _sessionToken) return;
         if (game.phase != GamePhase.openingRoll ||
             game.pendingHumanOpeningDie == null) {
@@ -75,7 +75,7 @@ class GameAiRunner {
     if (game.currentPlayer != Player.black) return;
 
     if (game.phase == GamePhase.waitingForRoll) {
-      _timer = Timer(const Duration(milliseconds: 600), () {
+      _timer = Timer(const Duration(milliseconds: 1000), () {
         if (!isMounted() || token != _sessionToken) return;
         if (game.phase != GamePhase.waitingForRoll ||
             game.currentPlayer != Player.black) {
@@ -128,7 +128,7 @@ class GameAiRunner {
       return;
     }
 
-    _timer = Timer(const Duration(milliseconds: 340), () {
+    _timer = Timer(const Duration(milliseconds: 650), () {
       if (!isMounted() ||
           token != _sessionToken ||
           game.phase != GamePhase.moving) {

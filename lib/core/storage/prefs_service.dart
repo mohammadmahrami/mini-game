@@ -91,6 +91,10 @@ class PrefsService {
   static const _keySavedMenschGame = 'saved_mensch_game_v1';
   static const _keySavedConnectFourGame = 'saved_connect_four_game_v1';
   static const _keySavedOthelloGame = 'saved_othello_game_v1';
+  static const _keySavedChessGame = 'saved_chess_game_v1';
+  static const _keyAnnouncementsCache = 'announcements_cache_v1';
+  static const _keyReadAnnouncementIds = 'read_announcement_ids_v1';
+  static const _keyLastSeenVersion = 'last_seen_version_v1';
 
   Future<MatchPreferences> loadMatchPreferences() async {
     final values = await Future.wait<String?>([
@@ -401,4 +405,36 @@ class PrefsService {
 
   Future<void> clearOthelloSession() =>
       backend.writePrefString(_keySavedOthelloGame, '');
+
+  Future<void> saveChessSessionJson(String json) =>
+      backend.writePrefString(_keySavedChessGame, json);
+
+  Future<String?> loadChessSessionJson() async {
+    final raw = await backend.readPrefString(_keySavedChessGame);
+    return (raw != null && raw.trim().isNotEmpty) ? raw : null;
+  }
+
+  Future<void> clearChessSession() =>
+      backend.writePrefString(_keySavedChessGame, '');
+
+  Future<String?> loadAnnouncementsCacheJson() =>
+      backend.readPrefString(_keyAnnouncementsCache);
+
+  Future<void> saveAnnouncementsCacheJson(String json) =>
+      backend.writePrefString(_keyAnnouncementsCache, json);
+
+  Future<Set<String>> loadReadAnnouncementIds() async {
+    final raw = await backend.readPrefString(_keyReadAnnouncementIds);
+    if (raw == null || raw.trim().isEmpty) return <String>{};
+    return raw.split(',').where((e) => e.isNotEmpty).toSet();
+  }
+
+  Future<void> saveReadAnnouncementIds(Set<String> ids) =>
+      backend.writePrefString(_keyReadAnnouncementIds, ids.join(','));
+
+  Future<String?> loadLastSeenVersion() =>
+      backend.readPrefString(_keyLastSeenVersion);
+
+  Future<void> saveLastSeenVersion(String version) =>
+      backend.writePrefString(_keyLastSeenVersion, version);
 }

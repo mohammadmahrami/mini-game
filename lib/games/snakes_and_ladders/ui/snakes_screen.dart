@@ -59,7 +59,7 @@ class _SnakesGameScreenState extends State<SnakesGameScreen> {
     _aiTimer?.cancel();
     if (!mounted || _game.isGameOver) return;
     if (!_game.currentPlayer.isAi) return;
-    _aiTimer = Timer(const Duration(milliseconds: 560), () {
+    _aiTimer = Timer(const Duration(milliseconds: 950), () {
       if (!mounted || _game.isGameOver || !_game.currentPlayer.isAi) return;
       _performRoll();
     });
