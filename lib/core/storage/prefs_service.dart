@@ -92,6 +92,9 @@ class PrefsService {
   static const _keySavedConnectFourGame = 'saved_connect_four_game_v1';
   static const _keySavedOthelloGame = 'saved_othello_game_v1';
   static const _keySavedChessGame = 'saved_chess_game_v1';
+  static const _keyChessPieceStyle = 'chess_piece_style_v1';
+  static const _keyChessPieceColor = 'chess_piece_color_v1';
+  static const _keyChessBoardTheme = 'chess_board_theme_v1';
   static const _keyAnnouncementsCache = 'announcements_cache_v1';
   static const _keyReadAnnouncementIds = 'read_announcement_ids_v1';
   static const _keyLastSeenVersion = 'last_seen_version_v1';

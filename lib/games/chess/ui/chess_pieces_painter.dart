@@ -1,6 +1,7 @@
 import 'package:chess/chess.dart' as ch;
 import 'package:material_ui/material_ui.dart';
 
+import 'chess_military_painter.dart';
 import 'chess_style.dart';
 
 /// Renders a crisp, uniform, vector Chess piece using [CustomPainter] in a

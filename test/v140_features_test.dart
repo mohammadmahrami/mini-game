@@ -58,19 +58,24 @@ not-a-valid-hash  broken.apk
           {
             'name': 'takht-e-jamshid-v1.5.0-arm64-v8a.apk',
             'size': 18000000,
-            'browser_download_url': 'https://example.com/arm64.apk',
+            'browser_download_url':
+                'https://github.com/mohammadmahrami/mini-game/releases/download/v1.5.0/takht-e-jamshid-v1.5.0-arm64-v8a.apk',
           },
           {
             'name': 'checksums.txt',
             'size': 210,
-            'browser_download_url': 'https://example.com/checksums.txt',
+            'browser_download_url':
+                'https://github.com/mohammadmahrami/mini-game/releases/download/v1.5.0/checksums.txt',
           },
         ],
       };
 
       final info = ReleaseUpdateInfo.fromGitHubJson(json);
       expect(info, isNotNull);
-      expect(info!.checksumsUrl, 'https://example.com/checksums.txt');
+      expect(
+        info!.checksumsUrl,
+        'https://github.com/mohammadmahrami/mini-game/releases/download/v1.5.0/checksums.txt',
+      );
       expect(info.apkFileName, 'takht-e-jamshid-v1.5.0-arm64-v8a.apk');
     });
   });

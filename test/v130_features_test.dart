@@ -43,12 +43,14 @@ void main() {
           {
             'name': 'takht-e-jamshid-v1.4.0-armeabi-v7a.apk',
             'size': 15000000,
-            'browser_download_url': 'https://example.com/v7a.apk',
+            'browser_download_url':
+                'https://github.com/mohammadmahrami/mini-game/releases/download/v1.4.0/takht-e-jamshid-v1.4.0-armeabi-v7a.apk',
           },
           {
             'name': 'takht-e-jamshid-v1.4.0-arm64-v8a.apk',
             'size': 17200000,
-            'browser_download_url': 'https://example.com/arm64.apk',
+            'browser_download_url':
+                'https://github.com/mohammadmahrami/mini-game/releases/download/v1.4.0/takht-e-jamshid-v1.4.0-arm64-v8a.apk',
           },
         ],
       };
@@ -60,7 +62,10 @@ void main() {
       expect(arm64Info, isNotNull);
       expect(arm64Info!.version, const SemVer(1, 4, 0));
       expect(arm64Info.apkFileName, 'takht-e-jamshid-v1.4.0-arm64-v8a.apk');
-      expect(arm64Info.apkUrl, 'https://example.com/arm64.apk');
+      expect(
+        arm64Info.apkUrl,
+        'https://github.com/mohammadmahrami/mini-game/releases/download/v1.4.0/takht-e-jamshid-v1.4.0-arm64-v8a.apk',
+      );
 
       final v7aInfo = ReleaseUpdateInfo.fromGitHubJson(
         sampleJson,

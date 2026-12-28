@@ -237,8 +237,9 @@ void main() {
       await tester
           .tap(find.byKey(const ValueKey('chess_piece_color_gold_navy')));
       await tester.pumpAndSettle();
-      await tester
-          .tap(find.byKey(const ValueKey('chess_board_theme_turquoise')));
+      final turquoiseKey = const ValueKey('chess_board_theme_turquoise');
+      await tester.ensureVisible(find.byKey(turquoiseKey));
+      await tester.tap(find.byKey(turquoiseKey));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const ValueKey('chess_style_done_button')));

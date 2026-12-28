@@ -258,7 +258,7 @@ class ChessGameController {
 
   /// Standard material score advantage for [color] (positive if ahead).
   int materialAdvantageFor(ch.Color color) {
-    const weights = <ch.PieceType, int>{
+    final weights = <ch.PieceType, int>{
       ch.PieceType.QUEEN: 9,
       ch.PieceType.ROOK: 5,
       ch.PieceType.BISHOP: 3,
