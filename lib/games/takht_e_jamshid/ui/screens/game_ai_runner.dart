@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show VoidCallback, compute;
 
+import '../../../../core/ai/ai_pacing.dart';
 import '../../engine/engine.dart';
 
 /// Manages automated AI turn pacing, opening roll, Isolate computation for Hard
@@ -58,9 +59,9 @@ class GameAiRunner {
 
     if (game.phase == GamePhase.openingRoll) {
       // Fair opening roll: wait until the human rolls first, then AI rolls
-      // after a natural human-like pause (~950 ms).
+      // after a natural human-like pause (~1.25s - 1.65s).
       if (game.pendingHumanOpeningDie == null) return;
-      _timer = Timer(const Duration(milliseconds: 950), () {
+      _timer = Timer(AiPacing.backgammonOpeningRoll(), () {
         if (!isMounted() || token != _sessionToken) return;
         if (game.phase != GamePhase.openingRoll ||
             game.pendingHumanOpeningDie == null) {
@@ -75,7 +76,7 @@ class GameAiRunner {
     if (game.currentPlayer != Player.black) return;
 
     if (game.phase == GamePhase.waitingForRoll) {
-      _timer = Timer(const Duration(milliseconds: 1000), () {
+      _timer = Timer(AiPacing.backgammonRoll(), () {
         if (!isMounted() || token != _sessionToken) return;
         if (game.phase != GamePhase.waitingForRoll ||
             game.currentPlayer != Player.black) {
@@ -128,7 +129,7 @@ class GameAiRunner {
       return;
     }
 
-    _timer = Timer(const Duration(milliseconds: 650), () {
+    _timer = Timer(AiPacing.backgammonMove(), () {
       if (!isMounted() ||
           token != _sessionToken ||
           game.phase != GamePhase.moving) {

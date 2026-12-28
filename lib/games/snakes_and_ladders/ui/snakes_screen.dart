@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/ai/ai_pacing.dart';
 import '../../../core/haptics/haptics_service.dart';
 import '../../../core/l10n/app_l10n.dart';
 import '../../../core/sound/sound_service.dart';
@@ -59,7 +60,7 @@ class _SnakesGameScreenState extends State<SnakesGameScreen> {
     _aiTimer?.cancel();
     if (!mounted || _game.isGameOver) return;
     if (!_game.currentPlayer.isAi) return;
-    _aiTimer = Timer(const Duration(milliseconds: 950), () {
+    _aiTimer = Timer(AiPacing.snakesRoll(), () {
       if (!mounted || _game.isGameOver || !_game.currentPlayer.isAi) return;
       _performRoll();
     });

@@ -2,6 +2,15 @@
   "schema": "mini-game-announcements-v1",
   "announcements": [
     {
+      "id": "v2.1.0-launch",
+      "date": "2026-12-28",
+      "tag": "v2.1.0",
+      "titleFa": "نسخه 2.1.0 منتشر شد: مهره‌های نظامی شطرنج + امنیت و هوش انسان‌نما!",
+      "titleEn": "v2.1.0 Released: Military Chess Set, Styles, Security & Human-like AI!",
+      "bodyFa": "مهره‌های یکدست و مجسمه‌ای شطرنج مدل نظامی (در کنار کلاسیک، مدرن و سلطنتی)، 5 ترکیب رنگ مهره و 5 طرح صفحه، انیمیشن حرکت، انتخاب رنگ سفید/مشکی، کتابچه شروع بازی، دکمه راهنما، سرعت طبیعی‌تر هوش مصنوعی و سخت‌سازی امنیتی اضافه شد.",
+      "bodyEn": "Sculpted Military chess pieces (plus Classic, Modern & Royal), 5 piece color sets, 5 modern board themes, smooth move animations, White/Black/Random side choice, offline opening book, Hint button, human-like AI pacing, and updater security hardening."
+    },
+    {
       "id": "v2.0.0-launch",
       "date": "2026-12-27",
       "tag": "v2.0.0",

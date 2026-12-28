@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/ai/ai_pacing.dart';
 import '../../../core/haptics/haptics_service.dart';
 import '../../../core/l10n/app_l10n.dart';
 import '../../../core/sound/sound_service.dart';
@@ -61,7 +62,7 @@ class _MenschGameScreenState extends State<MenschGameScreen> {
     if (!_game.currentPlayer.isAi) return;
 
     if (_game.phase == MenschPhase.waitingForRoll) {
-      _aiTimer = Timer(const Duration(milliseconds: 950), () {
+      _aiTimer = Timer(AiPacing.menschRoll(), () {
         if (!mounted ||
             _game.isGameOver ||
             !_game.currentPlayer.isAi ||
@@ -71,7 +72,7 @@ class _MenschGameScreenState extends State<MenschGameScreen> {
         _handleRoll();
       });
     } else if (_game.phase == MenschPhase.selectingPawn) {
-      _aiTimer = Timer(const Duration(milliseconds: 650), () {
+      _aiTimer = Timer(AiPacing.menschMove(), () {
         if (!mounted ||
             _game.isGameOver ||
             !_game.currentPlayer.isAi ||

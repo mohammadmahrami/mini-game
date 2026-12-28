@@ -4,9 +4,13 @@ import '../../../core/l10n/app_l10n.dart';
 import '../../../core/storage/prefs_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../engine/chess_engine.dart';
+import 'chess_board_widget.dart';
 import 'chess_screen.dart';
+import 'chess_style.dart';
+import 'chess_style_sheet.dart';
 
-/// Portrait entry/lobby screen for Chess («شطرنج»).
+/// Portrait entry/lobby screen for Chess («شطرنج») with live board & piece
+/// customization preview.
 class ChessEntryScreen extends StatefulWidget {
   const ChessEntryScreen({super.key});
 
@@ -17,12 +21,15 @@ class ChessEntryScreen extends StatefulWidget {
 class _ChessEntryScreenState extends State<ChessEntryScreen> {
   bool _vsAi = true;
   ChessDifficulty _difficulty = ChessDifficulty.medium;
+  ChessColorChoice _colorChoice = ChessColorChoice.white;
   ChessGameController? _saved;
+  ChessVisualSettings _visualSettings = const ChessVisualSettings();
 
   @override
   void initState() {
     super.initState();
     _loadSaved();
+    _loadVisualSettings();
   }
 
   Future<void> _loadSaved() async {
@@ -32,17 +39,56 @@ class _ChessEntryScreenState extends State<ChessEntryScreen> {
     setState(() => _saved = ctrl);
   }
 
+  Future<void> _loadVisualSettings() async {
+    final styleKey = await PrefsService.instance.loadChessPieceStyleKey();
+    final colorKey = await PrefsService.instance.loadChessPieceColorKey();
+    final boardKey = await PrefsService.instance.loadChessBoardThemeKey();
+    if (!mounted) return;
+    setState(() {
+      _visualSettings = ChessVisualSettings(
+        pieceStyle: ChessPieceStyle.fromStorageKey(styleKey),
+        pieceColorSet: ChessPieceColorSet.fromStorageKey(colorKey),
+        boardTheme: ChessBoardTheme.fromStorageKey(boardKey),
+      );
+    });
+  }
+
+  void _saveVisualSettings(ChessVisualSettings next) {
+    setState(() => _visualSettings = next);
+    PrefsService.instance.saveChessPieceStyleKey(next.pieceStyle.storageKey);
+    PrefsService.instance.saveChessPieceColorKey(next.pieceColorSet.storageKey);
+    PrefsService.instance.saveChessBoardThemeKey(next.boardTheme.storageKey);
+  }
+
+  Future<void> _openStylePicker() async {
+    await showChessStyleSheet(
+      context,
+      initial: _visualSettings,
+      onChanged: _saveVisualSettings,
+    );
+  }
+
   Future<void> _openGame(ChessGameController ctrl) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ChessGameScreen(controller: ctrl),
+        builder: (_) => ChessGameScreen(
+          controller: ctrl,
+          initialVisualSettings: _visualSettings,
+        ),
       ),
     );
-    if (mounted) _loadSaved();
+    if (mounted) {
+      _loadSaved();
+      _loadVisualSettings();
+    }
   }
 
   void _startNew() {
-    final ctrl = ChessGameController(vsAi: _vsAi, difficulty: _difficulty);
+    final ctrl = ChessGameController(
+      vsAi: _vsAi,
+      difficulty: _difficulty,
+      humanColor: _vsAi ? _colorChoice.resolve() : ChessColorChoice.white.resolve(),
+    );
     PrefsService.instance.saveChessSessionJson(ctrl.encodeJson());
     _openGame(ctrl);
   }
@@ -102,6 +148,74 @@ class _ChessEntryScreenState extends State<ChessEntryScreen> {
               ),
               const SizedBox(height: 16),
             ],
+            // Live board & piece style card
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: c.surface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: c.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.palette_rounded,
+                          size: 18, color: c.accentStrong),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          en ? 'Board & Piece Style' : 'استایل مهره و صفحه',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.bold,
+                            color: c.textPrimary,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        key: const ValueKey('chess_lobby_style_button'),
+                        onPressed: _openStylePicker,
+                        child: Text(en ? 'Customize' : 'تغییر'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  InkWell(
+                    onTap: _openStylePicker,
+                    borderRadius: BorderRadius.circular(14),
+                    child: ChessStylePreviewStrip(settings: _visualSettings),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      _MetaPill(
+                        label: en
+                            ? _visualSettings.pieceStyle.labelEn
+                            : _visualSettings.pieceStyle.labelFa,
+                        colors: c,
+                      ),
+                      _MetaPill(
+                        label: en
+                            ? _visualSettings.pieceColorSet.labelEn
+                            : _visualSettings.pieceColorSet.labelFa,
+                        colors: c,
+                      ),
+                      _MetaPill(
+                        label: en
+                            ? _visualSettings.boardTheme.labelEn
+                            : _visualSettings.boardTheme.labelFa,
+                        colors: c,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -145,6 +259,35 @@ class _ChessEntryScreenState extends State<ChessEntryScreen> {
                     ],
                   ),
                   if (_vsAi) ...[
+                    const SizedBox(height: 14),
+                    Text(
+                      en ? 'Your Color' : 'رنگ مهره شما',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.bold,
+                        color: c.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        for (final choice in ChessColorChoice.values)
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 3),
+                              child: ChoiceChip(
+                                key: ValueKey('chess_side_${choice.storageKey}'),
+                                label: Center(
+                                  child: Text(en ? choice.labelEn : choice.labelFa),
+                                ),
+                                selected: _colorChoice == choice,
+                                onSelected: (_) =>
+                                    setState(() => _colorChoice = choice),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                     const SizedBox(height: 14),
                     Text(
                       en ? 'AI Difficulty' : 'سطح هوش مصنوعی',
@@ -195,6 +338,32 @@ class _ChessEntryScreenState extends State<ChessEntryScreen> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MetaPill extends StatelessWidget {
+  const _MetaPill({required this.label, required this.colors});
+
+  final String label;
+  final AppResolvedColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: colors.accent.withValues(alpha: colors.isDark ? 0.16 : 0.10),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: colors.textMuted,
         ),
       ),
     );

@@ -80,7 +80,14 @@ class MainActivity : FlutterActivity() {
                         result.error("INVALID_ARG", "APK path is empty", null)
                         return@setMethodCallHandler
                     }
-                    val apkFile = File(filePath)
+                    val updatesDir = File(cacheDir, "updates").canonicalFile
+                    val apkFile = File(filePath).canonicalFile
+                    if (!apkFile.path.startsWith(updatesDir.path + File.separator) ||
+                        !apkFile.name.endsWith(".apk", ignoreCase = true)
+                    ) {
+                        result.error("INVALID_PATH", "APK path must reside inside updates cache", null)
+                        return@setMethodCallHandler
+                    }
                     if (!apkFile.exists()) {
                         result.error("NOT_FOUND", "APK file does not exist", null)
                         return@setMethodCallHandler

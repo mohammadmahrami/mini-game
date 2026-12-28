@@ -417,6 +417,24 @@ class PrefsService {
   Future<void> clearChessSession() =>
       backend.writePrefString(_keySavedChessGame, '');
 
+  Future<String?> loadChessPieceStyleKey() =>
+      backend.readPrefString(_keyChessPieceStyle);
+
+  Future<void> saveChessPieceStyleKey(String key) =>
+      backend.writePrefString(_keyChessPieceStyle, key);
+
+  Future<String?> loadChessPieceColorKey() =>
+      backend.readPrefString(_keyChessPieceColor);
+
+  Future<void> saveChessPieceColorKey(String key) =>
+      backend.writePrefString(_keyChessPieceColor, key);
+
+  Future<String?> loadChessBoardThemeKey() =>
+      backend.readPrefString(_keyChessBoardTheme);
+
+  Future<void> saveChessBoardThemeKey(String key) =>
+      backend.writePrefString(_keyChessBoardTheme, key);
+
   Future<String?> loadAnnouncementsCacheJson() =>
       backend.readPrefString(_keyAnnouncementsCache);
 

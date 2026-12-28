@@ -224,11 +224,11 @@ void main() {
       expect(game.currentPlayer, Player.black);
       expect(game.phase, GamePhase.waitingForRoll);
 
-      // Advance past the 1000ms human-like roll pause + move animation delays.
-      await tester.pump(const Duration(milliseconds: 1100));
+      // Advance past the human-like roll pause (1.3s - 1.8s) + move delays (0.9s - 1.4s).
+      await tester.pump(const Duration(milliseconds: 1900));
       expect(game.rolledDice.length, 2);
 
-      await tester.pump(const Duration(milliseconds: 3500));
+      await tester.pump(const Duration(milliseconds: 6500));
       await tester.pumpAndSettle();
 
       // AI should have finished its turn automatically and handed turn back to White.
@@ -272,20 +272,20 @@ void main() {
 
       expect(game.phase, GamePhase.openingRoll);
       // AI must NOT roll before the human taps!
-      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pump(const Duration(milliseconds: 900));
       expect(game.pendingHumanOpeningDie, isNull);
       expect(game.lastOpeningRoll, isNull);
 
-      // Human taps opening roll first; after ~950ms AI resolves its die.
+      // Human taps opening roll first; after ~1.25s - 1.65s AI resolves its die.
       await tester.tap(find.byKey(const ValueKey('opening_roll_button')));
       await tester.pump();
       expect(game.pendingHumanOpeningDie, isNotNull);
 
-      await tester.pump(const Duration(milliseconds: 1050));
+      await tester.pump(const Duration(milliseconds: 1800));
       expect(game.lastOpeningRoll, isNotNull);
 
       // Pump past any follow-up timers and dispose cleanly without error.
-      await tester.pump(const Duration(milliseconds: 4000));
+      await tester.pump(const Duration(milliseconds: 6500));
       await tester.pumpWidget(const SizedBox.shrink());
     });
   });

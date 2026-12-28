@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/ai/ai_pacing.dart';
 import '../../../core/haptics/haptics_service.dart';
 import '../../../core/l10n/app_l10n.dart';
 import '../../../core/sound/sound_service.dart';
@@ -59,7 +60,7 @@ class _ConnectFourGameScreenState extends State<ConnectFourGameScreen> {
     if (!mounted || !_game.vsAi || _game.isGameOver) return;
     if (_game.currentPlayer != C4Player.two) return;
     setState(() => _aiThinking = true);
-    _aiTimer = Timer(const Duration(milliseconds: 850), () {
+    _aiTimer = Timer(AiPacing.connectFourMove(), () {
       if (!mounted || _game.isGameOver || _game.currentPlayer != C4Player.two) {
         return;
       }

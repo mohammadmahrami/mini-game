@@ -308,6 +308,21 @@ class ReleaseUpdateInfo {
   /// Optional download URL of `checksums.txt` attached to the GitHub Release.
   final String? checksumsUrl;
 
+  /// Validates that [rawUrl] is a strict HTTPS URL (optionally restricted to
+  /// trusted GitHub release/asset hosts).
+  static bool isTrustedHttpsUrl(String? rawUrl, {bool restrictToGitHub = true}) {
+    if (rawUrl == null || rawUrl.trim().isEmpty) return false;
+    final uri = Uri.tryParse(rawUrl.trim());
+    if (uri == null || uri.scheme.toLowerCase() != 'https' || uri.host.isEmpty) {
+      return false;
+    }
+    if (!restrictToGitHub) return true;
+    final host = uri.host.toLowerCase();
+    return host == 'github.com' ||
+        host == 'api.github.com' ||
+        host.endsWith('.githubusercontent.com');
+  }
+
   /// Parses GitHub's `/releases/latest` JSON payload and selects the best
   /// matching APK asset for [preferredAbis] plus `checksums.txt` if present.
   static ReleaseUpdateInfo? fromGitHubJson(
@@ -328,7 +343,7 @@ class ReleaseUpdateInfo {
       if (item is Map<String, dynamic>) {
         final name = (item['name'] as String?)?.toLowerCase() ?? '';
         final url = (item['browser_download_url'] as String?) ?? '';
-        if (url.isEmpty) continue;
+        if (!isTrustedHttpsUrl(url)) continue;
         if (name == 'checksums.txt') {
           checksumsUrl = url;
         } else if (name.endsWith('.apk')) {
@@ -353,8 +368,10 @@ class ReleaseUpdateInfo {
     chosen ??= apkAssets.first;
 
     final body = (json['body'] as String?)?.trim() ?? '';
-    final htmlUrl =
-        (json['html_url'] as String?) ?? AppConfig.latestReleaseWebUrl;
+    final rawHtmlUrl = json['html_url'] as String?;
+    final htmlUrl = isTrustedHttpsUrl(rawHtmlUrl)
+        ? rawHtmlUrl!
+        : AppConfig.latestReleaseWebUrl;
 
     return ReleaseUpdateInfo(
       tagName: tagName,

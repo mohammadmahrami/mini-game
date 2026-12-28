@@ -85,7 +85,7 @@ void main() {
       final raw = File('announcements.json').readAsStringSync();
       final items = AnnouncementItem.parseList(raw);
       expect(items.length, greaterThanOrEqualTo(2));
-      expect(items.first.id, 'v2.0.0-launch');
+      expect(items.any((e) => e.id == 'v2.0.0-launch'), isTrue);
       expect(items.first.title(isEn: false), isNotEmpty);
       expect(items.first.title(isEn: true), isNotEmpty);
 

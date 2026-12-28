@@ -13,6 +13,9 @@ const _updaterChannel = MethodChannel('com.takhteh.persian_backgammon/updater');
 
 const int _parallelConnections = 4;
 const int _minParallelSizeBytes = 512 * 1024; // 512 KB
+const int _maxReleaseJsonBytes = 512 * 1024; // 512 KB
+const int _maxChecksumsBytes = 128 * 1024; // 128 KB
+const int _maxApkBytes = 150 * 1024 * 1024; // 150 MB
 
 bool get isInAppUpdateSupported => Platform.isAndroid;
 
@@ -35,20 +38,39 @@ Future<Map<String, dynamic>?> fetchDeviceUpdateInfo() async {
   }
 }
 
+Future<String?> _readCappedUtf8(
+  HttpClientResponse response, {
+  required int maxBytes,
+  required Duration timeout,
+}) async {
+  if (response.contentLength > maxBytes) return null;
+  final bytes = <int>[];
+  await for (final chunk in response.timeout(timeout)) {
+    if (bytes.length + chunk.length > maxBytes) return null;
+    bytes.addAll(chunk);
+  }
+  return utf8.decode(bytes);
+}
+
 Future<Map<String, dynamic>?> fetchLatestReleaseJson({
   Duration timeout = const Duration(seconds: 5),
 }) async {
+  final uri = Uri.tryParse(AppConfig.latestReleaseApiUrl);
+  if (!ReleaseUpdateInfo.isTrustedHttpsUrl(uri?.toString())) return null;
   final client = HttpClient()..connectionTimeout = timeout;
   try {
-    final request = await client
-        .getUrl(Uri.parse(AppConfig.latestReleaseApiUrl))
-        .timeout(timeout);
+    final request = await client.getUrl(uri!).timeout(timeout);
     request.headers.set(HttpHeaders.userAgentHeader, 'MiniGame-App');
     request.headers
         .set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
     final response = await request.close().timeout(timeout);
     if (response.statusCode != 200) return null;
-    final body = await response.transform(utf8.decoder).join().timeout(timeout);
+    final body = await _readCappedUtf8(
+      response,
+      maxBytes: _maxReleaseJsonBytes,
+      timeout: timeout,
+    );
+    if (body == null) return null;
     final decoded = jsonDecode(body);
     return decoded is Map<String, dynamic> ? decoded : null;
   } catch (_) {
@@ -62,13 +84,18 @@ Future<String?> _fetchTextFile(
   String url, {
   Duration timeout = const Duration(seconds: 8),
 }) async {
+  if (!ReleaseUpdateInfo.isTrustedHttpsUrl(url)) return null;
   final client = HttpClient()..connectionTimeout = timeout;
   try {
     final request = await client.getUrl(Uri.parse(url)).timeout(timeout);
     request.headers.set(HttpHeaders.userAgentHeader, 'MiniGame-App');
     final response = await request.close().timeout(timeout);
     if (response.statusCode != 200) return null;
-    return await response.transform(utf8.decoder).join().timeout(timeout);
+    return await _readCappedUtf8(
+      response,
+      maxBytes: _maxChecksumsBytes,
+      timeout: timeout,
+    );
   } finally {
     client.close(force: true);
   }
@@ -97,6 +124,9 @@ Future<_ProbeResult> _probeDownloadTarget(
   const maxRedirects = 8;
 
   for (var hop = 0; hop < maxRedirects; hop++) {
+    if (currentUri.scheme.toLowerCase() != 'https') {
+      throw const HttpException('Redirect downgraded from HTTPS; aborted.');
+    }
     final req = await client.openUrl('HEAD', currentUri);
     req.followRedirects = false;
     req.headers.set(HttpHeaders.userAgentHeader, 'MiniGame-App');
@@ -107,7 +137,11 @@ Future<_ProbeResult> _probeDownloadTarget(
     if (res.isRedirect) {
       final location = res.headers.value(HttpHeaders.locationHeader);
       if (location != null && location.isNotEmpty) {
-        currentUri = currentUri.resolve(location);
+        final nextUri = currentUri.resolve(location);
+        if (nextUri.scheme.toLowerCase() != 'https') {
+          throw const HttpException('Non-HTTPS redirect blocked.');
+        }
+        currentUri = nextUri;
         continue;
       }
     }
@@ -207,6 +241,11 @@ Future<void> _downloadParallelRanges({
           final sink = partFile.openWrite();
           try {
             await for (final chunk in res) {
+              if (partBytes + chunk.length > range.length) {
+                throw HttpException(
+                  'Part $i exceeded expected length (${range.length})',
+                );
+              }
               sink.add(chunk);
               partBytes += chunk.length;
               totalReceived += chunk.length;
@@ -267,12 +306,19 @@ Future<void> _downloadSingleStream({
   required File targetFile,
   required void Function(DownloadProgress progress) onProgress,
 }) async {
+  if (targetUri.scheme.toLowerCase() != 'https') {
+    throw const HttpException('Non-HTTPS download blocked.');
+  }
   final request = await client.getUrl(targetUri);
   request.headers.set(HttpHeaders.userAgentHeader, 'MiniGame-App');
   request.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
   final response = await request.close();
   if (response.statusCode != 200) {
     throw HttpException('خطا در دانلود فایل (کد ${response.statusCode})');
+  }
+  if (response.contentLength > _maxApkBytes) {
+    await response.drain<void>();
+    throw const HttpException('حجم فایل دانلود بیش از حد مجاز است.');
   }
 
   final totalBytes =
@@ -284,6 +330,9 @@ Future<void> _downloadSingleStream({
   final sink = targetFile.openWrite();
   try {
     await for (final chunk in response) {
+      if (received + chunk.length > _maxApkBytes) {
+        throw const HttpException('حجم فایل دانلود بیش از حد مجاز است.');
+      }
       sink.add(chunk);
       received += chunk.length;
       final update = throttler.record(
@@ -319,6 +368,12 @@ Future<InstallAttemptResult> downloadAndInstallApk(
   required void Function(DownloadProgress progress) onProgress,
   void Function(String phaseMessage)? onPhaseChanged,
 }) async {
+  if (!ReleaseUpdateInfo.isTrustedHttpsUrl(info.apkUrl)) {
+    throw const ChecksumMismatchException(
+      'خطای امنیتی: آدرس دانلود معتبر و امن (HTTPS) نیست.',
+    );
+  }
+
   final devInfo = await fetchDeviceUpdateInfo();
   final cachePath = devInfo?['cacheDir'] as String?;
   if (cachePath == null || cachePath.isEmpty) {

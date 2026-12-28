@@ -21,29 +21,72 @@ enum ChessDifficulty {
   }
 }
 
+/// Player side preference when starting a match against AI.
+enum ChessColorChoice {
+  white('white', 'سفید', 'White'),
+  black('black', 'مشکی', 'Black'),
+  random('random', 'تصادفی', 'Random');
+
+  const ChessColorChoice(this.storageKey, this.labelFa, this.labelEn);
+  final String storageKey;
+  final String labelFa;
+  final String labelEn;
+
+  ch.Color resolve({Random? random}) {
+    if (this == ChessColorChoice.white) return ch.Color.WHITE;
+    if (this == ChessColorChoice.black) return ch.Color.BLACK;
+    return (random ?? Random()).nextBool() ? ch.Color.WHITE : ch.Color.BLACK;
+  }
+}
+
 /// Pure Dart Chess controller wrapping the battle-tested `chess` package
 /// (castling, en passant, promotion, check, checkmate, stalemate, draws).
 class ChessGameController {
   ChessGameController({
     this.vsAi = true,
     this.difficulty = ChessDifficulty.medium,
+    this.humanColor = ch.Color.WHITE,
     String? initialFen,
   }) : _chess = initialFen != null ? ch.Chess.fromFEN(initialFen) : ch.Chess();
 
   factory ChessGameController.fromJson(Map<String, dynamic> json) {
+    final rawHuman = json['humanColor'] as String?;
+    final humanColor = rawHuman == 'b' ? ch.Color.BLACK : ch.Color.WHITE;
+    final rawFen = json['fen'];
+    final fen = (rawFen is String && rawFen.trim().isNotEmpty && rawFen.length <= 200)
+        ? rawFen.trim()
+        : null;
     final ctrl = ChessGameController(
       vsAi: (json['vsAi'] as bool?) ?? true,
       difficulty:
           ChessDifficulty.fromStorageKey(json['difficulty'] as String?),
-      initialFen: json['fen'] as String?,
+      humanColor: humanColor,
+      initialFen: fen,
     );
-    ctrl._lastFrom = json['lastFrom'] as String?;
-    ctrl._lastTo = json['lastTo'] as String?;
+    final lf = json['lastFrom'];
+    final lt = json['lastTo'];
+    ctrl._lastFrom = _isValidSquare(lf) ? lf as String : null;
+    ctrl._lastTo = _isValidSquare(lt) ? lt as String : null;
+    final rawUci = json['uciHistory'];
+    if (rawUci is List && rawUci.length <= 400) {
+      for (final item in rawUci) {
+        if (item is String && item.length >= 4 && item.length <= 5) {
+          ctrl._uciHistory.add(item);
+        }
+      }
+    }
     return ctrl;
   }
 
+  static bool _isValidSquare(Object? value) {
+    if (value is! String || value.length != 2) return false;
+    final f = value.codeUnitAt(0);
+    final r = value.codeUnitAt(1);
+    return f >= 97 && f <= 104 && r >= 49 && r <= 56;
+  }
+
   static ChessGameController? tryDecodeJson(String? raw) {
-    if (raw == null || raw.trim().isEmpty) return null;
+    if (raw == null || raw.trim().isEmpty || raw.length > 16384) return null;
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map<String, dynamic>) return null;
@@ -57,15 +100,20 @@ class ChessGameController {
 
   final bool vsAi;
   final ChessDifficulty difficulty;
+  ch.Color humanColor;
   final ch.Chess _chess;
   final List<(String?, String?)> _lastMoveStack = [];
+  final List<String> _uciHistory = [];
 
   String? _lastFrom;
   String? _lastTo;
 
   String get fen => _chess.fen;
   ch.Color get turn => _chess.turn;
+  ch.Color get aiColor =>
+      humanColor == ch.Color.WHITE ? ch.Color.BLACK : ch.Color.WHITE;
   bool get isWhiteTurn => _chess.turn == ch.Color.WHITE;
+  bool get isHumanTurn => !vsAi || _chess.turn == humanColor;
   bool get inCheck => _chess.in_check;
   bool get inCheckmate => _chess.in_checkmate;
   bool get inStalemate => _chess.in_stalemate;
@@ -74,6 +122,9 @@ class ChessGameController {
       _chess.in_threefold_repetition ||
       _chess.insufficient_material;
   bool get isGameOver => _chess.game_over;
+
+  /// Copy of played UCI moves (e.g. `['e2e4', 'c7c5']`) used for opening book.
+  List<String> get uciHistory => List.unmodifiable(_uciHistory);
 
   /// Winner color on checkmate, or `null` on ongoing game or draw.
   ch.Color? get winner {
@@ -84,6 +135,8 @@ class ChessGameController {
   String? get lastFrom => _lastFrom;
   String? get lastTo => _lastTo;
   bool get canUndo => _chess.history.isNotEmpty && !isGameOver;
+  int get halfMoveCount => _chess.history.length;
+  int get allLegalMoveCount => isGameOver ? 0 : _chess.moves().length;
 
   ch.Piece? pieceAt(String square) => _chess.get(square);
 
@@ -137,17 +190,18 @@ class ChessGameController {
     final ok = _chess.move(moveMap);
     if (!ok) return false;
     _lastMoveStack.add((_lastFrom, _lastTo));
+    _uciHistory.add('$from$to${promotion ?? ''}');
     _lastFrom = from;
     _lastTo = to;
     return true;
   }
 
-  /// Undoes the last move (or pair of moves when vs AI and on White's turn).
+  /// Undoes the last move (or pair of moves when vs AI and on the human's turn).
   bool undo({bool undoPairIfVsAi = true}) {
     if (_chess.history.isEmpty) return false;
     final steps = (undoPairIfVsAi &&
             vsAi &&
-            _chess.turn == ch.Color.WHITE &&
+            _chess.turn == humanColor &&
             _chess.history.length >= 2)
         ? 2
         : 1;
@@ -156,6 +210,9 @@ class ChessGameController {
       final prev = _chess.undo();
       if (prev == null) break;
       undoneAny = true;
+      if (_uciHistory.isNotEmpty) {
+        _uciHistory.removeLast();
+      }
       if (_lastMoveStack.isNotEmpty) {
         final pair = _lastMoveStack.removeLast();
         _lastFrom = pair.$1;
@@ -199,9 +256,42 @@ class ChessGameController {
     return captured;
   }
 
-  void reset() {
+  /// Standard material score advantage for [color] (positive if ahead).
+  int materialAdvantageFor(ch.Color color) {
+    const weights = <ch.PieceType, int>{
+      ch.PieceType.QUEEN: 9,
+      ch.PieceType.ROOK: 5,
+      ch.PieceType.BISHOP: 3,
+      ch.PieceType.KNIGHT: 3,
+      ch.PieceType.PAWN: 1,
+    };
+    var whiteScore = 0;
+    var blackScore = 0;
+    for (var rank = 1; rank <= 8; rank++) {
+      for (var f = 0; f < 8; f++) {
+        final sq = '${String.fromCharCode(97 + f)}$rank';
+        final p = _chess.get(sq);
+        if (p == null || p.type == ch.PieceType.KING) continue;
+        final w = weights[p.type] ?? 0;
+        if (p.color == ch.Color.WHITE) {
+          whiteScore += w;
+        } else {
+          blackScore += w;
+        }
+      }
+    }
+    return color == ch.Color.WHITE
+        ? whiteScore - blackScore
+        : blackScore - whiteScore;
+  }
+
+  void reset({ch.Color? newHumanColor}) {
     _chess.reset();
+    if (newHumanColor != null) {
+      humanColor = newHumanColor;
+    }
     _lastMoveStack.clear();
+    _uciHistory.clear();
     _lastFrom = null;
     _lastTo = null;
   }
@@ -209,9 +299,11 @@ class ChessGameController {
   Map<String, dynamic> toJson() => {
         'vsAi': vsAi,
         'difficulty': difficulty.storageKey,
+        'humanColor': humanColor == ch.Color.BLACK ? 'b' : 'w',
         'fen': _chess.fen,
         if (_lastFrom != null) 'lastFrom': _lastFrom,
         if (_lastTo != null) 'lastTo': _lastTo,
+        if (_uciHistory.isNotEmpty) 'uciHistory': _uciHistory,
       };
 
   String encodeJson() => jsonEncode(toJson());
@@ -222,10 +314,19 @@ Map<String, String>? computeChessAiMoveInIsolate(Map<String, dynamic> args) {
   final fen = args['fen'] as String;
   final difficulty =
       ChessDifficulty.fromStorageKey(args['difficulty'] as String?);
-  return ChessAi.chooseMoveForFen(fen, difficulty: difficulty);
+  final historyRaw = args['uciHistory'];
+  final uciHistory = historyRaw is List
+      ? historyRaw.whereType<String>().toList(growable: false)
+      : const <String>[];
+  return ChessAi.chooseMoveForFen(
+    fen,
+    difficulty: difficulty,
+    uciHistory: uciHistory,
+  );
 }
 
-/// Minimax + Alpha-Beta + positional evaluation AI for Chess.
+/// Minimax + Alpha-Beta + positional evaluation AI for Chess with a compact
+/// offline opening book so early moves feel varied and natural.
 class ChessAi {
   const ChessAi._();
 
@@ -249,9 +350,73 @@ class ChessAi {
     0, 0, 0, 0, 0, 0, 0, 0,
   ];
 
+  /// Compact offline opening book keyed by space-joined UCI move sequence.
+  /// Every suggested move is verified against the legal move list before use.
+  static const Map<String, List<String>> _openingBook = {
+    // Move 1 for White
+    '': ['e2e4', 'd2d4', 'c2c4', 'g1f3'],
+    // Replies to 1. e4
+    'e2e4': ['e7e5', 'c7c5', 'e7e6', 'c7c6', 'd7d5'],
+    // Replies to 1. d4
+    'd2d4': ['d7d5', 'g8f6', 'e7e6'],
+    // Replies to 1. c4 / 1. Nf3
+    'c2c4': ['e7e5', 'g8f6', 'c7c5'],
+    'g1f3': ['d7d5', 'g8f6', 'c7c5'],
+    // Classic Open Game / Italian / Ruy Lopez
+    'e2e4 e7e5': ['g1f3', 'f1c4', 'b1c3'],
+    'e2e4 e7e5 g1f3': ['b8c6', 'g8f6'],
+    'e2e4 e7e5 g1f3 b8c6': ['f1c4', 'f1b5', 'd2d4'],
+    'e2e4 e7e5 g1f3 b8c6 f1c4': ['f8c5', 'g8f6'],
+    'e2e4 e7e5 g1f3 b8c6 f1b5': ['a7a6', 'g8f6'],
+    // Sicilian Defense
+    'e2e4 c7c5': ['g1f3', 'b1c3', 'c2c3'],
+    'e2e4 c7c5 g1f3': ['d7d6', 'b8c6', 'e7e6'],
+    'e2e4 c7c5 g1f3 d7d6': ['d2d4', 'f1b5'],
+    // French & Caro-Kann
+    'e2e4 e7e6': ['d2d4', 'g1f3'],
+    'e2e4 e7e6 d2d4': ['d7d5'],
+    'e2e4 c7c6': ['d2d4', 'b1c3'],
+    'e2e4 c7c6 d2d4': ['d7d5'],
+    // Queen's Gambit & King's Indian
+    'd2d4 d7d5': ['c2c4', 'g1f3', 'c1f4'],
+    'd2d4 d7d5 c2c4': ['e7e6', 'c7c6', 'd5c4'],
+    'd2d4 g8f6': ['c2c4', 'g1f3', 'c1f4'],
+    'd2d4 g8f6 c2c4': ['e7e6', 'g7g6', 'c7c5'],
+    // Scandinavian
+    'e2e4 d7d5': ['e4d5'],
+    'e2e4 d7d5 e4d5': ['d8d5', 'g8f6'],
+  };
+
+  /// Looks up a verified legal book move for [uciHistory], or returns `null`.
+  static Map<String, String>? lookupOpeningBook(
+    List<String> uciHistory,
+    List<Map<dynamic, dynamic>> legalMoves, {
+    Random? random,
+  }) {
+    if (uciHistory.length > 6) return null;
+    final key = uciHistory.join(' ');
+    final candidates = _openingBook[key];
+    if (candidates == null || candidates.isEmpty) return null;
+
+    final legalByUci = <String, Map<dynamic, dynamic>>{};
+    for (final m in legalMoves) {
+      final uci = '${m['from']}${m['to']}${m['promotion'] ?? ''}';
+      legalByUci[uci] = m;
+    }
+
+    final valid = <Map<dynamic, dynamic>>[
+      for (final c in candidates)
+        if (legalByUci.containsKey(c)) legalByUci[c]!,
+    ];
+    if (valid.isEmpty) return null;
+    final rng = random ?? Random();
+    return _extractMove(valid[rng.nextInt(valid.length)]);
+  }
+
   static Map<String, String>? chooseMoveForFen(
     String fen, {
     required ChessDifficulty difficulty,
+    List<String> uciHistory = const [],
     Random? random,
   }) {
     final game = ch.Chess.fromFEN(fen);
@@ -260,6 +425,13 @@ class ChessAi {
     if (moves.isEmpty) return null;
 
     final rng = random ?? Random();
+
+    // Consult the offline opening book on Medium & Hard (and 70% of Easy)
+    // so early games stay varied and human-like.
+    if (difficulty != ChessDifficulty.easy || rng.nextInt(10) < 7) {
+      final bookMove = lookupOpeningBook(uciHistory, moves, random: rng);
+      if (bookMove != null) return bookMove;
+    }
 
     if (difficulty == ChessDifficulty.easy) {
       final captures = moves.where((m) => m['captured'] != null).toList();
@@ -271,8 +443,10 @@ class ChessAi {
 
     // Order captures/promotions first for stronger alpha-beta cutoffs.
     moves.sort((a, b) {
-      final sa = (a['captured'] != null ? 10 : 0) + (a['promotion'] != null ? 8 : 0);
-      final sb = (b['captured'] != null ? 10 : 0) + (b['promotion'] != null ? 8 : 0);
+      final sa =
+          (a['captured'] != null ? 10 : 0) + (a['promotion'] != null ? 8 : 0);
+      final sb =
+          (b['captured'] != null ? 10 : 0) + (b['promotion'] != null ? 8 : 0);
       return sb.compareTo(sa);
     });
 

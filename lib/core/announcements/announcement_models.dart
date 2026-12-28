@@ -77,19 +77,19 @@ class WhatsNewGate {
   static List<String> changelogForCurrentVersion({required bool isEn}) {
     if (isEn) {
       return const [
-        'New full offline Chess game with 3-level Minimax AI on Isolate & full rules',
-        'Clean Portrait lobby for Takht-e Jamshid (rotates to Landscape only on Play)',
-        'Human-like AI thinking & move pacing across all 6 offline games',
-        'In-app Announcements bell & automatic What\'s New changelog',
-        'Smooth animated cold-start intro & staggered Hub cards',
+        'Uniform sculpted Military Chess set (default) + Classic, Modern & Royal styles',
+        '5 piece color sets & 5 modern framed board themes with live preview',
+        'Smooth sliding move animations, White/Black/Random side choice & Hint button',
+        'Offline opening book & slower, more natural human-like AI pacing across all games',
+        'Security hardening: strict HTTPS updater checks, size caps & APK path validation',
       ];
     }
     return const [
-      'بازی کامل شطرنج آفلاین با تمام قوانین و هوش مصنوعی 3 سطحی روی Isolate',
-      'لابی عمودی جدید و تمیز برای تخت جمشید (چرخیدن به افقی فقط موقع شروع بازی)',
-      'سرعت طبیعی و انسانی‌تر حرکات هوش مصنوعی در هر 6 بازی',
-      'بخش اعلان‌ها و تازه‌های برنامه در هدر Hub (بدون نیاز به سرور)',
-      'انیمیشن نرم ورود برنامه و نمایش تدریجی کارت‌های بازی',
+      'ست جدید مهره‌های مجسمه‌ای نظامی (پیش‌فرض) در کنار کلاسیک، مدرن و سلطنتی',
+      '5 ترکیب رنگ مهره و 5 طرح صفحه مدرن با پیش‌نمایش زنده',
+      'انیمیشن نرم حرکت مهره‌ها، انتخاب رنگ سفید/مشکی/تصادفی و دکمه راهنما',
+      'کتابچه شروع بازی آفلاین و سرعت طبیعی‌تر هوش مصنوعی در همه بازی‌ها',
+      'سخت‌سازی امنیتی: اجبار HTTPS در آپدیت، سقف حجم دانلود و بررسی مسیر APK',
     ];
   }
 }
