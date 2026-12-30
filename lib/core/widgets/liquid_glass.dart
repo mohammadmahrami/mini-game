@@ -201,15 +201,22 @@ class _LiquidGlassBackdropPainter extends CustomPainter {
     required bool includeIridescent,
     required double blurShadow,
   }) {
-    // Soft ambient halo beneath the glass ribbon.
+    // Soft ambient halo beneath the glass ribbon (zero-blur layered strokes for instant 120Hz).
     canvas.drawPath(
-      path.shift(const Offset(0, 14)),
+      path.shift(const Offset(0, 12)),
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
-        ..strokeWidth = width * 1.12
-        ..color = c.ribbonDeep.withValues(alpha: deepAlpha * 0.30)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, blurShadow),
+        ..strokeWidth = width * 1.28
+        ..color = c.ribbonDeep.withValues(alpha: deepAlpha * 0.10),
+    );
+    canvas.drawPath(
+      path.shift(const Offset(0, 6)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = width * 1.14
+        ..color = c.ribbonDeep.withValues(alpha: deepAlpha * 0.16),
     );
 
     // Outer saturated glass body.
@@ -243,12 +250,11 @@ class _LiquidGlassBackdropPainter extends CustomPainter {
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
           colors: [
-            Colors.white.withValues(alpha: c.isDark ? 0.10 : 0.30),
-            c.ribbonBright.withValues(alpha: brightAlpha * 0.90),
-            Colors.white.withValues(alpha: c.isDark ? 0.14 : 0.42),
+            Colors.white.withValues(alpha: c.isDark ? 0.08 : 0.24),
+            c.ribbonBright.withValues(alpha: brightAlpha * 0.78),
+            Colors.white.withValues(alpha: c.isDark ? 0.12 : 0.34),
           ],
-        ).createShader(bounds)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+        ).createShader(bounds),
     );
 
     // Subtle chromatic dispersion edge (coral/violet glint like real glass).
@@ -258,10 +264,9 @@ class _LiquidGlassBackdropPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeCap = StrokeCap.round
-          ..strokeWidth = width * 0.08
+          ..strokeWidth = width * 0.085
           ..color = c.ribbonIridescent
-              .withValues(alpha: c.isAmoled ? 0.32 : (c.isDark ? 0.42 : 0.56))
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5),
+              .withValues(alpha: c.isAmoled ? 0.28 : (c.isDark ? 0.36 : 0.48)),
       );
     }
 
@@ -292,8 +297,7 @@ class _LiquidGlassBackdropPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
         ..strokeWidth = width * 0.055
-        ..color = Colors.white.withValues(alpha: c.isDark ? 0.22 : 0.55)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
+        ..color = Colors.white.withValues(alpha: c.isDark ? 0.18 : 0.46),
     );
   }
 
@@ -305,40 +309,40 @@ class _LiquidGlassBackdropPainter extends CustomPainter {
     required double opacity,
   }) {
     final rect = Rect.fromCircle(center: center, radius: radius);
-    // Soft outer blur fill
+    // Zero-blur soft radial gradient fill (instant GPU rasterization).
     canvas.drawCircle(
       center,
-      radius,
+      radius * 1.18,
       Paint()
         ..shader = RadialGradient(
-          center: const Alignment(-0.35, -0.4),
-          radius: 0.95,
+          center: const Alignment(-0.30, -0.35),
+          radius: 0.98,
           colors: [
-            Colors.white.withValues(alpha: opacity * 0.92),
-            c.ribbonBright.withValues(alpha: opacity * (c.isDark ? 0.34 : 0.42)),
-            c.ribbonDeep.withValues(alpha: opacity * (c.isDark ? 0.16 : 0.18)),
+            Colors.white.withValues(alpha: opacity * 0.80),
+            c.ribbonBright.withValues(alpha: opacity * (c.isDark ? 0.28 : 0.36)),
+            c.ribbonDeep.withValues(alpha: opacity * (c.isDark ? 0.08 : 0.10)),
+            Colors.transparent,
           ],
-        ).createShader(rect)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur),
+          stops: const [0.0, 0.42, 0.78, 1.0],
+        ).createShader(rect),
     );
 
-    // Subtle rim highlight
+    // Subtle specular arc rim
     canvas.drawCircle(
       center,
-      radius * 0.92,
+      radius * 0.88,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0
+        ..strokeWidth = 1.6
         ..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white.withValues(alpha: opacity * 0.85),
+            Colors.white.withValues(alpha: opacity * 0.62),
             Colors.transparent,
-            Colors.white.withValues(alpha: opacity * 0.45),
+            Colors.white.withValues(alpha: opacity * 0.32),
           ],
-        ).createShader(rect)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur * 0.35),
+        ).createShader(rect),
     );
   }
 
@@ -439,18 +443,20 @@ class _LiquidGlassRimPainter extends CustomPainter {
       oldDelegate.outerWidth != outerWidth;
 }
 
-/// Sculpted 2026–2027 frosted Liquid Glass card matching the crystal-clear
-/// double-rimmed glass morphism aesthetic across Light, Dark, and AMOLED modes.
+/// Sculpted 2026–2027 Liquid Glass card tuned for locked 120Hz performance.
+/// Uses layered translucent sheen gradients + double specular rim highlights
+/// without forcing per-card offscreen [BackdropFilter] passes during scroll
+/// or animations. Pass `enableBlur: true` only on rare static focal overlays.
 class LiquidGlassCard extends StatelessWidget {
   const LiquidGlassCard({
     super.key,
     required this.child,
     this.borderRadius = 24,
     this.padding = const EdgeInsets.all(14),
-    this.blurSigma = 18,
+    this.blurSigma = 12,
     this.tintColor,
     this.borderColor,
-    this.enableBlur = true,
+    this.enableBlur = false,
   });
 
   final Widget child;
@@ -468,11 +474,16 @@ class LiquidGlassCard extends StatelessWidget {
     final radius = BorderRadius.circular(borderRadius);
 
     final topSheen = tintColor ??
-        Colors.white.withValues(alpha: isDark ? 0.12 : 0.34);
-    final midFill = Colors.white.withValues(alpha: isDark ? 0.04 : 0.12);
+        Colors.white.withValues(
+          alpha: isDark ? (enableBlur ? 0.12 : 0.15) : (enableBlur ? 0.34 : 0.56),
+        );
+    final midFill = Colors.white.withValues(
+      alpha: isDark ? (enableBlur ? 0.04 : 0.075) : (enableBlur ? 0.12 : 0.34),
+    );
     final bottomTint =
-        (isDark ? c.ribbonDeep : Colors.white)
-            .withValues(alpha: isDark ? 0.12 : 0.22);
+        (isDark ? c.surface : Colors.white).withValues(
+          alpha: isDark ? (enableBlur ? 0.24 : 0.58) : (enableBlur ? 0.22 : 0.48),
+        );
 
     final inner = CustomPaint(
       foregroundPainter: _LiquidGlassRimPainter(
@@ -495,15 +506,15 @@ class LiquidGlassCard extends StatelessWidget {
       ),
     );
 
-    final clipped = ClipRRect(
-      borderRadius: radius,
-      child: enableBlur
-          ? BackdropFilter(
+    final clipped = enableBlur
+        ? ClipRRect(
+            borderRadius: radius,
+            child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
               child: inner,
-            )
-          : inner,
-    );
+            ),
+          )
+        : inner;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -535,7 +546,7 @@ class LiquidGlassSheet extends StatelessWidget {
     super.key,
     required this.child,
     this.borderRadius = 32,
-    this.blurSigma = 28,
+    this.blurSigma = 12,
     this.padding = const EdgeInsets.fromLTRB(18, 10, 18, 18),
     this.maxHeight,
   });
@@ -599,7 +610,7 @@ class LiquidGlassSheet extends StatelessWidget {
                   ),
                 ),
               ),
-              Flexible(child: child),
+              Flexible(child: RepaintBoundary(child: child)),
             ],
           ),
         ),
@@ -694,7 +705,8 @@ class LiquidGlassInnerTile extends StatelessWidget {
 }
 
 /// Tactile circular sculpted Liquid Glass icon button with specular rim and
-/// springy scale feedback.
+/// springy scale feedback. Zero offscreen [BackdropFilter] by default for
+/// instant 120Hz responsiveness across all screens and game tables.
 class LiquidGlassIconButton extends StatefulWidget {
   const LiquidGlassIconButton({
     super.key,
@@ -740,52 +752,42 @@ class _LiquidGlassIconButtonState extends State<LiquidGlassIconButton> {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              DecoratedBox(
+              Container(
+                width: widget.size,
+                height: widget.size,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: isDark
+                        ? [
+                            Colors.white.withValues(alpha: 0.20),
+                            Colors.white.withValues(alpha: 0.08),
+                          ]
+                        : [
+                            Colors.white.withValues(alpha: 0.80),
+                            Colors.white.withValues(alpha: 0.46),
+                          ],
+                  ),
+                  border: Border.all(
+                    color: Colors.white
+                        .withValues(alpha: isDark ? 0.34 : 0.94),
+                    width: 1.25,
+                  ),
                   boxShadow: [
                     BoxShadow(
                       color: (isDark ? Colors.black : c.ribbonDeep)
-                          .withValues(alpha: isDark ? 0.30 : 0.12),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
+                          .withValues(alpha: isDark ? 0.26 : 0.10),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
                     ),
                   ],
                 ),
-                child: ClipOval(
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                    child: Container(
-                      width: widget.size,
-                      height: widget.size,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: isDark
-                              ? [
-                                  Colors.white.withValues(alpha: 0.16),
-                                  Colors.white.withValues(alpha: 0.05),
-                                ]
-                              : [
-                                  Colors.white.withValues(alpha: 0.62),
-                                  Colors.white.withValues(alpha: 0.24),
-                                ],
-                        ),
-                        border: Border.all(
-                          color: Colors.white
-                              .withValues(alpha: isDark ? 0.34 : 0.92),
-                          width: 1.25,
-                        ),
-                      ),
-                      child: Icon(
-                        widget.icon,
-                        size: widget.size * 0.50,
-                        color: iconColor,
-                      ),
-                    ),
-                  ),
+                child: Icon(
+                  widget.icon,
+                  size: widget.size * 0.50,
+                  color: iconColor,
                 ),
               ),
               if (widget.badgeCount > 0)

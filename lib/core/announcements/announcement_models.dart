@@ -77,19 +77,17 @@ class WhatsNewGate {
   static List<String> changelogForCurrentVersion({required bool isEn}) {
     if (isEn) {
       return const [
-        'New Persian Hokm (4-player team card game) with deal 5 -> choose trump -> deal 8, Kot & Hakem rotation',
-        'New offline 2048 puzzle with swipe controls, undo step, best score & save/resume',
-        'Crystal Liquid Glass 2026-2027 redesign with flowing 3D glass ribbon backdrop & new Liquid Blue theme',
-        'Frosted translucent Settings, Stats & Announcements sheets + dice color picker moved inside each dice game',
-        'Pinned favorite games, offline JSON backup/restore, Smart Hints & 120Hz Win Confetti',
+        'Fixed lag and stutter introduced in v2.2.0 across Hub, sheets, and all 8 games',
+        'Removed heavy per-card and per-button live GPU BackdropFilter blur passes for locked 120Hz smoothness',
+        'Optimized Liquid Glass ribbon backdrop, Chess piece shadows, sliding animations, Hokm hand & 2048 grid with RepaintBoundary',
+        'Kept all 8 games, features, themes, and game rules 100% intact',
       ];
     }
     return const [
-      'بازی جدید حکم ایرانی (4 نفره تیمی) با پخش 5+8 کارت، انتخاب حکم، کت، حاکم‌کت و هوش مصنوعی',
-      'بازی جدید 2048 آفلاین با کنترل لمسی، برگشت حرکت، ذخیره رکورد و ادامه بازی',
-      'بازطراحی کامل لیکوئید گلس کریستالی با پس‌زمینه موج شیشه‌ای سه‌بعدی و تم جدید آبی کریستالی',
-      'شیت‌های شیشه‌ای شفاف برای تنظیمات، آمار و اعلان‌ها و انتقال انتخاب رنگ تاس به داخل هر بازی تاس‌دار',
-      'پین‌کردن بازی‌های محبوب، بکاپ/بازیابی JSON آفلاین، راهنمای هوشمند و افکت کانفتی برد 120 هرتز',
+      'رفع کامل مشکل کندی و لگ پس از نسخه 2.2.0 در صفحه اصلی، منوها و همه بازی‌ها',
+      'حذف لایه‌های سنگین بلور هم‌زمان (BackdropFilter) از کارت‌ها و دکمه‌ها برای اجرای کاملاً روان 120 هرتز',
+      'بهینه‌سازی پس‌زمینه لیکوئید گلس، سایه مهره‌های شطرنج، حرکت مهره‌ها، دست کارت حکم و جدول 2048 با RepaintBoundary',
+      'حفظ کامل تمام 8 بازی، ظاهر لیکوئید گلس، امکانات و منطق بازی‌ها بدون هیچ تغییری',
     ];
   }
 }

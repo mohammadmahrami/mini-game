@@ -383,7 +383,6 @@ class _GlassGameCard extends StatelessWidget {
         key: ValueKey('game_card_${game.id}'),
         borderRadius: 24,
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        blurSigma: 16,
         borderColor: isFavorite
             ? colors.accentStrong.withValues(alpha: 0.75)
             : null,
@@ -531,7 +530,6 @@ class _UpdateAvailableBanner extends StatelessWidget {
         borderRadius: 18,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         borderColor: colors.accentStrong.withValues(alpha: 0.72),
-        blurSigma: 16,
         child: Row(
           children: [
             Icon(Icons.system_update_rounded,

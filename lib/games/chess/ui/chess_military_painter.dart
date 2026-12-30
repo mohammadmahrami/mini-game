@@ -23,12 +23,17 @@ class MilitaryPiecePainter {
     final hiColor = isWhite ? colorSet.whiteHighlight : colorSet.blackHighlight;
     final detailColor = isWhite ? colorSet.whiteDetail : colorSet.blackDetail;
 
-    // Grounded soft ellipse shadow beneath the pedestal.
+    // Grounded soft ellipse shadow beneath the pedestal (zero-blur for 120Hz).
     if (showShadow) {
-      final contact = Paint()
-        ..color = Colors.black.withValues(alpha: isWhite ? 0.28 : 0.36)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.4);
-      canvas.drawOval(const Rect.fromLTWH(16, 86, 68, 9), contact);
+      final baseAlpha = isWhite ? 0.28 : 0.36;
+      canvas.drawOval(
+        const Rect.fromLTWH(13, 84.5, 74, 12),
+        Paint()..color = Colors.black.withValues(alpha: baseAlpha * 0.38),
+      );
+      canvas.drawOval(
+        const Rect.fromLTWH(17, 86, 66, 8.5),
+        Paint()..color = Colors.black.withValues(alpha: baseAlpha * 0.85),
+      );
     }
 
     Paint sculptedFill(Rect rect, {bool dark = false}) {

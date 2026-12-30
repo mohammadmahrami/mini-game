@@ -2,6 +2,15 @@
   "schema": "mini-game-announcements-v1",
   "announcements": [
     {
+      "id": "v2.2.1-perf-fix",
+      "date": "2026-12-30",
+      "tag": "v2.2.1",
+      "titleFa": "نسخه 2.2.1 منتشر شد: رفع مشکل کندی و لگ (120Hz)!",
+      "titleEn": "v2.2.1 Released: Lag & Stutter Fixed for 120Hz Displays!",
+      "bodyFa": "مشکل کندی و لگ بعد از نسخه 2.2.0 برطرف شد. بلورهای سنگین هم‌زمان از کارت‌ها و دکمه‌ها حذف شدند، انیمیشن حرکت مهره‌ها در شطرنج، تخته‌نرد، حکم و 2048 بهینه شد و همه قابلیت‌ها و بازی‌ها بدون تغییر حفظ شده‌اند.",
+      "bodyEn": "Fixed the lag and stutter reported after v2.2.0. Removed heavy per-card/per-button live blur passes, optimized piece animations across Chess, Backgammon, Hokm & 2048, and kept every game and feature completely intact."
+    },
+    {
       "id": "v2.2.0-launch",
       "date": "2026-12-30",
       "tag": "v2.2.0",

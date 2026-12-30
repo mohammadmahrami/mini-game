@@ -226,13 +226,27 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
                                 ),
                             ],
                           ),
-                          // Smooth sliding piece overlay for the latest move
+                          // Smooth sliding piece overlay for the latest move (RepaintBoundary cached)
                           if (_animFrom != null &&
                               _animTo != null &&
                               _animPiece != null)
                             AnimatedBuilder(
                               animation: _moveAnim,
-                              builder: (_, _) {
+                              child: RepaintBoundary(
+                                child: IgnorePointer(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(2.0),
+                                    child: ChessPieceWidget(
+                                      type: _animPiece!.type,
+                                      color: _animPiece!.color,
+                                      style: widget.visualSettings.pieceStyle,
+                                      colorSet:
+                                          widget.visualSettings.pieceColorSet,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              builder: (_, pieceChild) {
                                 final t = Curves.easeOutCubic
                                     .transform(_moveAnim.value);
                                 final start = _squareToGrid(_animFrom!);
@@ -246,18 +260,7 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
                                   top: row * cellSize,
                                   width: cellSize,
                                   height: cellSize,
-                                  child: IgnorePointer(
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(2.0),
-                                      child: ChessPieceWidget(
-                                        type: _animPiece!.type,
-                                        color: _animPiece!.color,
-                                        style: widget.visualSettings.pieceStyle,
-                                        colorSet:
-                                            widget.visualSettings.pieceColorSet,
-                                      ),
-                                    ),
-                                  ),
+                                  child: pieceChild!,
                                 );
                               },
                             ),

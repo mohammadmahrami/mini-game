@@ -434,33 +434,35 @@ class _BackgammonBoardState extends State<BackgammonBoard>
                                 ),
                                 if (_landingEffect != null)
                                   Positioned.fill(
-                                    child: IgnorePointer(
-                                      child: AnimatedBuilder(
-                                        animation: _landingController,
-                                        builder: (context, _) {
-                                          final fx = _landingEffect!;
-                                          final center = _slotCenter(
-                                            fx.to,
-                                            fx.player,
-                                            innerSize,
-                                            isDestination: true,
-                                          );
-                                          return CustomPaint(
-                                            painter: LandingRipplePainter(
-                                              center: center,
-                                              baseRadius: checkerSize * 0.52,
-                                              progress: Curves.easeOutCubic
-                                                  .transform(
-                                                _landingController.value,
+                                    child: RepaintBoundary(
+                                      child: IgnorePointer(
+                                        child: AnimatedBuilder(
+                                          animation: _landingController,
+                                          builder: (context, _) {
+                                            final fx = _landingEffect!;
+                                            final center = _slotCenter(
+                                              fx.to,
+                                              fx.player,
+                                              innerSize,
+                                              isDestination: true,
+                                            );
+                                            return CustomPaint(
+                                              painter: LandingRipplePainter(
+                                                center: center,
+                                                baseRadius: checkerSize * 0.52,
+                                                progress: Curves.easeOutCubic
+                                                    .transform(
+                                                  _landingController.value,
+                                                ),
+                                                color: fx.isHit
+                                                    ? p.hitHighlight
+                                                    : fx.isBearOff
+                                                        ? p.emeraldBright
+                                                        : p.goldBright,
                                               ),
-                                              color: fx.isHit
-                                                  ? p.hitHighlight
-                                                  : fx.isBearOff
-                                                      ? p.emeraldBright
-                                                      : p.goldBright,
-                                            ),
-                                          );
-                                        },
+                                            );
+                                          },
+                                        ),
                                       ),
                                     ),
                                   ),

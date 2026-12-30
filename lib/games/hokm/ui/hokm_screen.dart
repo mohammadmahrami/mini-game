@@ -453,33 +453,36 @@ class _HokmGameScreenState extends State<HokmGameScreen> {
                   ),
 
                   // Player Hand (horizontal scrollable crisp cards)
-                  SizedBox(
-                    height: 98,
-                    child: Center(
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            for (final card in myHand)
-                              Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 2.5),
-                                child: HokmCardWidget(
-                                  key: ValueKey(
-                                    'hokm_card_${card.suit.name}_${card.rank}',
+                  RepaintBoundary(
+                    child: SizedBox(
+                      height: 98,
+                      child: Center(
+                        child: SingleChildScrollView(
+                          physics: const BouncingScrollPhysics(),
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              for (final card in myHand)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 2.5),
+                                  child: HokmCardWidget(
+                                    key: ValueKey(
+                                      'hokm_card_${card.suit.name}_${card.rank}',
+                                    ),
+                                    card: card,
+                                    width: 56,
+                                    height: 84,
+                                    isLegal: _game.phase != HokmPhase.playing ||
+                                        (_game.currentSeat == 0 &&
+                                            legalCards.contains(card)),
+                                    isTrump: card.suit == _game.hokmSuit,
+                                    onTap: () => _playCard(card),
                                   ),
-                                  card: card,
-                                  width: 56,
-                                  height: 84,
-                                  isLegal: _game.phase != HokmPhase.playing ||
-                                      (_game.currentSeat == 0 &&
-                                          legalCards.contains(card)),
-                                  isTrump: card.suit == _game.hokmSuit,
-                                  onTap: () => _playCard(card),
                                 ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),

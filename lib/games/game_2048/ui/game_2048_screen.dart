@@ -193,25 +193,28 @@ class _Game2048ScreenState extends State<Game2048Screen> {
                           child: LiquidGlassCard(
                             padding: const EdgeInsets.all(8),
                             borderRadius: 20,
-                            child: Directionality(
-                              textDirection: TextDirection.ltr,
-                              child: Column(
-                                children: [
-                                  for (var r = 0; r < 4; r++)
-                                    Expanded(
-                                      child: Row(
-                                        children: [
-                                          for (var col = 0; col < 4; col++)
-                                            Expanded(
-                                              child: _buildTile(
-                                                _game.cellAt(r, col),
-                                                c,
+                            enableBlur: false,
+                            child: RepaintBoundary(
+                              child: Directionality(
+                                textDirection: TextDirection.ltr,
+                                child: Column(
+                                  children: [
+                                    for (var r = 0; r < 4; r++)
+                                      Expanded(
+                                        child: Row(
+                                          children: [
+                                            for (var col = 0; col < 4; col++)
+                                              Expanded(
+                                                child: _buildTile(
+                                                  _game.cellAt(r, col),
+                                                  c,
+                                                ),
                                               ),
-                                            ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),

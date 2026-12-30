@@ -93,13 +93,15 @@ class ChessPiecePainter extends CustomPainter {
     final bodyPath = _buildPiecePath(type, style);
 
     if (showShadow) {
-      // Soft grounded contact ellipse under the base.
-      final shadowPaint = Paint()
-        ..color = Colors.black.withValues(alpha: isWhite ? 0.24 : 0.30)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2);
+      // Soft grounded contact ellipse under the base (zero-blur for 120Hz).
+      final baseAlpha = isWhite ? 0.24 : 0.30;
       canvas.drawOval(
-        const Rect.fromLTWH(20, 84, 60, 8),
-        shadowPaint,
+        const Rect.fromLTWH(17, 82.5, 66, 11),
+        Paint()..color = Colors.black.withValues(alpha: baseAlpha * 0.38),
+      );
+      canvas.drawOval(
+        const Rect.fromLTWH(21, 84, 58, 7.5),
+        Paint()..color = Colors.black.withValues(alpha: baseAlpha * 0.85),
       );
     }
 
