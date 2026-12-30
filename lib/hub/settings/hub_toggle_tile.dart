@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/liquid_glass.dart';
 
-/// Reusable compact toggle tile used inside [HubSettingsSheet].
+/// Reusable translucent Liquid Glass toggle tile used inside [HubSettingsSheet].
 class HubToggleTile extends StatelessWidget {
   const HubToggleTile({
     super.key,
@@ -29,32 +30,32 @@ class HubToggleTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = colors.isDark;
     final badgeBg = isActive
-        ? (useAccentBadge ? colors.accent : colors.successBg)
-        : colors.surfaceElevated;
+        ? (useAccentBadge
+            ? colors.accent
+            : colors.success.withValues(alpha: isDark ? 0.28 : 0.20))
+        : Colors.white.withValues(alpha: isDark ? 0.08 : 0.50);
     final badgeFg = isActive
-        ? (useAccentBadge ? colors.onAccent : colors.success)
+        ? (useAccentBadge
+            ? colors.onAccent
+            : (isDark
+                ? Color.lerp(colors.success, Colors.white, 0.25)!
+                : Color.lerp(colors.success, Colors.black, 0.25)!))
         : colors.textMuted;
     final badgeBorder = isActive
         ? (useAccentBadge
-            ? colors.accentStrong
-            : colors.success.withValues(alpha: 0.6))
-        : colors.border;
+            ? Colors.white.withValues(alpha: isDark ? 0.36 : 0.72)
+            : colors.success.withValues(alpha: 0.58))
+        : Colors.white.withValues(alpha: isDark ? 0.18 : 0.78);
 
-    return InkWell(
+    return GestureDetector(
       key: tileKey,
       onTap: onTap,
-      borderRadius: BorderRadius.circular(11),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-        decoration: BoxDecoration(
-          color: colors.surfaceMuted,
-          borderRadius: BorderRadius.circular(11),
-          border: Border.all(
-            color: isActive ? colors.borderStrong : colors.border,
-            width: isActive ? 1.3 : 1.0,
-          ),
-        ),
+      child: LiquidGlassInnerTile(
+        borderRadius: 18,
+        highlighted: isActive && useAccentBadge,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Row(
           children: [
             Icon(
@@ -71,10 +72,8 @@ class HubToggleTile extends StatelessWidget {
                     title,
                     style: TextStyle(
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: isActive && useAccentBadge
-                          ? colors.accentStrong
-                          : colors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                      color: colors.textPrimary,
                     ),
                   ),
                   if (subtitle != null)
@@ -92,10 +91,10 @@ class HubToggleTile extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 color: badgeBg,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(99),
                 border: Border.all(color: badgeBorder),
               ),
               child: Text(

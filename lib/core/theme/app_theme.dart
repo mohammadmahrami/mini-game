@@ -5,16 +5,20 @@ import 'theme.dart';
 /// Curated accent color palettes for the Mini Game app shell & Hub.
 /// Takht-e Jamshid's 4 native board themes remain independent and unaffected.
 enum AppAccentId {
-  royalGold('royal_gold', 'طلایی سلطنتی'),
-  turquoiseBlue('turquoise_blue', 'آبی فیروزه‌ای'),
-  emeraldGreen('emerald_green', 'سبز زمردی'),
-  lilacPurple('lilac_purple', 'بنفش یاسی'),
-  amberOrange('amber_orange', 'نارنجی کهربایی');
+  liquidBlue('liquid_blue', 'آبی کریستالی', 'Liquid Blue'),
+  royalGold('royal_gold', 'طلایی سلطنتی', 'Royal Gold'),
+  turquoiseBlue('turquoise_blue', 'آبی فیروزه‌ای', 'Turquoise'),
+  emeraldGreen('emerald_green', 'سبز زمردی', 'Emerald'),
+  lilacPurple('lilac_purple', 'بنفش یاسی', 'Lilac'),
+  amberOrange('amber_orange', 'نارنجی کهربایی', 'Amber');
 
-  const AppAccentId(this.storageKey, this.titleFa);
+  const AppAccentId(this.storageKey, this.titleFa, this.titleEn);
 
   final String storageKey;
   final String titleFa;
+  final String titleEn;
+
+  String label({required bool isEn}) => isEn ? titleEn : titleFa;
 
   static AppAccentId fromStorageKey(String? raw) {
     for (final id in values) {
@@ -105,6 +109,26 @@ class AppAccentSpec {
 
 class AppAccents {
   const AppAccents._();
+
+  /// Reference iOS-style crystal ice-blue & electric cobalt Liquid Glass palette.
+  static const AppAccentSpec liquidBlue = AppAccentSpec(
+    id: AppAccentId.liquidBlue,
+    swatch: Color(0xFF1A6EFF),
+    darkPrimary: Color(0xFF1E6BFF),
+    darkPrimaryBright: Color(0xFFA8D4FF),
+    darkOnPrimary: Color(0xFFFFFFFF),
+    lightPrimary: Color(0xFF0B52D6),
+    lightPrimaryDeep: Color(0xFF07348A),
+    lightOnPrimary: Color(0xFFFFFFFF),
+    darkBgTop: Color(0xFF071530),
+    darkBgBottom: Color(0xFF030A1A),
+    darkSurface: Color(0xFF0B1C3D),
+    darkSurfaceElevated: Color(0xFF122854),
+    lightBgTop: Color(0xFFEEF4FF),
+    lightBgBottom: Color(0xFFCBDDFF),
+    lightSurface: Color(0xFFFFFFFF),
+    lightSurfaceElevated: Color(0xFFE6EEFF),
+  );
 
   static const AppAccentSpec royalGold = AppAccentSpec(
     id: AppAccentId.royalGold,
@@ -202,6 +226,7 @@ class AppAccents {
   );
 
   static const List<AppAccentSpec> all = [
+    liquidBlue,
     royalGold,
     turquoiseBlue,
     emeraldGreen,
@@ -211,6 +236,8 @@ class AppAccents {
 
   static AppAccentSpec of(AppAccentId id) {
     switch (id) {
+      case AppAccentId.liquidBlue:
+        return liquidBlue;
       case AppAccentId.royalGold:
         return royalGold;
       case AppAccentId.turquoiseBlue:
@@ -229,6 +256,7 @@ class AppAccents {
 class AppResolvedColors {
   const AppResolvedColors({
     required this.isDark,
+    required this.accentId,
     required this.accent,
     required this.accentStrong,
     required this.onAccent,
@@ -244,6 +272,11 @@ class AppResolvedColors {
     required this.success,
     required this.successBg,
     required this.danger,
+    required this.ribbonDeep,
+    required this.ribbonMid,
+    required this.ribbonBright,
+    required this.ribbonIridescent,
+    required this.isAmoled,
   });
 
   factory AppResolvedColors.from(
@@ -253,10 +286,12 @@ class AppResolvedColors {
   }) {
     final spec = AppAccents.of(accentId);
     final isDark = brightness == Brightness.dark;
+    final ribbon = _ribbonPalette(accentId, isDark: isDark);
     if (isDark) {
       if (amoledDark) {
         return AppResolvedColors(
           isDark: true,
+          accentId: accentId,
           accent: spec.darkPrimary,
           accentStrong: spec.darkPrimaryBright,
           onAccent: spec.darkOnPrimary,
@@ -272,10 +307,16 @@ class AppResolvedColors {
           success: const Color(0xFF4CE09B),
           successBg: const Color(0xFF1F9D63).withValues(alpha: 0.24),
           danger: const Color(0xFFEF6457),
+          ribbonDeep: ribbon.$1,
+          ribbonMid: ribbon.$2,
+          ribbonBright: ribbon.$3,
+          ribbonIridescent: ribbon.$4,
+          isAmoled: true,
         );
       }
       return AppResolvedColors(
         isDark: true,
+        accentId: accentId,
         accent: spec.darkPrimary,
         accentStrong: spec.darkPrimaryBright,
         onAccent: spec.darkOnPrimary,
@@ -286,15 +327,22 @@ class AppResolvedColors {
         surfaceMuted: Colors.black.withValues(alpha: 0.28),
         border: spec.darkPrimary.withValues(alpha: 0.35),
         borderStrong: spec.darkPrimaryBright.withValues(alpha: 0.72),
-        textPrimary: const Color(0xFFF6F1E7),
-        textMuted: const Color(0xFFCBBFA9),
+        textPrimary: const Color(0xFFF4F8FF),
+        textMuted: const Color(0xFFB7C6DE),
         success: const Color(0xFF4CE09B),
         successBg: const Color(0xFF1F9D63).withValues(alpha: 0.24),
         danger: const Color(0xFFEF6457),
+        ribbonDeep: ribbon.$1,
+        ribbonMid: ribbon.$2,
+        ribbonBright: ribbon.$3,
+        ribbonIridescent: ribbon.$4,
+        isAmoled: false,
       );
     }
+    final isLiquidBlue = accentId == AppAccentId.liquidBlue;
     return AppResolvedColors(
       isDark: false,
+      accentId: accentId,
       accent: spec.lightPrimary,
       accentStrong: spec.lightPrimaryDeep,
       onAccent: spec.lightOnPrimary,
@@ -305,15 +353,116 @@ class AppResolvedColors {
       surfaceMuted: spec.lightPrimary.withValues(alpha: 0.08),
       border: spec.lightPrimary.withValues(alpha: 0.22),
       borderStrong: spec.lightPrimary.withValues(alpha: 0.58),
-      textPrimary: const Color(0xFF1E1A16),
-      textMuted: const Color(0xFF5D534A),
+      textPrimary:
+          isLiquidBlue ? const Color(0xFF0A1D42) : const Color(0xFF1E1A16),
+      textMuted:
+          isLiquidBlue ? const Color(0xFF3E557F) : const Color(0xFF5D534A),
       success: const Color(0xFF0E7A48),
       successBg: const Color(0xFF159457).withValues(alpha: 0.14),
       danger: const Color(0xFFB82E22),
+      ribbonDeep: ribbon.$1,
+      ribbonMid: ribbon.$2,
+      ribbonBright: ribbon.$3,
+      ribbonIridescent: ribbon.$4,
+      isAmoled: false,
     );
   }
 
+  static (Color, Color, Color, Color) _ribbonPalette(
+    AppAccentId id, {
+    required bool isDark,
+  }) {
+    switch (id) {
+      case AppAccentId.liquidBlue:
+        return isDark
+            ? (
+                const Color(0xFF0938B8),
+                const Color(0xFF1B74FF),
+                const Color(0xFF7CD0FF),
+                const Color(0xFFAA7BFF),
+              )
+            : (
+                const Color(0xFF003CC7),
+                const Color(0xFF1C75FF),
+                const Color(0xFF8BD0FF),
+                const Color(0xFFE07AA4),
+              );
+      case AppAccentId.royalGold:
+        return isDark
+            ? (
+                const Color(0xFF7A4B0E),
+                const Color(0xFFD99A2E),
+                const Color(0xFFFFE096),
+                const Color(0xFFCC6848),
+              )
+            : (
+                const Color(0xFFB57214),
+                const Color(0xFFE2A83B),
+                const Color(0xFFFFE6A8),
+                const Color(0xFFE07F65),
+              );
+      case AppAccentId.turquoiseBlue:
+        return isDark
+            ? (
+                const Color(0xFF085C6B),
+                const Color(0xFF1CB9C9),
+                const Color(0xFF8EF4F8),
+                const Color(0xFF5C8CFF),
+              )
+            : (
+                const Color(0xFF097B8C),
+                const Color(0xFF28C3D4),
+                const Color(0xFF9DF7FF),
+                const Color(0xFF6B99FF),
+              );
+      case AppAccentId.emeraldGreen:
+        return isDark
+            ? (
+                const Color(0xFF095936),
+                const Color(0xFF22B874),
+                const Color(0xFF92F7C6),
+                const Color(0xFF3FA8C9),
+              )
+            : (
+                const Color(0xFF0D7A4B),
+                const Color(0xFF2DC982),
+                const Color(0xFFA0FAD0),
+                const Color(0xFF4BBAD9),
+              );
+      case AppAccentId.lilacPurple:
+        return isDark
+            ? (
+                const Color(0xFF452499),
+                const Color(0xFF8C63F5),
+                const Color(0xFFD8C6FF),
+                const Color(0xFFE073BA),
+              )
+            : (
+                const Color(0xFF5A36B8),
+                const Color(0xFF9772FA),
+                const Color(0xFFE0D2FF),
+                const Color(0xFFE882C4),
+              );
+      case AppAccentId.amberOrange:
+        return isDark
+            ? (
+                const Color(0xFF8A3808),
+                const Color(0xFFEB8432),
+                const Color(0xFFFFCE9B),
+                const Color(0xFFE05E7C),
+              )
+            : (
+                const Color(0xFFC2520D),
+                const Color(0xFFF49542),
+                const Color(0xFFFFD8B0),
+                const Color(0xFFE86F89),
+              );
+    }
+  }
+
   final bool isDark;
+  final bool isAmoled;
+  final AppAccentId accentId;
   final Color accent;
   final Color accentStrong;
   final Color onAccent;
@@ -329,6 +478,10 @@ class AppResolvedColors {
   final Color success;
   final Color successBg;
   final Color danger;
+  final Color ribbonDeep;
+  final Color ribbonMid;
+  final Color ribbonBright;
+  final Color ribbonIridescent;
 }
 
 /// Builds a crisp Material 3 [ThemeData] with [kPersianFontFamily] (Vazirmatn)
@@ -430,7 +583,7 @@ class AppThemeScope extends InheritedWidget {
     final brightness = Theme.of(context).brightness;
     return AppResolvedColors.from(
       brightness,
-      scope?.accentId ?? AppAccentId.royalGold,
+      scope?.accentId ?? AppAccentId.liquidBlue,
       amoledDark: scope?.amoledDark ?? false,
     );
   }

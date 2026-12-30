@@ -9,6 +9,7 @@ import '../../../core/sound/sound_service.dart';
 import '../../../core/stats/stats_service.dart';
 import '../../../core/storage/prefs_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/win_confetti.dart';
 import '../engine/connect_four_engine.dart';
 import 'connect_four_board_widget.dart';
 
@@ -32,6 +33,7 @@ class _ConnectFourGameScreenState extends State<ConnectFourGameScreen> {
   final SoundService _sound = SoundService.instance;
   Timer? _aiTimer;
   bool _aiThinking = false;
+  int? _hintCol;
 
   ConnectFourController get _game => widget.controller;
 
@@ -74,6 +76,7 @@ class _ConnectFourGameScreenState extends State<ConnectFourGameScreen> {
     if (_game.isGameOver || (_aiThinking && !isAiMove)) return;
     final rec = _game.dropInColumn(col);
     if (rec == null) return;
+    _hintCol = null;
 
     if (_game.winner != null) {
       _sound.play(GameSound.win);
@@ -171,12 +174,14 @@ class _ConnectFourGameScreenState extends State<ConnectFourGameScreen> {
 
     return Scaffold(
       backgroundColor: c.bgBottom,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 6, 8, 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+      body: Stack(
+        children: [
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
               Row(
                 children: [
                   IconButton(
@@ -193,6 +198,22 @@ class _ConnectFourGameScreenState extends State<ConnectFourGameScreen> {
                         color: c.textPrimary,
                       ),
                     ),
+                  ),
+                  IconButton(
+                    key: const ValueKey('c4_hint_button'),
+                    tooltip: en ? 'Hint' : 'راهنما',
+                    onPressed: _game.isGameOver || _aiThinking
+                        ? null
+                        : () {
+                            final col = ConnectFourAi.chooseColumn(
+                              _game,
+                              difficulty: C4Difficulty.hard,
+                            );
+                            HapticsService.instance.lightTap();
+                            setState(() => _hintCol = col);
+                          },
+                    icon: Icon(Icons.lightbulb_outline_rounded,
+                        color: c.accentStrong),
                   ),
                   IconButton(
                     tooltip: _sound.isMuted ? 'Unmute' : 'Mute',
@@ -263,7 +284,11 @@ class _ConnectFourGameScreenState extends State<ConnectFourGameScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      status,
+                      _hintCol != null && !_game.isGameOver
+                          ? (en
+                              ? 'Hint: drop in column ${_hintCol! + 1}'
+                              : 'راهنما: ستون ${_hintCol! + 1}')
+                          : status,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 13,
@@ -304,6 +329,12 @@ class _ConnectFourGameScreenState extends State<ConnectFourGameScreen> {
             ],
           ),
         ),
+      ),
+          WinConfettiOverlay(
+            active: _game.winner != null &&
+                (!_game.vsAi || _game.winner == C4Player.one),
+          ),
+        ],
       ),
     );
   }

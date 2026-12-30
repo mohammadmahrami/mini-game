@@ -9,6 +9,7 @@ import '../../../core/sound/sound_service.dart';
 import '../../../core/stats/stats_service.dart';
 import '../../../core/storage/prefs_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/win_confetti.dart';
 import '../engine/othello_engine.dart';
 import 'othello_board_widget.dart';
 
@@ -34,6 +35,7 @@ class _OthelloGameScreenState extends State<OthelloGameScreen> {
   final SoundService _sound = SoundService.instance;
   Timer? _aiTimer;
   bool _aiThinking = false;
+  OthelloCell? _hintCell;
 
   OthelloController get _game => widget.controller;
 
@@ -78,6 +80,7 @@ class _OthelloGameScreenState extends State<OthelloGameScreen> {
     if (_game.isGameOver || (_aiThinking && !isAiMove)) return;
     final outcome = _game.playMove(row, col);
     if (outcome == null) return;
+    _hintCell = null;
 
     if (outcome.isGameOver) {
       _sound.play(GameSound.win);
@@ -170,12 +173,14 @@ class _OthelloGameScreenState extends State<OthelloGameScreen> {
 
     return Scaffold(
       backgroundColor: c.bgBottom,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(6, 6, 6, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+      body: Stack(
+        children: [
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(6, 6, 6, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
               Row(
                 children: [
                   IconButton(
@@ -192,6 +197,22 @@ class _OthelloGameScreenState extends State<OthelloGameScreen> {
                         color: c.textPrimary,
                       ),
                     ),
+                  ),
+                  IconButton(
+                    key: const ValueKey('othello_hint_button'),
+                    tooltip: en ? 'Hint' : 'راهنما',
+                    onPressed: _game.isGameOver || _aiThinking
+                        ? null
+                        : () {
+                            final best = OthelloAi.chooseMove(
+                              _game,
+                              difficulty: OthelloDifficulty.hard,
+                            );
+                            HapticsService.instance.lightTap();
+                            setState(() => _hintCell = best);
+                          },
+                    icon: Icon(Icons.lightbulb_outline_rounded,
+                        color: c.accentStrong),
                   ),
                   IconButton(
                     tooltip: _sound.isMuted ? 'Unmute' : 'Mute',
@@ -264,7 +285,11 @@ class _OthelloGameScreenState extends State<OthelloGameScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      status,
+                      _hintCell != null && !_game.isGameOver
+                          ? (en
+                              ? 'Hint: row ${_hintCell!.row + 1}, col ${_hintCell!.col + 1}'
+                              : 'راهنما: ردیف ${_hintCell!.row + 1}، ستون ${_hintCell!.col + 1}')
+                          : status,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 13,
@@ -293,6 +318,11 @@ class _OthelloGameScreenState extends State<OthelloGameScreen> {
             ],
           ),
         ),
+      ),
+          WinConfettiOverlay(
+            active: _game.isGameOver && _game.winner == OthelloPlayer.black,
+          ),
+        ],
       ),
     );
   }

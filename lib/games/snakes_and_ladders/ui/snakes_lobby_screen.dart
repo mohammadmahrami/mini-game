@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n/app_l10n.dart';
 import '../../../core/storage/prefs_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/board_theme.dart';
+import '../../../core/widgets/dice_color_picker.dart';
 import '../engine/snakes_engine.dart';
 import 'snakes_board_widget.dart';
 import 'snakes_screen.dart';
@@ -171,6 +173,13 @@ class _SnakesEntryScreenState extends State<SnakesEntryScreen> {
                         ),
                     ],
                   ),
+                  const Divider(height: 22),
+                  DiceColorPickerCard(
+                    selectedColor: BoardThemeScope.diceColorOf(context),
+                    palette: BoardThemeScope.of(context),
+                    appColors: c,
+                    onSelected: (_) => setState(() {}),
+                  ),
                   const SizedBox(height: 14),
                   Text(
                     en
@@ -260,6 +269,13 @@ class _SnakesEntryScreenState extends State<SnakesEntryScreen> {
                             setState(() => _requireSixToStart = v),
                       ),
                     ],
+                  ),
+                  const Divider(height: 22),
+                  DiceColorPickerCard(
+                    selectedColor: BoardThemeScope.diceColorOf(context),
+                    palette: BoardThemeScope.of(context),
+                    appColors: c,
+                    onSelected: (_) => setState(() {}),
                   ),
                   const SizedBox(height: 14),
                   SizedBox(

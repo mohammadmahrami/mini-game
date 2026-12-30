@@ -6,8 +6,10 @@ import '../core/config/app_config.dart';
 import '../core/l10n/app_l10n.dart';
 import '../core/orientation/orientation_service.dart';
 import '../core/sound/sound_service.dart';
+import '../core/storage/prefs_service.dart';
 import '../core/theme/app_theme.dart';
 import '../core/update/update_service.dart';
+import '../core/widgets/liquid_glass.dart';
 import '../core/widgets/update_dialog.dart';
 import '../games/takht_e_jamshid/ui/widgets/khatam_painter.dart';
 import 'app_intro_overlay.dart';
@@ -15,8 +17,9 @@ import 'game_registry.dart';
 import 'hub_settings_sheet.dart';
 import 'stats_sheet.dart';
 
-/// Modern, minimal Portrait Hub screen for "Mini Game".
-/// Adapts live to Dark / Light / System / AMOLED mode, FA/EN, and 5 accents.
+/// Modern 2026–2027 Liquid Glass Portrait Hub for "Mini Game".
+/// Minimal, airy, translucent surfaces with pinned favorite games,
+/// instant update prompt banner, announcements bell, stats, and FA/EN support.
 class HubScreen extends StatefulWidget {
   const HubScreen({super.key, this.showIntro = false});
 
@@ -32,17 +35,36 @@ class _HubScreenState extends State<HubScreen> {
   int _unreadAnnouncements = 0;
   ReleaseUpdateInfo? _availableUpdate;
   bool _updateDialogShown = false;
+  Set<String> _favoriteIds = {};
 
   @override
   void initState() {
     super.initState();
     _showingIntro = widget.showIntro;
     OrientationService.setPortrait();
+    _loadFavorites();
     _checkForAppUpdateInBackground();
     _loadAnnouncements();
     if (!_showingIntro && widget.showIntro) {
       _maybeShowWhatsNew();
     }
+  }
+
+  Future<void> _loadFavorites() async {
+    final favs = await PrefsService.instance.loadFavoriteGameIds();
+    if (!mounted) return;
+    setState(() => _favoriteIds = favs);
+  }
+
+  Future<void> _toggleFavorite(String gameId) async {
+    final next = Set<String>.from(_favoriteIds);
+    if (next.contains(gameId)) {
+      next.remove(gameId);
+    } else {
+      next.add(gameId);
+    }
+    setState(() => _favoriteIds = next);
+    await PrefsService.instance.saveFavoriteGameIds(next);
   }
 
   Future<void> _loadAnnouncements() async {
@@ -96,7 +118,25 @@ class _HubScreenState extends State<HubScreen> {
       OrientationService.setPortrait();
     }
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: game.builder!),
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 240),
+        reverseTransitionDuration: const Duration(milliseconds: 200),
+        pageBuilder: (_, _, _) => game.builder!(context),
+        transitionsBuilder: (_, anim, _, child) {
+          final curved =
+              CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.045),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            ),
+          );
+        },
+      ),
     );
     OrientationService.setPortrait();
     if (mounted) setState(() {});
@@ -111,230 +151,195 @@ class _HubScreenState extends State<HubScreen> {
   Widget build(BuildContext context) {
     final c = AppThemeScope.colorsOf(context);
     final en = AppL10n.isEn(context);
-    final available = GameRegistry.availableGames;
-    final upcoming = GameRegistry.upcomingGames;
+    final available = List<GameEntry>.from(GameRegistry.availableGames)
+      ..sort((a, b) {
+        final af = _favoriteIds.contains(a.id) ? 0 : 1;
+        final bf = _favoriteIds.contains(b.id) ? 0 : 1;
+        return af.compareTo(bf);
+      });
 
     return Scaffold(
       body: Stack(
         children: [
-          Container(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: const Alignment(0, -0.35),
-                radius: 1.25,
-                colors: [c.bgTop, c.bgBottom],
-              ),
-            ),
-            child: SafeArea(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 520),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Minimal Brand Header + Quick Controls
-                        Row(
-                          children: [
-                            Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(12),
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [c.accentStrong, c.accent],
+          // Flowing 3D glossy glass ribbon backdrop (RepaintBoundary cached)
+          LiquidGlassBackdrop(colors: c),
+          SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Liquid Glass Header Bar
+                      Row(
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [c.ribbonMid, c.accent],
+                              ),
+                              border: Border.all(
+                                color: Colors.white
+                                    .withValues(alpha: c.isDark ? 0.36 : 0.72),
+                                width: 1.15,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: c.accent.withValues(
+                                    alpha: c.isDark ? 0.42 : 0.28,
+                                  ),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 5),
                                 ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: c.accent.withValues(
-                                      alpha: c.isDark ? 0.35 : 0.22,
-                                    ),
-                                    blurRadius: 12,
-                                  ),
-                                ],
-                              ),
-                              child: Icon(
-                                Icons.extension_rounded,
-                                color: c.onAccent,
-                                size: 22,
-                              ),
+                              ],
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    AppConfig.appName,
-                                    style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold,
-                                      letterSpacing: 0.3,
-                                      color: c.accentStrong,
-                                    ),
-                                  ),
-                                  Text(
-                                    en
-                                        ? 'Offline, fast & ad-free games'
-                                        : 'مجموعه بازی‌های آفلاین و بدون تبلیغ',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: c.textMuted,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                            child: Icon(
+                              Icons.extension_rounded,
+                              color: c.onAccent,
+                              size: 22,
                             ),
-                            _BellIconButton(
-                              unreadCount: _unreadAnnouncements,
-                              tooltip: en ? 'Announcements' : 'اعلان‌ها',
-                              colors: c,
-                              onTap: _openAnnouncements,
-                            ),
-                            const SizedBox(width: 5),
-                            _HubIconButton(
-                              buttonKey: const ValueKey('hub_stats_button'),
-                              tooltip: en ? 'Offline Stats' : 'آمار بازی‌ها',
-                              icon: Icons.bar_chart_rounded,
-                              color: c.accentStrong,
-                              colors: c,
-                              onTap: () => showLocalStatsSheet(context),
-                            ),
-                            const SizedBox(width: 5),
-                            _HubIconButton(
-                              buttonKey: const ValueKey('hub_mute_button'),
-                              tooltip: _sound.isMuted
-                                  ? (en ? 'Unmute' : 'روشن کردن صدا')
-                                  : (en ? 'Mute' : 'بی‌صدا کردن'),
-                              icon: _sound.isMuted
-                                  ? Icons.volume_off_rounded
-                                  : Icons.volume_up_rounded,
-                              color: _sound.isMuted
-                                  ? c.textMuted.withValues(alpha: 0.65)
-                                  : c.accentStrong,
-                              colors: c,
-                              onTap: () => setState(() => _sound.toggleMute()),
-                            ),
-                            const SizedBox(width: 5),
-                            _HubIconButton(
-                              buttonKey: const ValueKey('hub_settings_button'),
-                              tooltip: en ? 'Settings' : 'تنظیمات عمومی',
-                              icon: Icons.tune_rounded,
-                              color: c.accentStrong,
-                              colors: c,
-                              onTap: _openSettings,
-                            ),
-                          ],
-                        ),
-
-                    const SizedBox(height: 16),
-
-                    if (_availableUpdate != null) ...[
-                      _UpdateAvailableBanner(
-                        info: _availableUpdate!,
-                        colors: c,
-                        en: en,
-                        onTap: () => showDialog<void>(
-                          context: context,
-                          builder: (_) =>
-                              UpdateAvailableDialog(info: _availableUpdate!),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-
-                    // Scrollable Games Section
-                    Expanded(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              en ? 'Available Games' : 'بازی‌های آماده',
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              AppConfig.appName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: c.textMuted,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.2,
+                                color: c.accentStrong,
                               ),
                             ),
-                            const SizedBox(height: 10),
-                            for (int idx = 0; idx < available.length; idx++) ...[
-                              TweenAnimationBuilder<double>(
-                                tween: Tween(begin: 0.0, end: 1.0),
-                                duration:
-                                    Duration(milliseconds: 220 + idx * 55),
-                                curve: Curves.easeOutCubic,
-                                builder: (context, value, child) => Opacity(
-                                  opacity: value,
-                                  child: Transform.translate(
-                                    offset: Offset(0, (1 - value) * 14),
-                                    child: child,
+                          ),
+                          LiquidGlassIconButton(
+                            key: const ValueKey('hub_announcements_button'),
+                            icon: Icons.notifications_none_rounded,
+                            tooltip: en ? 'Announcements' : 'اعلان‌ها',
+                            size: 38,
+                            badgeCount: _unreadAnnouncements,
+                            onTap: _openAnnouncements,
+                          ),
+                          const SizedBox(width: 6),
+                          LiquidGlassIconButton(
+                            key: const ValueKey('hub_stats_button'),
+                            icon: Icons.bar_chart_rounded,
+                            tooltip: en ? 'Offline Stats' : 'آمار بازی‌ها',
+                            size: 38,
+                            onTap: () => showLocalStatsSheet(context),
+                          ),
+                          const SizedBox(width: 6),
+                          LiquidGlassIconButton(
+                            key: const ValueKey('hub_mute_button'),
+                            icon: _sound.isMuted
+                                ? Icons.volume_off_rounded
+                                : Icons.volume_up_rounded,
+                            tooltip: _sound.isMuted
+                                ? (en ? 'Unmute' : 'روشن کردن صدا')
+                                : (en ? 'Mute' : 'بی‌صدا کردن'),
+                            size: 38,
+                            color: _sound.isMuted
+                                ? c.textMuted.withValues(alpha: 0.65)
+                                : c.accentStrong,
+                            onTap: () => setState(() => _sound.toggleMute()),
+                          ),
+                          const SizedBox(width: 6),
+                          LiquidGlassIconButton(
+                            key: const ValueKey('hub_settings_button'),
+                            icon: Icons.settings_rounded,
+                            tooltip: en ? 'Settings' : 'تنظیمات عمومی',
+                            size: 38,
+                            onTap: _openSettings,
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 14),
+
+                      if (_availableUpdate != null) ...[
+                        _UpdateAvailableBanner(
+                          info: _availableUpdate!,
+                          colors: c,
+                          en: en,
+                          onTap: () => showDialog<void>(
+                            context: context,
+                            builder: (_) =>
+                                UpdateAvailableDialog(info: _availableUpdate!),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+
+                      // Scrollable 2-column Liquid Glass Game Grid
+                      Expanded(
+                        child: SingleChildScrollView(
+                          physics: const BouncingScrollPhysics(),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: Text(
+                                  en ? 'Available Games' : 'بازی‌های آماده',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: c.textMuted,
                                   ),
                                 ),
-                                child: _FeaturedGameCard(
-                                  game: available[idx],
-                                  colors: c,
-                                  onTap: () => _launchGame(available[idx]),
-                                ),
                               ),
-                              const SizedBox(height: 12),
-                            ],
-                            if (upcoming.isNotEmpty) ...[
-                              const SizedBox(height: 6),
-                              Text(
-                                'بازی‌های آینده',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.bold,
-                                  color: c.textMuted,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              Row(
-                                children: [
-                                  for (int i = 0; i < upcoming.length; i++) ...[
-                                    Expanded(
-                                      child: _UpcomingGameCard(
-                                        game: upcoming[i],
-                                        colors: c,
-                                      ),
+                              for (int idx = 0; idx < available.length; idx++) ...[
+                                TweenAnimationBuilder<double>(
+                                  tween: Tween(begin: 0.0, end: 1.0),
+                                  duration:
+                                      Duration(milliseconds: 190 + idx * 42),
+                                  curve: Curves.easeOutCubic,
+                                  builder: (context, value, child) => Opacity(
+                                    opacity: value,
+                                    child: Transform.translate(
+                                      offset: Offset(0, (1 - value) * 12),
+                                      child: child,
                                     ),
-                                    if (i < upcoming.length - 1)
-                                      const SizedBox(width: 10),
-                                  ],
-                                ],
-                              ),
+                                  ),
+                                  child: _GlassGameCard(
+                                    game: available[idx],
+                                    colors: c,
+                                    isFavorite:
+                                        _favoriteIds.contains(available[idx].id),
+                                    onToggleFavorite: () =>
+                                        _toggleFavorite(available[idx].id),
+                                    onTap: () => _launchGame(available[idx]),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                       ),
-                    ),
 
-                    const SizedBox(height: 12),
-
-                    // Clean Footer
-                    Text(
-                      en
-                          ? '${AppConfig.appName} • v${AppConfig.appVersion} • Creator: ${AppConfig.creatorNameEn}'
-                          : '${AppConfig.appName} • نسخه ${AppConfig.appVersion} • ناشر و تولیدکننده: ${AppConfig.creatorNameFa}',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: c.textMuted,
+                      const SizedBox(height: 8),
+                      Text(
+                        en
+                            ? '${AppConfig.appName} • v${AppConfig.appVersion} • ${AppConfig.creatorNameEn}'
+                            : '${AppConfig.appName} • نسخه ${AppConfig.appVersion} • ناشر و تولیدکننده: ${AppConfig.creatorNameFa}',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 10.5, color: c.textMuted),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      ),
           if (_showingIntro)
             Positioned.fill(
               child: AppIntroOverlay(
@@ -354,48 +359,152 @@ class _HubScreenState extends State<HubScreen> {
   }
 }
 
-class _BellIconButton extends StatelessWidget {
-  const _BellIconButton({
-    required this.unreadCount,
-    required this.tooltip,
+class _GlassGameCard extends StatelessWidget {
+  const _GlassGameCard({
+    required this.game,
     required this.colors,
+    required this.isFavorite,
+    required this.onToggleFavorite,
     required this.onTap,
   });
 
-  final int unreadCount;
-  final String tooltip;
+  final GameEntry game;
   final AppResolvedColors colors;
+  final bool isFavorite;
+  final VoidCallback onToggleFavorite;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        _HubIconButton(
-          buttonKey: const ValueKey('hub_announcements_button'),
-          tooltip: tooltip,
-          icon: Icons.notifications_none_rounded,
-          color: colors.accentStrong,
-          colors: colors,
-          onTap: onTap,
-        ),
-        if (unreadCount > 0)
-          Positioned(
-            top: -2,
-            right: -2,
-            child: Container(
-              key: const ValueKey('hub_unread_dot'),
-              width: 10,
-              height: 10,
+    final en = AppL10n.isEn(context);
+    return LiquidPressScale(
+      onTap: onTap,
+      child: LiquidGlassCard(
+        key: ValueKey('game_card_${game.id}'),
+        borderRadius: 24,
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        blurSigma: 16,
+        borderColor: isFavorite
+            ? colors.accentStrong.withValues(alpha: 0.75)
+            : null,
+        child: Row(
+          children: [
+            Container(
+              width: 46,
+              height: 46,
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: colors.danger,
-                border: Border.all(color: colors.bgTop, width: 1.5),
+                color: game.id == 'takht_e_jamshid'
+                    ? (colors.isDark
+                        ? const Color(0xCC241108)
+                        : Colors.white.withValues(alpha: 0.56))
+                    : game.accentColor
+                        .withValues(alpha: colors.isDark ? 0.22 : 0.14),
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(
+                  color: Colors.white
+                      .withValues(alpha: colors.isDark ? 0.28 : 0.85),
+                  width: 1.15,
+                ),
+              ),
+              child: Center(
+                child: game.id == 'takht_e_jamshid'
+                    ? const KhatamStarEmblem(size: 26)
+                    : Icon(game.icon, size: 24, color: game.accentColor),
               ),
             ),
-          ),
-      ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      AppL10n.gameTitle(context, game.id),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 17.5,
+                        fontWeight: FontWeight.w800,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  if (game.badgeLabel == 'جدید') ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: game.accentColor
+                            .withValues(alpha: colors.isDark ? 0.26 : 0.18),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: game.accentColor
+                              .withValues(alpha: colors.isDark ? 0.42 : 0.30),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Text(
+                        en ? 'NEW' : 'جدید',
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                          color: colors.isDark
+                              ? Color.lerp(
+                                  game.accentColor, Colors.white, 0.30)!
+                              : Color.lerp(
+                                  game.accentColor, Colors.black, 0.34)!,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            IconButton(
+              key: ValueKey('fav_${game.id}'),
+              tooltip: en ? 'Pin Favorite' : 'پین کردن',
+              onPressed: onToggleFavorite,
+              visualDensity: VisualDensity.compact,
+              icon: Icon(
+                isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
+                color: isFavorite ? colors.accentStrong : colors.textMuted,
+                size: 20,
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(99),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [colors.ribbonMid, colors.accent],
+                ),
+                border: Border.all(
+                  color: Colors.white
+                      .withValues(alpha: colors.isDark ? 0.34 : 0.68),
+                  width: 1.0,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: colors.accent
+                        .withValues(alpha: colors.isDark ? 0.32 : 0.24),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Icon(
+                Icons.play_arrow_rounded,
+                size: 19,
+                color: colors.onAccent,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -415,17 +524,14 @@ class _UpdateAvailableBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      key: const ValueKey('hub_update_banner'),
+    return LiquidPressScale(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
+      child: LiquidGlassCard(
+        key: const ValueKey('hub_update_banner'),
+        borderRadius: 18,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: colors.accent.withValues(alpha: colors.isDark ? 0.22 : 0.14),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: colors.accentStrong, width: 1.3),
-        ),
+        borderColor: colors.accentStrong.withValues(alpha: 0.72),
+        blurSigma: 16,
         child: Row(
           children: [
             Icon(Icons.system_update_rounded,
@@ -447,282 +553,6 @@ class _UpdateAvailableBanner extends StatelessWidget {
                 size: 14, color: colors.accentStrong),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _HubIconButton extends StatelessWidget {
-  const _HubIconButton({
-    required this.buttonKey,
-    required this.tooltip,
-    required this.icon,
-    required this.color,
-    required this.colors,
-    required this.onTap,
-  });
-
-  final Key buttonKey;
-  final String tooltip;
-  final IconData icon;
-  final Color color;
-  final AppResolvedColors colors;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        key: buttonKey,
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(11),
-        child: Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: colors.surface.withValues(alpha: colors.isDark ? 0.9 : 1.0),
-            borderRadius: BorderRadius.circular(11),
-            border: Border.all(color: colors.border),
-            boxShadow: colors.isDark
-                ? null
-                : [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.06),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-          ),
-          child: Icon(icon, size: 20, color: color),
-        ),
-      ),
-    );
-  }
-}
-
-class _FeaturedGameCard extends StatelessWidget {
-  const _FeaturedGameCard({
-    required this.game,
-    required this.colors,
-    required this.onTap,
-  });
-
-  final GameEntry game;
-  final AppResolvedColors colors;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      key: ValueKey('game_card_${game.id}'),
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: colors.isDark
-                ? [colors.surfaceElevated, colors.surface]
-                : [colors.surface, colors.surfaceElevated],
-          ),
-          border: Border.all(color: colors.borderStrong, width: 1.4),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: colors.isDark ? 0.45 : 0.09),
-              blurRadius: 18,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      color: game.id == 'takht_e_jamshid'
-                          ? (colors.isDark
-                              ? const Color(0xFF241108)
-                              : colors.accent.withValues(alpha: 0.12))
-                          : game.accentColor.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(13),
-                      border: Border.all(
-                        color: game.id == 'takht_e_jamshid'
-                            ? colors.accent.withValues(alpha: 0.55)
-                            : game.accentColor.withValues(alpha: 0.55),
-                      ),
-                    ),
-                    child: Center(
-                      child: game.id == 'takht_e_jamshid'
-                          ? const KhatamStarEmblem(size: 28)
-                          : Icon(
-                              game.icon,
-                              size: 26,
-                              color: game.accentColor,
-                            ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            AppL10n.gameTitle(context, game.id),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 19,
-                              fontWeight: FontWeight.bold,
-                              color: colors.accentStrong,
-                            ),
-                          ),
-                        ),
-                        if (game.badgeLabel != null) ...[
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: colors.successBg,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: colors.success.withValues(alpha: 0.6),
-                              ),
-                            ),
-                            child: Text(
-                              AppL10n.t(context, 'آماده بازی', 'Playable'),
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.bold,
-                                color: colors.success,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 40,
-                child: ElevatedButton.icon(
-                  onPressed: onTap,
-                  icon: const Icon(Icons.play_arrow_rounded, size: 22),
-                  label: Text(AppL10n.t(context, 'ورود به بازی', 'Play Now')),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _UpcomingGameCard extends StatelessWidget {
-  const _UpcomingGameCard({
-    required this.game,
-    required this.colors,
-  });
-
-  final GameEntry game;
-  final AppResolvedColors colors;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: ValueKey('game_card_${game.id}'),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.surface.withValues(alpha: colors.isDark ? 0.72 : 0.92),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.border),
-        boxShadow: colors.isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: game.accentColor.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: game.accentColor.withValues(alpha: 0.4),
-                  ),
-                ),
-                child: Icon(
-                  game.icon,
-                  size: 20,
-                  color: game.accentColor,
-                ),
-              ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: colors.surfaceElevated,
-                  borderRadius: BorderRadius.circular(7),
-                  border: Border.all(color: colors.border),
-                ),
-                child: Text(
-                  game.badgeLabel ?? 'به‌زودی',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    color: colors.textMuted,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            game.titleFa,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 14.5,
-              fontWeight: FontWeight.bold,
-              color: colors.textPrimary.withValues(alpha: 0.88),
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            game.subtitleFa,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 11,
-              height: 1.35,
-              color: colors.textMuted,
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -92,6 +92,10 @@ class PrefsService {
   static const _keySavedConnectFourGame = 'saved_connect_four_game_v1';
   static const _keySavedOthelloGame = 'saved_othello_game_v1';
   static const _keySavedChessGame = 'saved_chess_game_v1';
+  static const _keySavedHokmGame = 'saved_hokm_game_v1';
+  static const _keySaved2048Game = 'saved_2048_game_v1';
+  static const _keyBest2048Score = 'best_2048_score_v1';
+  static const _keyFavoriteGameIds = 'favorite_game_ids_v1';
   static const _keyChessPieceStyle = 'chess_piece_style_v1';
   static const _keyChessPieceColor = 'chess_piece_color_v1';
   static const _keyChessBoardTheme = 'chess_board_theme_v1';
@@ -151,7 +155,9 @@ class PrefsService {
     final aiDifficulty = AiDifficulty.fromStorageKey(aiDifficultyRaw);
     final diceColorId = DiceColorId.fromStorageKey(diceColorRaw);
     final appThemeMode = themeModeFromStorageKey(appThemeModeRaw);
-    final appAccentId = AppAccentId.fromStorageKey(appAccentIdRaw);
+    final appAccentId = appAccentIdRaw == null
+        ? AppAccentId.liquidBlue
+        : AppAccentId.fromStorageKey(appAccentIdRaw);
     final amoledDark = amoledDarkRaw == 'true';
     final appLocale = AppLocale.fromStorageKey(appLocaleRaw);
     final hapticsEnabled = hapticsRaw != 'false';
@@ -255,6 +261,7 @@ class PrefsService {
 
   Future<AppAccentId> loadAppAccentId() async {
     final raw = await backend.readPrefString(_keyAppAccentId);
+    if (raw == null) return AppAccentId.liquidBlue;
     return AppAccentId.fromStorageKey(raw);
   }
 
@@ -419,6 +426,84 @@ class PrefsService {
 
   Future<void> clearChessSession() =>
       backend.writePrefString(_keySavedChessGame, '');
+
+  Future<void> saveHokmSessionJson(String json) =>
+      backend.writePrefString(_keySavedHokmGame, json);
+
+  Future<String?> loadHokmSessionJson() async {
+    final raw = await backend.readPrefString(_keySavedHokmGame);
+    return (raw != null && raw.trim().isNotEmpty) ? raw : null;
+  }
+
+  Future<void> clearHokmSession() =>
+      backend.writePrefString(_keySavedHokmGame, '');
+
+  Future<void> save2048SessionJson(String json) =>
+      backend.writePrefString(_keySaved2048Game, json);
+
+  Future<String?> load2048SessionJson() async {
+    final raw = await backend.readPrefString(_keySaved2048Game);
+    return (raw != null && raw.trim().isNotEmpty) ? raw : null;
+  }
+
+  Future<int> load2048BestScore() async {
+    final raw = await backend.readPrefString(_keyBest2048Score);
+    return int.tryParse(raw ?? '') ?? 0;
+  }
+
+  Future<void> save2048BestScore(int score) =>
+      backend.writePrefString(_keyBest2048Score, score.toString());
+
+  Future<Set<String>> loadFavoriteGameIds() async {
+    final raw = await backend.readPrefString(_keyFavoriteGameIds);
+    if (raw == null || raw.trim().isEmpty) return <String>{};
+    return raw.split(',').where((e) => e.isNotEmpty).toSet();
+  }
+
+  Future<void> saveFavoriteGameIds(Set<String> ids) =>
+      backend.writePrefString(_keyFavoriteGameIds, ids.join(','));
+
+  /// Exports stats, favorites, and key preferences as a portable JSON string.
+  Future<String> exportBackupJson() async {
+    final statsRaw = await loadLocalStatsJson() ?? '{}';
+    final favs = (await loadFavoriteGameIds()).toList();
+    final best2048 = await load2048BestScore();
+    final locale = await loadAppLocale();
+    return jsonEncode({
+      'schema': 'mini-game-backup-v1',
+      'stats': jsonDecode(statsRaw),
+      'favorites': favs,
+      'best2048': best2048,
+      'locale': locale.storageKey,
+    });
+  }
+
+  /// Restores stats, favorites, and 2048 best score from a backup JSON string.
+  Future<bool> importBackupJson(String raw) async {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) return false;
+      if (decoded['stats'] is Map<String, dynamic>) {
+        await saveLocalStatsJson(jsonEncode(decoded['stats']));
+      }
+      if (decoded['favorites'] is List) {
+        final favs =
+            (decoded['favorites'] as List).map((e) => e.toString()).toSet();
+        await saveFavoriteGameIds(favs);
+      }
+      if (decoded['best2048'] is num) {
+        await save2048BestScore((decoded['best2048'] as num).toInt());
+      }
+      if (decoded['locale'] is String) {
+        await saveAppLocale(
+          AppLocale.fromStorageKey(decoded['locale'] as String),
+        );
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   Future<String?> loadChessPieceStyleKey() =>
       backend.readPrefString(_keyChessPieceStyle);

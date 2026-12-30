@@ -81,9 +81,9 @@ not-a-valid-hash  broken.apk
   });
 
   group('v1.4.0 GameRegistry', () {
-    test('Registers all 6 offline games as active in v2.0.0', () {
-      expect(GameRegistry.games.length, 6);
-      expect(GameRegistry.availableGames.length, 6);
+    test('Registers all 8 offline games as active in v2.2.0', () {
+      expect(GameRegistry.games.length, 8);
+      expect(GameRegistry.availableGames.length, 8);
       expect(GameRegistry.upcomingGames, isEmpty);
 
       final takht = GameRegistry.findById('takht_e_jamshid');
@@ -94,7 +94,9 @@ not-a-valid-hash  broken.apk
       expect(takht.builder, isNotNull);
 
       for (final id in [
+        'hokm',
         'chess',
+        'game_2048',
         'snakes_and_ladders',
         'mensch',
         'connect_four',
@@ -137,11 +139,11 @@ not-a-valid-hash  broken.apk
         findsOneWidget,
       );
 
-      // Open Hub general settings sheet and verify dice color selector exists.
+      // Open Hub general settings sheet and verify global controls exist.
       await tester.tap(find.byKey(const ValueKey('hub_settings_button')));
       await tester.pumpAndSettle();
       expect(
-        find.byKey(const ValueKey('dice_color_ruby_red')),
+        find.byKey(const ValueKey('hub_settings_haptics_toggle')),
         findsOneWidget,
       );
       await tester.tap(find.byKey(const ValueKey('hub_settings_close_button')));

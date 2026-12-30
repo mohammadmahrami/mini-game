@@ -77,19 +77,19 @@ class WhatsNewGate {
   static List<String> changelogForCurrentVersion({required bool isEn}) {
     if (isEn) {
       return const [
-        'Uniform sculpted Military Chess set (default) + Classic, Modern & Royal styles',
-        '5 piece color sets & 5 modern framed board themes with live preview',
-        'Smooth sliding move animations, White/Black/Random side choice & Hint button',
-        'Offline opening book & slower, more natural human-like AI pacing across all games',
-        'Security hardening: strict HTTPS updater checks, size caps & APK path validation',
+        'New Persian Hokm (4-player team card game) with deal 5 -> choose trump -> deal 8, Kot & Hakem rotation',
+        'New offline 2048 puzzle with swipe controls, undo step, best score & save/resume',
+        'Crystal Liquid Glass 2026-2027 redesign with flowing 3D glass ribbon backdrop & new Liquid Blue theme',
+        'Frosted translucent Settings, Stats & Announcements sheets + dice color picker moved inside each dice game',
+        'Pinned favorite games, offline JSON backup/restore, Smart Hints & 120Hz Win Confetti',
       ];
     }
     return const [
-      'ست جدید مهره‌های مجسمه‌ای نظامی (پیش‌فرض) در کنار کلاسیک، مدرن و سلطنتی',
-      '5 ترکیب رنگ مهره و 5 طرح صفحه مدرن با پیش‌نمایش زنده',
-      'انیمیشن نرم حرکت مهره‌ها، انتخاب رنگ سفید/مشکی/تصادفی و دکمه راهنما',
-      'کتابچه شروع بازی آفلاین و سرعت طبیعی‌تر هوش مصنوعی در همه بازی‌ها',
-      'سخت‌سازی امنیتی: اجبار HTTPS در آپدیت، سقف حجم دانلود و بررسی مسیر APK',
+      'بازی جدید حکم ایرانی (4 نفره تیمی) با پخش 5+8 کارت، انتخاب حکم، کت، حاکم‌کت و هوش مصنوعی',
+      'بازی جدید 2048 آفلاین با کنترل لمسی، برگشت حرکت، ذخیره رکورد و ادامه بازی',
+      'بازطراحی کامل لیکوئید گلس کریستالی با پس‌زمینه موج شیشه‌ای سه‌بعدی و تم جدید آبی کریستالی',
+      'شیت‌های شیشه‌ای شفاف برای تنظیمات، آمار و اعلان‌ها و انتقال انتخاب رنگ تاس به داخل هر بازی تاس‌دار',
+      'پین‌کردن بازی‌های محبوب، بکاپ/بازیابی JSON آفلاین، راهنمای هوشمند و افکت کانفتی برد 120 هرتز',
     ];
   }
 }

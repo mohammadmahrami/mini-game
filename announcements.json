@@ -2,6 +2,15 @@
   "schema": "mini-game-announcements-v1",
   "announcements": [
     {
+      "id": "v2.2.0-launch",
+      "date": "2026-12-30",
+      "tag": "v2.2.0",
+      "titleFa": "نسخه 2.2.0 منتشر شد: حکم + 2048 + لیکوئید گلس کریستالی!",
+      "titleEn": "v2.2.0 Released: Persian Hokm, 2048 & Crystal Liquid Glass!",
+      "bodyFa": "بازی کامل حکم 4 نفره ایرانی، بازی 2048، تم جدید آبی کریستالی با پس‌زمینه موج شیشه‌ای سه‌بعدی، منوهای شفاف لیکوئید گلس، انتقال رنگ تاس به داخل هر بازی تاس‌دار، پین‌کردن بازی‌های محبوب و افکت کانفتی برد اضافه شدند.",
+      "bodyEn": "Full 4-player Persian Hokm, offline 2048, the new Liquid Blue theme with flowing 3D glass ribbon backdrop, frosted Liquid Glass sheets, per-game dice color pickers, pinned favorites, and Win Confetti are now live!"
+    },
+    {
       "id": "v2.1.0-launch",
       "date": "2026-12-28",
       "tag": "v2.1.0",
@@ -25,8 +34,8 @@
       "tag": "Info",
       "titleFa": "همیشه آفلاین و بدون تبلیغ",
       "titleEn": "Always Offline & Ad-Free",
-      "bodyFa": "تمام 6 بازی Mini Game بدون نیاز به اینترنت و بدون هیچ تبلیغی کار می‌کنند. اتصال اینترنت فقط برای دریافت آپدیت‌ها و اعلان‌ها استفاده می‌شود.",
-      "bodyEn": "All 6 Mini Game titles run 100% offline with zero ads. Internet is only used to check for app updates and announcements."
+      "bodyFa": "تمام 8 بازی Mini Game بدون نیاز به اینترنت و بدون هیچ تبلیغی کار می‌کنند. اتصال اینترنت فقط برای دریافت آپدیت‌ها و اعلان‌ها استفاده می‌شود.",
+      "bodyEn": "All 8 Mini Game titles run 100% offline with zero ads. Internet is only used to check for app updates and announcements."
     }
   ]
 }

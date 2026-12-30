@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../games/chess/ui/chess_screen.dart';
 import '../games/connect_four/ui/connect_four_screen.dart';
+import '../games/game_2048/ui/game_2048_screen.dart';
+import '../games/hokm/ui/hokm_screen.dart';
 import '../games/mensch/ui/mensch_screen.dart';
 import '../games/othello/ui/othello_screen.dart';
 import '../games/snakes_and_ladders/ui/snakes_screen.dart';
@@ -38,15 +40,26 @@ class GameEntry {
   final WidgetBuilder? builder;
 }
 
-/// Central registry of all 6 offline games in Mini Game v2.0.0.
+/// Central registry of all 8 offline games in Mini Game v2.2.0.
 class GameRegistry {
   const GameRegistry._();
 
   static final List<GameEntry> games = List.unmodifiable([
     GameEntry(
+      id: 'hokm',
+      titleFa: 'حکم',
+      subtitleFa: 'بازی کارتی اصیل ایرانی',
+      icon: Icons.style_rounded,
+      orientation: GameOrientation.portrait,
+      isAvailable: true,
+      accentColor: const Color(0xFF10B981),
+      badgeLabel: 'جدید',
+      builder: (_) => const HokmEntryScreen(),
+    ),
+    GameEntry(
       id: 'takht_e_jamshid',
       titleFa: 'تخت جمشید',
-      subtitleFa: 'تخته‌نرد ایرانی • دونفره و هوش مصنوعی',
+      subtitleFa: 'تخته‌نرد ایرانی',
       icon: Icons.casino_rounded,
       orientation: GameOrientation.portrait,
       isAvailable: true,
@@ -57,18 +70,29 @@ class GameRegistry {
     GameEntry(
       id: 'chess',
       titleFa: 'شطرنج',
-      subtitleFa: 'قوانین کامل • دونفره و هوش مصنوعی (Isolate)',
+      subtitleFa: 'قوانین کامل و هوش مصنوعی',
       icon: Icons.castle_rounded,
       orientation: GameOrientation.portrait,
       isAvailable: true,
       accentColor: const Color(0xFF9C6ADE),
-      badgeLabel: 'جدید',
+      badgeLabel: 'آماده بازی',
       builder: (_) => const ChessEntryScreen(),
+    ),
+    GameEntry(
+      id: 'game_2048',
+      titleFa: '2048',
+      subtitleFa: 'پازل رکوردی تک‌نفره',
+      icon: Icons.grid_4x4_rounded,
+      orientation: GameOrientation.portrait,
+      isAvailable: true,
+      accentColor: const Color(0xFFF59E0B),
+      badgeLabel: 'جدید',
+      builder: (_) => const Game2048Screen(),
     ),
     GameEntry(
       id: 'snakes_and_ladders',
       titleFa: 'مار و پله',
-      subtitleFa: 'کلاسیک 10x10 • 2 تا 4 نفره و هوش مصنوعی',
+      subtitleFa: 'کلاسیک 10x10',
       icon: Icons.stairs_rounded,
       orientation: GameOrientation.portrait,
       isAvailable: true,
@@ -79,7 +103,7 @@ class GameRegistry {
     GameEntry(
       id: 'mensch',
       titleFa: 'منچ',
-      subtitleFa: 'چهارنفره آفلاین با هوش مصنوعی و خانه‌های امن',
+      subtitleFa: 'چهارنفره آفلاین',
       icon: Icons.grid_view_rounded,
       orientation: GameOrientation.portrait,
       isAvailable: true,
@@ -90,7 +114,7 @@ class GameRegistry {
     GameEntry(
       id: 'connect_four',
       titleFa: 'چهار در یک',
-      subtitleFa: 'دونفره و هوش مصنوعی (Minimax)',
+      subtitleFa: 'شبکه 7x6',
       icon: Icons.view_column_rounded,
       orientation: GameOrientation.portrait,
       isAvailable: true,
@@ -101,11 +125,11 @@ class GameRegistry {
     GameEntry(
       id: 'othello',
       titleFa: 'اتللو',
-      subtitleFa: 'صفحه 8x8 • دونفره و هوش مصنوعی',
+      subtitleFa: 'صفحه 8x8',
       icon: Icons.contrast_rounded,
       orientation: GameOrientation.portrait,
       isAvailable: true,
-      accentColor: const Color(0xFF10B981),
+      accentColor: const Color(0xFF14B8A6),
       badgeLabel: 'آماده بازی',
       builder: (_) => const OthelloEntryScreen(),
     ),

@@ -269,7 +269,7 @@ void main() {
         PrefsService.instance.saveAppLocale(AppLocale.fa);
       });
 
-      expect(GameRegistry.availableGames.length, 6);
+      expect(GameRegistry.availableGames.length, 8);
 
       await tester.pumpWidget(const MiniGameApp(initialLocale: AppLocale.en));
       await tester.pumpAndSettle();

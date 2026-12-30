@@ -28,7 +28,7 @@ class MiniGameApp extends StatefulWidget {
     super.key,
     this.initialTheme = BoardThemeId.classicWood,
     this.initialThemeMode = ThemeMode.system,
-    this.initialAccent = AppAccentId.royalGold,
+    this.initialAccent = AppAccentId.liquidBlue,
     this.initialAmoledDark = false,
     this.initialLocale = AppLocale.fa,
     this.showIntro = false,

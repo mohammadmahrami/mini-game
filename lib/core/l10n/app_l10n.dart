@@ -89,6 +89,10 @@ class AppL10n {
         return en ? 'Othello (Reversi)' : 'اتللو';
       case 'chess':
         return en ? 'Chess' : 'شطرنج';
+      case 'hokm':
+        return en ? 'Hokm' : 'حکم';
+      case 'game_2048':
+        return '2048';
       default:
         return gameId;
     }
@@ -122,6 +126,14 @@ class AppL10n {
         return en
             ? 'Full Rules • 2P & Minimax Isolate AI'
             : 'قوانین کامل • دونفره و هوش مصنوعی';
+      case 'hokm':
+        return en
+            ? 'Classic Iranian 4-Player Card Game'
+            : 'بازی کارتی اصیل ایرانی • 4 نفره';
+      case 'game_2048':
+        return en
+            ? 'Classic Solo Slide & Merge Puzzle'
+            : 'پازل رکوردی تک‌نفره';
       default:
         return '';
     }
