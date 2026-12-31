@@ -450,6 +450,9 @@ class PrefsService {
     return (raw != null && raw.trim().isNotEmpty) ? raw : null;
   }
 
+  Future<void> clear2048Session() =>
+      backend.writePrefString(_keySaved2048Game, '');
+
   Future<int> load2048BestScore() async {
     final raw = await backend.readPrefString(_keyBest2048Score);
     return (int.tryParse(raw ?? '') ?? 0).clamp(0, 100000000);

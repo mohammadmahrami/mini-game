@@ -4,6 +4,7 @@ import '../../../core/l10n/app_l10n.dart';
 import '../../../core/storage/prefs_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/liquid_glass.dart';
+import '../../../core/widgets/saved_game_card.dart';
 import '../engine/hokm_engine.dart';
 import 'hokm_screen.dart';
 
@@ -73,27 +74,17 @@ class _HokmEntryScreenState extends State<HokmEntryScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             if (_saved != null) ...[
-              LiquidGlassCard(
-                borderColor: c.accentStrong.withValues(alpha: 0.7),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      en ? 'Unfinished match saved' : 'دست نیمه‌تمام ذخیره شده',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: c.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    ElevatedButton.icon(
-                      key: const ValueKey('hokm_resume_button'),
-                      onPressed: () => _openGame(_saved!),
-                      icon: const Icon(Icons.play_arrow_rounded),
-                      label: Text(en ? 'Resume Match' : 'ادامه بازی قبلی'),
-                    ),
-                  ],
-                ),
+              SavedGameResumeCard(
+                title:
+                    en ? 'Unfinished match saved' : 'دست نیمه‌تمام ذخیره شده',
+                resumeLabel: en ? 'Resume Match' : 'ادامه بازی قبلی',
+                resumeKey: const ValueKey('hokm_resume_button'),
+                deleteKey: const ValueKey('hokm_delete_saved_button'),
+                onResume: () => _openGame(_saved!),
+                onDeleteConfirmed: () async {
+                  await PrefsService.instance.clearHokmSession();
+                  if (mounted) setState(() => _saved = null);
+                },
               ),
               const SizedBox(height: 14),
             ],

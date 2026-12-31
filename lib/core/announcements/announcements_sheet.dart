@@ -24,7 +24,6 @@ Future<void> showAnnouncementsSheet(BuildContext context) async {
 
       return LiquidGlassSheet(
         borderRadius: 32,
-        blurSigma: 12,
         maxHeight: 480,
         child: Column(
           mainAxisSize: MainAxisSize.min,

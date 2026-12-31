@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../engine/snakes_engine.dart';
+import 'snakes_pacing.dart';
 
 /// Distinct high-contrast token colors for up to 4 players.
 const List<Color> snakesPlayerColors = [
@@ -25,21 +26,52 @@ const List<Color> snakesPlayerColors = [
   return (rowFromTop, col);
 }
 
+/// Evaluates the exact visual point along a snake cubic Bezier curve at [t].
+Offset snakesCurvePoint(
+  Offset head,
+  Offset tail,
+  double cell,
+  double waveSign,
+  double t,
+) {
+  final delta = tail - head;
+  final dist = delta.distance;
+  if (dist < 1) return Offset.lerp(head, tail, t)!;
+  final dir = delta / dist;
+  final perp = Offset(-dir.dy, dir.dx);
+  final wave = cell * 0.42 * waveSign;
+  final c1 = Offset.lerp(head, tail, 0.33)! + perp * wave;
+  final c2 = Offset.lerp(head, tail, 0.66)! - perp * wave;
+  final inv = 1.0 - t;
+  return head * (inv * inv * inv) +
+      c1 * (3 * inv * inv * t) +
+      c2 * (3 * inv * t * t) +
+      tail * (t * t * t);
+}
+
 /// Interactive visual 10×10 Snakes & Ladders board with custom-painted ladders,
-/// curved snakes, crisp English digits (1-100), smoothly animated tokens, and
-/// a crisp pulse highlight whenever Challenge Mode shifts the board.
+/// curved snakes, crisp English digits (1-100), step-by-step hopping tokens,
+/// snake/ladder curve gliding, and a clear Challenge Mode shift pulse.
 class SnakesBoardWidget extends StatefulWidget {
   const SnakesBoardWidget({
     super.key,
     required this.players,
     required this.links,
     required this.currentPlayerIndex,
+    this.displayPositions,
+    this.activeGlide,
+    this.hoppingPlayerId,
+    this.hopTick = 0,
     this.shiftGeneration = 0,
   });
 
   final List<SnakesPlayer> players;
   final List<BoardLink> links;
   final int currentPlayerIndex;
+  final List<int>? displayPositions;
+  final SnakesLinkGlide? activeGlide;
+  final int? hoppingPlayerId;
+  final int hopTick;
   final int shiftGeneration;
 
   @override
@@ -55,7 +87,7 @@ class _SnakesBoardWidgetState extends State<SnakesBoardWidget>
     super.initState();
     _shiftPulse = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 460),
+      duration: SnakesPacing.challengeShiftDuration,
     );
   }
 
@@ -73,6 +105,14 @@ class _SnakesBoardWidgetState extends State<SnakesBoardWidget>
     super.dispose();
   }
 
+  int _positionOf(int index, SnakesPlayer p) {
+    final override = widget.displayPositions;
+    if (override != null && index < override.length) {
+      return override[index];
+    }
+    return p.position;
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = AppThemeScope.colorsOf(context);
@@ -85,9 +125,9 @@ class _SnakesBoardWidgetState extends State<SnakesBoardWidget>
           border: Border.all(color: c.borderStrong, width: 1.8),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: c.isDark ? 0.42 : 0.12),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
+              color: Colors.black.withValues(alpha: c.isDark ? 0.36 : 0.10),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
@@ -99,9 +139,11 @@ class _SnakesBoardWidgetState extends State<SnakesBoardWidget>
               final cellSize = boardSize / 10.0;
 
               final bySquare = <int, List<SnakesPlayer>>{};
-              for (final p in widget.players) {
-                if (p.position > 0) {
-                  bySquare.putIfAbsent(p.position, () => []).add(p);
+              for (var i = 0; i < widget.players.length; i++) {
+                final p = widget.players[i];
+                final sq = _positionOf(i, p);
+                if (sq > 0) {
+                  bySquare.putIfAbsent(sq, () => []).add(p);
                 }
               }
 
@@ -126,13 +168,17 @@ class _SnakesBoardWidgetState extends State<SnakesBoardWidget>
                       },
                     ),
                   ),
-                  for (final p in widget.players)
-                    if (p.position > 0)
-                      _buildAnimatedToken(
-                        p: p,
+                  for (var i = 0; i < widget.players.length; i++)
+                    if (_positionOf(i, widget.players[i]) > 0)
+                      _buildToken(
+                        p: widget.players[i],
+                        square: _positionOf(i, widget.players[i]),
                         cellSize: cellSize,
-                        occupants: bySquare[p.position] ?? [p],
-                        isActive: p.id == widget.currentPlayerIndex,
+                        occupants:
+                            bySquare[_positionOf(i, widget.players[i])] ??
+                                [widget.players[i]],
+                        isActive:
+                            widget.players[i].id == widget.currentPlayerIndex,
                       ),
                 ],
               );
@@ -143,17 +189,85 @@ class _SnakesBoardWidgetState extends State<SnakesBoardWidget>
     );
   }
 
-  Widget _buildAnimatedToken({
+  Widget _buildToken({
     required SnakesPlayer p,
+    required int square,
     required double cellSize,
     required List<SnakesPlayer> occupants,
     required bool isActive,
   }) {
-    final (row, col) = snakesSquareToGrid(p.position);
+    final glide = widget.activeGlide;
+    final isGliding = glide != null && glide.playerId == p.id;
+    final tokenSize =
+        (!isGliding && occupants.length > 1) ? cellSize * 0.44 : cellSize * 0.60;
+    final color = snakesPlayerColors[p.id % snakesPlayerColors.length];
+
+    final tokenVisual = Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          center: const Alignment(-0.3, -0.3),
+          colors: [
+            Color.lerp(color, Colors.white, 0.38)!,
+            color,
+            Color.lerp(color, Colors.black, 0.28)!,
+          ],
+        ),
+        border: Border.all(
+          color: isActive ? const Color(0xFFFFE082) : Colors.white,
+          width: isActive ? 2.4 : 1.5,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.38),
+            blurRadius: isActive ? 4 : 2,
+            offset: const Offset(0, 1.5),
+          ),
+        ],
+      ),
+      child: Center(
+        child: Text(
+          '${p.id + 1}',
+          style: TextStyle(
+            fontSize: tokenSize * 0.50,
+            fontWeight: FontWeight.w900,
+            fontFeatures: const [FontFeature.tabularFigures()],
+            color: Colors.white,
+            height: 1.0,
+          ),
+        ),
+      ),
+    );
+
+    if (isGliding) {
+      final (sr, sc) = snakesSquareToGrid(glide.link.from);
+      final (er, ec) = snakesSquareToGrid(glide.link.to);
+      final start = Offset((sc + 0.5) * cellSize, (sr + 0.5) * cellSize);
+      final end = Offset((ec + 0.5) * cellSize, (er + 0.5) * cellSize);
+      final pos = glide.link.isSnake
+          ? snakesCurvePoint(
+              start,
+              end,
+              cellSize,
+              glide.snakeWaveSign,
+              glide.progress,
+            )
+          : Offset.lerp(start, end, glide.progress)!;
+      final liftScale = 1.0 + math.sin(glide.progress * math.pi) * 0.16;
+
+      return Positioned(
+        key: ValueKey('snakes_token_${p.id}'),
+        left: pos.dx - tokenSize / 2,
+        top: pos.dy - tokenSize / 2,
+        width: tokenSize,
+        height: tokenSize,
+        child: Transform.scale(scale: liftScale, child: tokenVisual),
+      );
+    }
+
+    final (row, col) = snakesSquareToGrid(square);
     final slot = occupants.indexOf(p);
     final count = occupants.length;
-    final tokenSize = count > 1 ? cellSize * 0.44 : cellSize * 0.60;
-
     double dx = 0;
     double dy = 0;
     if (count == 2) {
@@ -162,55 +276,39 @@ class _SnakesBoardWidgetState extends State<SnakesBoardWidget>
       dx = (slot.isEven ? -0.22 : 0.22) * cellSize;
       dy = (slot < 2 ? -0.22 : 0.22) * cellSize;
     }
-
     final left = col * cellSize + (cellSize - tokenSize) / 2 + dx;
     final top = row * cellSize + (cellSize - tokenSize) / 2 + dy;
-    final color = snakesPlayerColors[p.id % snakesPlayerColors.length];
+    final isHopping = widget.hoppingPlayerId == p.id;
 
     return AnimatedPositioned(
       key: ValueKey('snakes_token_${p.id}'),
-      duration: const Duration(milliseconds: 220),
+      duration: Duration(
+        milliseconds: (SnakesPacing.stepDuration.inMilliseconds * 0.86).round(),
+      ),
       curve: Curves.easeInOutCubic,
       left: left,
       top: top,
       width: tokenSize,
       height: tokenSize,
-      child: Container(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            center: const Alignment(-0.3, -0.3),
-            colors: [
-              Color.lerp(color, Colors.white, 0.38)!,
-              color,
-              Color.lerp(color, Colors.black, 0.28)!,
-            ],
-          ),
-          border: Border.all(
-            color: isActive ? const Color(0xFFFFE082) : Colors.white,
-            width: isActive ? 2.4 : 1.5,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.42),
-              blurRadius: isActive ? 5 : 2.5,
-              offset: const Offset(0, 1.8),
-            ),
-          ],
-        ),
-        child: Center(
-          child: Text(
-            '${p.id + 1}',
-            style: TextStyle(
-              fontSize: tokenSize * 0.50,
-              fontWeight: FontWeight.w900,
-              fontFeatures: const [FontFeature.tabularFigures()],
-              color: Colors.white,
-              height: 1.0,
-            ),
-          ),
-        ),
-      ),
+      child: isHopping
+          ? TweenAnimationBuilder<double>(
+              key: ValueKey('snakes_hop_${p.id}_${widget.hopTick}'),
+              tween: Tween(begin: 0.0, end: 1.0),
+              duration: SnakesPacing.stepDuration,
+              curve: Curves.easeOutCubic,
+              builder: (_, t, child) {
+                final arc = math.sin(t * math.pi);
+                return Transform.translate(
+                  offset: Offset(0, -arc * cellSize * 0.22),
+                  child: Transform.scale(
+                    scale: 1.0 + arc * 0.14,
+                    child: child,
+                  ),
+                );
+              },
+              child: tokenVisual,
+            )
+          : tokenVisual,
     );
   }
 }
@@ -246,7 +344,6 @@ class _SnakesBoardPainter extends CustomPainter {
         ? <int>{for (final l in links) l.from}
         : const <int>{};
 
-    // 1. Draw 10x10 cells with crisp English numerals (1..100)
     for (var sq = 1; sq <= 100; sq++) {
       final (row, col) = snakesSquareToGrid(sq);
       final rect = Rect.fromLTWH(col * cell, row * cell, cell, cell);
@@ -292,12 +389,10 @@ class _SnakesBoardPainter extends CustomPainter {
       tp.paint(canvas, Offset(rect.left + 3, rect.top + 2));
     }
 
-    // 2. Draw Ladders
     for (final link in links.where((l) => l.isLadder)) {
       _drawLadder(canvas, cell, link);
     }
 
-    // 3. Draw Snakes
     var snakeIdx = 0;
     for (final link in links.where((l) => l.isSnake)) {
       _drawSnake(canvas, cell, link, snakeIdx++);
@@ -322,7 +417,8 @@ class _SnakesBoardPainter extends CustomPainter {
 
     if (shiftHighlight > 0.01) {
       final glowPaint = Paint()
-        ..color = const Color(0xFF4CE09B).withValues(alpha: 0.45 * shiftHighlight)
+        ..color =
+            const Color(0xFF4CE09B).withValues(alpha: 0.45 * shiftHighlight)
         ..strokeWidth = (cell * 0.24).clamp(5.0, 10.0)
         ..strokeCap = StrokeCap.round;
       canvas.drawLine(start, end, glowPaint);

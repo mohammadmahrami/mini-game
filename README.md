@@ -46,18 +46,11 @@
 
 **Mini Game** یک اپلیکیشن ماژولار، رایگان و کاملاً آفلاین است که بازی‌های کلاسیک و دورهمی را در یک محیط مدرن، سریع و بدون هیچ‌گونه تبلیغ، سکه یا خرید درون‌برنامه‌ای گرد هم می‌آورد. هر بازی به‌صورت مستقل در پوشه `lib/games/` قرار می‌گیرد تا افزودن بازی‌های جدید در نسخه‌های بعدی به‌سادگی انجام شود.
 
-### ✨ ویژگی‌های نسخه `v2.3.0` (حالت چالشی، میز 4 نفره حکم، PGN شطرنج و روانی 120Hz)
-- **8 بازی کامل آفلاین در Mini Game Hub**:
-  - **حکم (Hokm — ارتقایافته در 2.3!)**: میز مدرن 4 نفره با نمایش کارت‌های بسته یار و حریفان، انیمیشن پخش، برداشتن و جمع‌کردن دست‌ها، نشان **«برش»**، دکمه **«دست قبلی»**، کت (+2)، حاکم‌کت (+3) و ذخیره بازی
-  - **2048 (ارتقایافته در 2.3!)**: کنترل لمسی + کلیدهای جهت‌نما و `WASD` برای وب و دسکتاپ، برگشت یک حرکت و ذخیره رکورد
-  - **تخت جمشید (تخته‌نرد ایرانی)**: لابی عمودی، نمایش سبز مقصدهای مجاز با عدد تاس، 4 تم چوبی/خاتم‌کاری و هوش مصنوعی 3 سطحی
-  - **شطرنج (Chess — ارتقایافته در 2.3!)**: نوار تاریخچه حرکت‌ها (`SAN`) + دکمه کپی یک‌ضرب `PGN`، مهره‌های مجسمه‌ای نظامی/کلاسیک/مدرن/سلطنتی، کتابچه شروع، راهنما و هوش مصنوعی Minimax روی `Isolate`
-  - **مار و پله (حالت چالشی جدید در 2.3!)**: حالت **کلاسیک** + **حالت چالشی پویا** (جابه‌جایی تصادفی و متعادل مارها و نردبان‌ها بعد از هر پرتاب تاس با انیمیشن تغییر صفحه)، 2 تا 4 نفره
-  - **منچ**: تخته کلاسیک 4 رنگ، 2 تا 4 نفره، خانه‌های امن ستاره‌دار، انتخاب رنگ تاس در لابی و چیدمان غیرهم‌پوشان
-  - **چهار در یک (Connect 4)**: شبکه 7x6، انیمیشن سقوط، راهنمای هوشمند، کانفتی برد و هوش مصنوعی Minimax
-  - **اتللو (Othello / Reversi)**: صفحه 8x8، انیمیشن برگشت مهره، پیش‌نمایش تعداد برگشت، راهنمای هوشمند و کانفتی برد
-- **روانی خالص 120 هرتز + Liquid Glass ماژولار**: تم **آبی کریستالی** با پس‌زمینه موج شیشه‌ای سه‌بعدی، حذف کامل بلورهای سنگین لحظه‌ای از کارت‌ها و شیت‌ها، 6 رنگ تم، دارک/لایت و AMOLED مشکی خالص
-- **امنیت سخت‌گیرانه**: لیست سفید دقیق مخزن گیت‌هاب روی تمام آدرس‌های HTTPS آپدیتر و اعلان‌ها، بررسی SHA-256 و اعتبارسنجی امن تمام فایل‌های ذخیره بازی‌ها
+### ✨ ویژگی‌های نسخه `v2.3.1` (حذف بازی ذخیره‌شده، حرکت طبیعی مار و پله، کارت‌های تصویری حکم و روانی 120Hz)
+- **حذف بازی ذخیره‌شده برای هر 8 بازی**: امکان پاک‌کردن امن بازی نیمه‌تمام (با پنجره تأیید) در تمام لابی‌ها و نوار بالای 2048
+- **مار و پله — حرکت خانه به خانه و طبیعی**: مکث هوش مصنوعی قبل از تاس، چرخش شفاف تاس، پرش یک‌به‌یک بین خانه‌ها، سر خوردن نرم روی مار/نردبان و تغییر واضح حالت چالشی
+- **حکم — کارت‌های تصویری شاه، بی‌بی و سرباز**: طراحی وکتوری سبک و تمیز برای `K`، `Q` و `J` در هر 4 خال، چیدمان کلاسیک خال‌ها (`2..10`) و شماره دوگوشه
+- **بازگشت روانی 120 هرتزی مشابه `v2.1`**: حذف کامل `BackdropFilter` از تمام کارت‌ها و شیت‌ها (اعلان‌ها، تنظیمات، آمار و دیالوگ آپدیت) و جایگزینی `FadeTransition` مسیرها با `SlideTransition` سبک
 
 ### 🎮 بازی‌های موجود در Mini Game
 
@@ -98,8 +91,8 @@
 - روی **آیفون (Safari)** از طریق **Share → Add to Home Screen** می‌توانید Mini Game را به‌صورت تمام‌صفحه (PWA) به صفحه اصلی اضافه کنید.
 
 ### 📲 نصب روی گوشی اندروید
-1. از بخش **[Releases](https://github.com/mohammadmahrami/mini-game/releases/latest)** فایل **`mini-game-v2.3.0-arm64-v8a.apk`** (پیشنهادی برای گوشی‌های 64 بیتی امروزی) را دانلود کنید.
-2. برای گوشی‌های قدیمی‌تر (32 بیتی)، فایل **`mini-game-v2.3.0-armeabi-v7a.apk`** را نصب کنید.
+1. از بخش **[Releases](https://github.com/mohammadmahrami/mini-game/releases/latest)** فایل **`mini-game-v2.3.1-arm64-v8a.apk`** (پیشنهادی برای گوشی‌های 64 بیتی امروزی) را دانلود کنید.
+2. برای گوشی‌های قدیمی‌تر (32 بیتی)، فایل **`mini-game-v2.3.1-armeabi-v7a.apk`** را نصب کنید.
 3. فایل APK را باز کنید و اجازه نصب را تأیید نمایید.
    > **نکته برای آپدیت از نسخه‌های قدیمی (`v1.3` / `v1.4`):** چون از نسخه `v1.5.0` کلید امضای دائمی Release اجباری شده است، اگر هنگام نصب روی نسخه‌های قبل از `v1.5.0` خطای عدم تطابق امضا دیدید، یک‌بار نسخه قبلی را پاک و این نسخه را نصب کنید. آپدیت از `v1.5.0` به نسخه‌های بعدی مستقیم و بدون حذف اطلاعات انجام می‌شود.
 
@@ -121,12 +114,11 @@
 
 - **Publisher & Creator:** Mohammad Moharrami (**محمد محرمی**)
 
-### ✨ Key Features (`v2.3.0` — Challenge Mode, 4-Seat Hokm, Chess PGN & 120Hz Security Pass)
-- **Snakes & Ladders Shifting Challenge Mode**: toggle between Classic and Challenge Mode where all snakes and ladders dynamically relocate after every dice roll (safe generator: never touches 1 or 100, zero loops/overlaps, pulse highlight animation)
-- **Modernized 4-Seat Hokm Room**: face-down opponent/partner card fans with live card counts, dealing/pickup/slide/trick-sweep animations, **Trump Cut (`برش`)** badge, and **Last Trick (`دست قبلی`)** review dialog
-- **Chess SAN Move History & PGN Export + 2048 Keyboard Support**: scrollable algebraic move strip with one-tap Copy PGN, plus Arrow keys & `WASD` bindings in 2048 (direction-safe across RTL & LTR)
-- **Modular 120Hz Liquid Glass**: split `lib/core/widgets/glass/` with pre-layered crystal translucency, zero live `BackdropFilter` stalls in cards/sheets, `RepaintBoundary` isolation, and snappy transitions
-- **Full Security Hardening**: strict `mohammadmahrami/mini-game` GitHub URL host/path allowlisting, redirect host verification, APK filename/size guards, and bounds-checked JSON deserialization across all 8 games
+### ✨ Key Features (`v2.3.1` — Saved Game Discard, Smooth Snakes Pacing, Hokm Court Art & 120Hz Polish)
+- **Discard Saved Game Across All 8 Modes**: confirmable delete action directly inside every game lobby (and 2048 header) to clear persisted progress cleanly
+- **Snakes & Ladders Human-Readable Pacing**: natural AI pre-roll pause, animated dice tumble, square-by-square hopping, smooth snake/ladder glides & clear Challenge Mode board shift timing
+- **Hokm Illustrated Court Cards**: lightweight vector `CustomPainter` King, Queen & Jack artwork across all 4 suits, classic pip layouts (`2..10`), sculpted Ace medallion & dual corner indices
+- **True v2.1-Level 120Hz Fluidity**: zero live `BackdropFilter` passes remaining in `LiquidGlassCard`, `LiquidGlassSheet`, announcements, stats, settings & update dialog, plus `SlideTransition`-only route animations
 
 ### 🎮 Included Games (All 8 Active)
 - **Hokm (`حکم`)** — *New*: 4-player Persian team card game with AI & save/resume

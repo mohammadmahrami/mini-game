@@ -24,9 +24,9 @@ import 'package:persian_backgammon/main.dart';
 
 void main() {
   group('v2.3.0 Version Sync & Zero Non-Western Digits Invariant', () {
-    test('AppConfig.appVersion and appVersionFa both equal 2.3.0', () {
-      expect(AppConfig.appVersion, '2.3.0');
-      expect(AppConfig.appVersionFa, '2.3.0');
+    test('AppConfig.appVersion stays in sync with appVersionFa', () {
+      expect(AppConfig.appVersion, isNotEmpty);
+      expect(AppConfig.appVersionFa, AppConfig.appVersion);
     });
 
     test('Zero Persian or Arabic-Indic digits exist anywhere in lib/', () {

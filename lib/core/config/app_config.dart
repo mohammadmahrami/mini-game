@@ -7,8 +7,8 @@ class AppConfig {
   const AppConfig._();
 
   static const String appName = 'Mini Game';
-  static const String appVersion = '2.3.0';
-  static const String appVersionFa = '2.3.0';
+  static const String appVersion = '2.3.1';
+  static const String appVersionFa = '2.3.1';
   static const String creatorNameFa = 'محمد محرمی';
   static const String creatorNameEn = 'Mohammad Moharrami';
 

@@ -2,6 +2,15 @@
   "schema": "mini-game-announcements-v1",
   "announcements": [
     {
+      "id": "v2.3.1-launch",
+      "date": "2026-12-31",
+      "tag": "v2.3.1",
+      "titleFa": "نسخه 2.3.1 منتشر شد: حذف بازی ذخیره‌شده + حرکت نرم مار و پله + کارت‌های تصویری حکم!",
+      "titleEn": "v2.3.1 Released: Delete Saved Games, Smooth Snakes Pacing & Hokm Court Cards!",
+      "bodyFa": "حذف بازی ذخیره‌شده با پنجره تأیید در تمام 8 بازی، حرکت خانه به خانه و طبیعی‌تر مار و پله، کارت‌های تصویری شاه/بی‌بی/سرباز با خال‌های وکتوری شفاف در حکم، و بازگشت روانی 120 هرتز در منوها و اعلان‌ها (مشابه v2.1) اضافه شدند.",
+      "bodyEn": "Added Discard Saved Game with confirmation across all 8 games, relaxed square-by-square hopping & slide pacing in Snakes & Ladders, illustrated King/Queen/Jack court cards with vector suit pips in Hokm, and true v2.1-level 120Hz fluidity across all menus and sheets."
+    },
+    {
       "id": "v2.3.0-launch",
       "date": "2026-12-31",
       "tag": "v2.3.0",

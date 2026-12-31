@@ -3,8 +3,15 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../engine/hokm_engine.dart';
+import 'hokm_court_painter.dart';
 
-/// Crisp vector playing card widget for Persian Hokm (zero image assets).
+/// Crisp vector playing card widget for Persian Hokm (zero image assets,
+/// zero blurs, locked 120Hz via [RepaintBoundary] and strict `shouldRepaint`).
+///
+/// Renders:
+/// - Dual corner rank + vector suit indices (top-left + rotated bottom-right).
+/// - Symmetrical illustrated court art (`J`, `Q`, `K`) across all 4 suits.
+/// - Classic pip grids (`2..10`) and sculpted Ace medallion (`A`).
 class HokmCardWidget extends StatelessWidget {
   const HokmCardWidget({
     super.key,
@@ -26,77 +33,128 @@ class HokmCardWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final suitColor =
-        card.suit.isRed ? const Color(0xFFD32F2F) : const Color(0xFF1A1F2C);
+        card.suit.isRed ? const Color(0xFFC81E1E) : const Color(0xFF111827);
+    final showBottomIndex = width >= 44;
+    final rankFontSize = (width * 0.215).clamp(9.0, 14.0);
+    final cornerIconSize = (width * 0.16).clamp(7.0, 11.0);
+    final isCourt = card.rank >= 11 && card.rank <= 13;
 
-    final cardBody = Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(9),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFFFFFFF), Color(0xFFF3F4F6)],
-        ),
-        border: Border.all(
-          color: isTrump ? const Color(0xFFF59E0B) : const Color(0xFFD1D5DB),
-          width: isTrump ? 2.0 : 1.1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.22),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
+    final cornerIndex = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          card.rankLabel,
+          style: TextStyle(
+            fontSize: rankFontSize,
+            fontWeight: FontWeight.w900,
+            fontFeatures: const [FontFeature.tabularFigures()],
+            color: suitColor,
+            height: 0.96,
           ),
-        ],
-      ),
-      padding: const EdgeInsets.all(4),
-      child: Stack(
-        children: [
-          Align(
-            alignment: Alignment.topLeft,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  card.rankLabel,
-                  style: TextStyle(
-                    fontSize: width * 0.27,
-                    fontWeight: FontWeight.w900,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    color: suitColor,
-                    height: 1.0,
-                  ),
-                ),
-                Text(
-                  card.suit.symbol,
-                  style: TextStyle(
-                    fontSize: width * 0.22,
-                    color: suitColor,
-                    height: 1.0,
-                  ),
-                ),
-              ],
+        ),
+        const SizedBox(height: 1),
+        SizedBox(
+          width: cornerIconSize,
+          height: cornerIconSize,
+          child: CustomPaint(
+            painter: HokmSuitIconPainter(
+              suit: card.suit,
+              color: suitColor,
             ),
           ),
-          Center(
-            child: Text(
-              card.suit.symbol,
-              style: TextStyle(
-                fontSize: width * 0.42,
-                color: suitColor.withValues(alpha: 0.92),
-                height: 1.0,
+        ),
+      ],
+    );
+
+    final faceContent = Stack(
+      children: [
+        // Center face artwork: Court illustration (J/Q/K) or Pip layout (A, 2..10)
+        Positioned(
+          left: showBottomIndex ? width * 0.19 : width * 0.14,
+          right: showBottomIndex ? width * 0.19 : width * 0.14,
+          top: showBottomIndex ? height * 0.13 : height * 0.24,
+          bottom: showBottomIndex ? height * 0.13 : height * 0.10,
+          child: CustomPaint(
+            painter: isCourt
+                ? HokmCourtPainter(
+                    suit: card.suit,
+                    rank: card.rank,
+                    suitColor: suitColor,
+                    isTrump: isTrump,
+                  )
+                : HokmPipLayoutPainter(
+                    suit: card.suit,
+                    rank: card.rank,
+                    suitColor: suitColor,
+                    isTrump: isTrump,
+                  ),
+          ),
+        ),
+        // Top-left index
+        Positioned(
+          top: 3,
+          left: 3.5,
+          child: cornerIndex,
+        ),
+        // Rotated bottom-right index
+        if (showBottomIndex)
+          Positioned(
+            bottom: 3,
+            right: 3.5,
+            child: Transform.rotate(
+              angle: math.pi,
+              child: cornerIndex,
+            ),
+          ),
+        // Lightweight non-legal dim veil (avoids expensive offscreen Opacity layer)
+        if (!isLegal)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.38),
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
             ),
           ),
-        ],
+      ],
+    );
+
+    final cardBody = RepaintBoundary(
+      child: Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(9),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFFFFFF), Color(0xFFF6F5F0)],
+          ),
+          border: Border.all(
+            color: isTrump ? const Color(0xFFF59E0B) : const Color(0xFFCBD5E1),
+            width: isTrump ? 1.85 : 1.0,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.20),
+              blurRadius: 3.5,
+              offset: const Offset(0, 1.5),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: faceContent,
+        ),
       ),
     );
 
-    if (isLegal) {
+    if (isLegal && onTap != null) {
       return GestureDetector(onTap: onTap, child: cardBody);
     }
-    return Opacity(opacity: 0.45, child: cardBody);
+    return cardBody;
   }
 }
 
@@ -123,12 +181,12 @@ class HokmCardBackWidget extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: [Color(0xFF8B1A2B), Color(0xFF4A0D18)],
         ),
-        border: Border.all(color: const Color(0xFFFDE68A), width: 1.1),
+        border: Border.all(color: const Color(0xFFFDE68A), width: 1.05),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.26),
-            blurRadius: 3,
-            offset: const Offset(0, 1.5),
+            color: Colors.black.withValues(alpha: 0.22),
+            blurRadius: 2.5,
+            offset: const Offset(0, 1),
           ),
         ],
       ),
@@ -139,7 +197,7 @@ class HokmCardBackWidget extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(3.5),
             border: Border.all(
-              color: const Color(0xFFF59E0B).withValues(alpha: 0.65),
+              color: const Color(0xFFF59E0B).withValues(alpha: 0.68),
               width: 0.8,
             ),
           ),
@@ -150,7 +208,7 @@ class HokmCardBackWidget extends StatelessWidget {
                 width: width * 0.24,
                 height: width * 0.24,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFBBF24).withValues(alpha: 0.85),
+                  color: const Color(0xFFFBBF24).withValues(alpha: 0.88),
                   borderRadius: BorderRadius.circular(1.5),
                 ),
               ),

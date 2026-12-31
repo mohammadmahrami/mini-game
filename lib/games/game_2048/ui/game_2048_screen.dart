@@ -8,6 +8,7 @@ import '../../../core/stats/stats_service.dart';
 import '../../../core/storage/prefs_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/liquid_glass.dart';
+import '../../../core/widgets/saved_game_card.dart';
 import '../../../core/widgets/win_confetti.dart';
 import '../engine/game_2048_engine.dart';
 
@@ -104,6 +105,15 @@ class _Game2048ScreenState extends State<Game2048Screen> {
   void _persist() {
     PrefsService.instance.save2048BestScore(_game.bestScore);
     PrefsService.instance.save2048SessionJson(_game.encodeJson());
+  }
+
+  Future<void> _confirmDeleteSaved() async {
+    final ok = await confirmDeleteSavedGame(context);
+    if (!ok || !mounted) return;
+    await PrefsService.instance.clear2048Session();
+    _celebrated2048 = false;
+    _recordedGameOver = false;
+    setState(() => _game.reset());
   }
 
   void _performMove(MoveDirection dir) {
@@ -211,6 +221,16 @@ class _Game2048ScreenState extends State<Game2048Screen> {
                         label: en ? 'BEST' : 'رکورد',
                         value: _game.bestScore,
                         colors: c,
+                      ),
+                      const SizedBox(width: 6),
+                      LiquidGlassIconButton(
+                        key: const ValueKey('g2048_delete_saved_button'),
+                        icon: Icons.delete_outline_rounded,
+                        tooltip:
+                            en ? 'Delete Saved Game' : 'حذف بازی ذخیره‌شده',
+                        color: c.danger,
+                        size: 36,
+                        onTap: _confirmDeleteSaved,
                       ),
                     ],
                   ),

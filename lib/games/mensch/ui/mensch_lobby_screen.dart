@@ -5,6 +5,7 @@ import '../../../core/storage/prefs_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/board_theme.dart';
 import '../../../core/widgets/dice_color_picker.dart';
+import '../../../core/widgets/saved_game_card.dart';
 import '../engine/mensch_engine.dart';
 import 'mensch_board_widget.dart';
 import 'mensch_screen.dart';
@@ -111,43 +112,18 @@ class _MenschEntryScreenState extends State<MenschEntryScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             if (_savedSession != null) ...[
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: c.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: c.accentStrong, width: 1.4),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(Icons.play_circle_filled_rounded,
-                            color: c.accentStrong),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            en
-                                ? 'Unfinished Mensch game saved'
-                                : 'بازی منچ نیمه‌تمام ذخیره شده',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: c.textPrimary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    ElevatedButton.icon(
-                      key: const ValueKey('mensch_resume_button'),
-                      onPressed: () => _openGame(_savedSession!),
-                      icon: const Icon(Icons.play_arrow_rounded),
-                      label: Text(en ? 'Resume Game' : 'ادامه بازی قبلی'),
-                    ),
-                  ],
-                ),
+              SavedGameResumeCard(
+                title: en
+                    ? 'Unfinished Mensch game saved'
+                    : 'بازی منچ نیمه‌تمام ذخیره شده',
+                resumeLabel: en ? 'Resume Game' : 'ادامه بازی قبلی',
+                resumeKey: const ValueKey('mensch_resume_button'),
+                deleteKey: const ValueKey('mensch_delete_saved_button'),
+                onResume: () => _openGame(_savedSession!),
+                onDeleteConfirmed: () async {
+                  await PrefsService.instance.clearMenschSession();
+                  if (mounted) setState(() => _savedSession = null);
+                },
               ),
               const SizedBox(height: 16),
             ],
@@ -189,13 +165,6 @@ class _MenschEntryScreenState extends State<MenschEntryScreen> {
                     ],
                   ),
                   const Divider(height: 22),
-                  DiceColorPickerCard(
-                    selectedColor: BoardThemeScope.diceColorOf(context),
-                    palette: BoardThemeScope.of(context),
-                    appColors: c,
-                    onSelected: (_) => setState(() {}),
-                  ),
-                  const SizedBox(height: 14),
                   Text(
                     en
                         ? 'Player Setup (Human / AI)'

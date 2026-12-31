@@ -172,8 +172,8 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog>
           border: Border.all(color: c.borderStrong, width: 1.5),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: c.isDark ? 0.72 : 0.2),
-              blurRadius: 22,
+              color: Colors.black.withValues(alpha: c.isDark ? 0.56 : 0.16),
+              blurRadius: 10,
             ),
           ],
         ),
@@ -341,8 +341,11 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog>
                   ),
               ],
               const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 6,
                 children: [
                   TextButton(
                     key: const ValueKey('update_later_button'),
@@ -357,7 +360,6 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog>
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
                   ElevatedButton.icon(
                     key: ValueKey(
                       canResumeInstall

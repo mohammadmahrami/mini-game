@@ -119,22 +119,19 @@ class _HubScreenState extends State<HubScreen> {
     }
     await Navigator.of(context).push(
       PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 190),
-        reverseTransitionDuration: const Duration(milliseconds: 155),
+        transitionDuration: const Duration(milliseconds: 170),
+        reverseTransitionDuration: const Duration(milliseconds: 140),
         pageBuilder: (_, _, _) => game.builder!(context),
         transitionsBuilder: (_, anim, _, child) {
           if (anim.status == AnimationStatus.completed) return child;
           final curved =
               CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);
-          return FadeTransition(
-            opacity: curved,
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0, 0.035),
-                end: Offset.zero,
-              ).animate(curved),
-              child: child,
-            ),
+          return SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 0.045),
+              end: Offset.zero,
+            ).animate(curved),
+            child: child,
           );
         },
       ),
@@ -194,10 +191,10 @@ class _HubScreenState extends State<HubScreen> {
                               boxShadow: [
                                 BoxShadow(
                                   color: c.accent.withValues(
-                                    alpha: c.isDark ? 0.42 : 0.28,
+                                    alpha: c.isDark ? 0.34 : 0.22,
                                   ),
-                                  blurRadius: 16,
-                                  offset: const Offset(0, 5),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 3),
                                 ),
                               ],
                             ),
@@ -301,16 +298,13 @@ class _HubScreenState extends State<HubScreen> {
                                 TweenAnimationBuilder<double>(
                                   tween: Tween(begin: 0.0, end: 1.0),
                                   duration:
-                                      Duration(milliseconds: 165 + idx * 32),
+                                      Duration(milliseconds: 145 + idx * 24),
                                   curve: Curves.easeOutCubic,
                                   builder: (context, value, child) {
                                     if (value >= 0.999) return child!;
-                                    return Opacity(
-                                      opacity: value,
-                                      child: Transform.translate(
-                                        offset: Offset(0, (1 - value) * 10),
-                                        child: child,
-                                      ),
+                                    return Transform.translate(
+                                      offset: Offset(0, (1 - value) * 8),
+                                      child: child,
                                     );
                                   },
                                   child: RepaintBoundary(
@@ -495,9 +489,9 @@ class _GlassGameCard extends StatelessWidget {
                 boxShadow: [
                   BoxShadow(
                     color: colors.accent
-                        .withValues(alpha: colors.isDark ? 0.32 : 0.24),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
+                        .withValues(alpha: colors.isDark ? 0.26 : 0.18),
+                    blurRadius: 5,
+                    offset: const Offset(0, 2),
                   ),
                 ],
               ),

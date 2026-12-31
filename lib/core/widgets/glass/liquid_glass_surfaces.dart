@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_theme.dart';
@@ -7,14 +5,14 @@ import 'liquid_glass_rim_painter.dart';
 
 /// Sculpted 2026–2027 Liquid Glass card tuned for locked 120Hz performance.
 /// Uses pre-layered translucent sheen gradients + double specular rim highlights
-/// with zero offscreen [BackdropFilter] passes during scroll or animations.
+/// with zero offscreen `BackdropFilter` passes anywhere (v2.1-level smoothness).
 class LiquidGlassCard extends StatelessWidget {
   const LiquidGlassCard({
     super.key,
     required this.child,
     this.borderRadius = 24,
     this.padding = const EdgeInsets.all(14),
-    this.blurSigma = 10,
+    this.blurSigma = 0,
     this.tintColor,
     this.borderColor,
     this.enableBlur = false,
@@ -36,19 +34,13 @@ class LiquidGlassCard extends StatelessWidget {
 
     final topSheen = tintColor ??
         Colors.white.withValues(
-          alpha: isDark
-              ? (enableBlur ? 0.12 : 0.16)
-              : (enableBlur ? 0.34 : 0.62),
+          alpha: isDark ? 0.16 : 0.62,
         );
     final midFill = Colors.white.withValues(
-      alpha: isDark
-          ? (enableBlur ? 0.04 : 0.085)
-          : (enableBlur ? 0.12 : 0.38),
+      alpha: isDark ? 0.085 : 0.38,
     );
     final bottomTint = (isDark ? c.surface : Colors.white).withValues(
-      alpha: isDark
-          ? (enableBlur ? 0.24 : 0.62)
-          : (enableBlur ? 0.22 : 0.52),
+      alpha: isDark ? 0.64 : 0.54,
     );
 
     final inner = CustomPaint(
@@ -72,29 +64,19 @@ class LiquidGlassCard extends StatelessWidget {
       ),
     );
 
-    final clipped = enableBlur
-        ? ClipRRect(
-            borderRadius: radius,
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-              child: inner,
-            ),
-          )
-        : inner;
-
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: radius,
         boxShadow: [
           BoxShadow(
             color: (isDark ? Colors.black : c.ribbonDeep)
-                .withValues(alpha: isDark ? 0.28 : 0.09),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
+                .withValues(alpha: isDark ? 0.24 : 0.075),
+            blurRadius: 7,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
-      child: clipped,
+      child: inner,
     );
   }
 }
@@ -102,15 +84,15 @@ class LiquidGlassCard extends StatelessWidget {
 /// Sculpted floating Liquid Glass modal sheet wrapper with thick double glass
 /// edge highlights and an airy pill grab handle.
 ///
-/// Defaults to pre-layered crystal-frosted translucent gradients (`enableBlur: false`)
-/// so slide-up/down modal sheet transitions run at a locked 120Hz with zero
-/// offscreen GPU blur stalls.
+/// Renders pure zero-readback translucent multi-stop gradients + crisp rim
+/// highlights with zero live `BackdropFilter` passes so opening/closing
+/// Notifications, Settings, and Stats sheets stays locked at 120Hz.
 class LiquidGlassSheet extends StatelessWidget {
   const LiquidGlassSheet({
     super.key,
     required this.child,
     this.borderRadius = 32,
-    this.blurSigma = 10,
+    this.blurSigma = 0,
     this.enableBlur = false,
     this.padding = const EdgeInsets.fromLTRB(18, 10, 18, 18),
     this.maxHeight,
@@ -135,7 +117,7 @@ class LiquidGlassSheet extends StatelessWidget {
         borderRadius: borderRadius,
         isDark: isDark,
         accentHighlight: c.ribbonBright,
-        outerWidth: 1.85,
+        outerWidth: 1.75,
       ),
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -146,17 +128,17 @@ class LiquidGlassSheet extends StatelessWidget {
             colors: isDark
                 ? [
                     Color.lerp(baseSurface, Colors.white, 0.14)!
-                        .withValues(alpha: enableBlur ? 0.72 : 0.94),
-                    baseSurface.withValues(alpha: enableBlur ? 0.68 : 0.92),
-                    Color.lerp(baseSurface, c.ribbonDeep, 0.24)!
-                        .withValues(alpha: enableBlur ? 0.74 : 0.95),
+                        .withValues(alpha: 0.96),
+                    baseSurface.withValues(alpha: 0.94),
+                    Color.lerp(baseSurface, c.ribbonDeep, 0.22)!
+                        .withValues(alpha: 0.96),
                   ]
                 : [
-                    Colors.white.withValues(alpha: enableBlur ? 0.72 : 0.93),
-                    Color.lerp(Colors.white, c.bgTop, 0.45)!
-                        .withValues(alpha: enableBlur ? 0.64 : 0.90),
-                    Color.lerp(Colors.white, c.bgBottom, 0.55)!
-                        .withValues(alpha: enableBlur ? 0.68 : 0.92),
+                    Colors.white.withValues(alpha: 0.96),
+                    Color.lerp(Colors.white, c.bgTop, 0.42)!
+                        .withValues(alpha: 0.94),
+                    Color.lerp(Colors.white, c.bgBottom, 0.52)!
+                        .withValues(alpha: 0.95),
                   ],
             stops: const [0.0, 0.50, 1.0],
           ),
@@ -193,16 +175,6 @@ class LiquidGlassSheet extends StatelessWidget {
           )
         : glassBody;
 
-    final sheetCore = enableBlur
-        ? ClipRRect(
-            borderRadius: radius,
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-              child: constrained,
-            ),
-          )
-        : ClipRRect(borderRadius: radius, child: constrained);
-
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
@@ -212,13 +184,13 @@ class LiquidGlassSheet extends StatelessWidget {
             boxShadow: [
               BoxShadow(
                 color: (isDark ? Colors.black : c.ribbonDeep)
-                    .withValues(alpha: isDark ? 0.44 : 0.14),
-                blurRadius: 24,
-                offset: const Offset(0, 10),
+                    .withValues(alpha: isDark ? 0.38 : 0.12),
+                blurRadius: 12,
+                offset: const Offset(0, 5),
               ),
             ],
           ),
-          child: sheetCore,
+          child: ClipRRect(borderRadius: radius, child: constrained),
         ),
       ),
     );
@@ -350,9 +322,9 @@ class _LiquidGlassIconButtonState extends State<LiquidGlassIconButton> {
                   boxShadow: [
                     BoxShadow(
                       color: (isDark ? Colors.black : c.ribbonDeep)
-                          .withValues(alpha: isDark ? 0.22 : 0.08),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2.5),
+                          .withValues(alpha: isDark ? 0.20 : 0.065),
+                      blurRadius: 4,
+                      offset: const Offset(0, 1.5),
                     ),
                   ],
                 ),

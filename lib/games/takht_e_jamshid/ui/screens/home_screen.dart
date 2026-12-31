@@ -6,6 +6,7 @@ import '../../../../core/orientation/orientation_service.dart';
 import '../../../../core/storage/prefs_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/board_theme.dart';
+import '../../../../core/widgets/saved_game_card.dart';
 import '../../engine/engine.dart';
 import '../widgets/about_dialog.dart';
 import '../widgets/home/rules_dialog.dart';
@@ -256,51 +257,15 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               // Resume card when unfinished game exists
               if (_savedSession != null) ...[
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: c.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: c.accentStrong, width: 1.4),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(Icons.play_circle_filled_rounded,
-                              color: c.accentStrong),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              en
-                                  ? 'Unfinished match saved'
-                                  : 'بازی نیمه‌تمام ذخیره شده',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: c.textPrimary,
-                              ),
-                            ),
-                          ),
-                          TextButton(
-                            key: const ValueKey('clear_saved_game_button'),
-                            onPressed: _clearSavedMatch,
-                            child: Text(
-                              en ? 'Discard' : 'حذف',
-                              style: TextStyle(color: c.danger, fontSize: 12),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      ElevatedButton.icon(
-                        key: const ValueKey('resume_game_button'),
-                        onPressed: _resumeSavedGame,
-                        icon: const Icon(Icons.play_arrow_rounded),
-                        label: Text(en ? 'Resume Match' : 'ادامه بازی نیمه‌تمام'),
-                      ),
-                    ],
-                  ),
+                SavedGameResumeCard(
+                  title: en
+                      ? 'Unfinished match saved'
+                      : 'بازی نیمه‌تمام ذخیره شده',
+                  resumeLabel: en ? 'Resume Match' : 'ادامه بازی نیمه‌تمام',
+                  resumeKey: const ValueKey('resume_game_button'),
+                  deleteKey: const ValueKey('clear_saved_game_button'),
+                  onResume: _resumeSavedGame,
+                  onDeleteConfirmed: _clearSavedMatch,
                 ),
                 const SizedBox(height: 14),
               ],

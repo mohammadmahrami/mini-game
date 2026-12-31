@@ -36,7 +36,6 @@ Future<void> showHubSettingsSheet(BuildContext context) {
 
           return LiquidGlassSheet(
             borderRadius: 32,
-            blurSigma: 12,
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
               child: Column(

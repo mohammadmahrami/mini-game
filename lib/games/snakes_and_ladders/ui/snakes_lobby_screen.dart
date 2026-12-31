@@ -5,6 +5,7 @@ import '../../../core/storage/prefs_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/board_theme.dart';
 import '../../../core/widgets/dice_color_picker.dart';
+import '../../../core/widgets/saved_game_card.dart';
 import '../engine/snakes_engine.dart';
 import 'snakes_board_widget.dart';
 import 'snakes_screen.dart';
@@ -99,64 +100,20 @@ class _SnakesEntryScreenState extends State<SnakesEntryScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             if (_savedSession != null) ...[
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: c.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: c.accentStrong, width: 1.4),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.play_circle_filled_rounded,
-                          color: c.accentStrong,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            en
-                                ? 'Unfinished game saved'
-                                : 'بازی نیمه‌تمام ذخیره شده',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: c.textPrimary,
-                            ),
-                          ),
-                        ),
-                        if (_savedSession!.challengeMode)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: c.accent.withValues(alpha: 0.16),
-                              borderRadius: BorderRadius.circular(99),
-                            ),
-                            child: Text(
-                              en ? 'Challenge' : 'چالشی',
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.bold,
-                                color: c.accentStrong,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    ElevatedButton.icon(
-                      key: const ValueKey('snakes_resume_button'),
-                      onPressed: () => _openGame(_savedSession!),
-                      icon: const Icon(Icons.play_arrow_rounded),
-                      label: Text(en ? 'Resume Game' : 'ادامه بازی قبلی'),
-                    ),
-                  ],
-                ),
+              SavedGameResumeCard(
+                title:
+                    en ? 'Unfinished game saved' : 'بازی نیمه‌تمام ذخیره شده',
+                resumeLabel: en ? 'Resume Game' : 'ادامه بازی قبلی',
+                resumeKey: const ValueKey('snakes_resume_button'),
+                deleteKey: const ValueKey('snakes_delete_saved_button'),
+                badgeText: _savedSession!.challengeMode
+                    ? (en ? 'Challenge' : 'چالشی')
+                    : (en ? 'Classic' : 'کلاسیک'),
+                onResume: () => _openGame(_savedSession!),
+                onDeleteConfirmed: () async {
+                  await PrefsService.instance.clearSnakesSession();
+                  if (mounted) setState(() => _savedSession = null);
+                },
               ),
               const SizedBox(height: 16),
             ],

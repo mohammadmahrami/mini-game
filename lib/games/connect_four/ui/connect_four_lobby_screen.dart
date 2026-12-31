@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n/app_l10n.dart';
 import '../../../core/storage/prefs_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/saved_game_card.dart';
 import '../engine/connect_four_engine.dart';
 import 'connect_four_screen.dart';
 
@@ -76,32 +77,17 @@ class _ConnectFourEntryScreenState extends State<ConnectFourEntryScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             if (_saved != null) ...[
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: c.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: c.accentStrong, width: 1.4),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      en ? 'Unfinished game saved' : 'بازی نیمه‌تمام ذخیره شده',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: c.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    ElevatedButton.icon(
-                      key: const ValueKey('c4_resume_button'),
-                      onPressed: () => _openGame(_saved!),
-                      icon: const Icon(Icons.play_arrow_rounded),
-                      label: Text(en ? 'Resume Game' : 'ادامه بازی قبلی'),
-                    ),
-                  ],
-                ),
+              SavedGameResumeCard(
+                title:
+                    en ? 'Unfinished game saved' : 'بازی نیمه‌تمام ذخیره شده',
+                resumeLabel: en ? 'Resume Game' : 'ادامه بازی قبلی',
+                resumeKey: const ValueKey('c4_resume_button'),
+                deleteKey: const ValueKey('c4_delete_saved_button'),
+                onResume: () => _openGame(_saved!),
+                onDeleteConfirmed: () async {
+                  await PrefsService.instance.clearConnectFourSession();
+                  if (mounted) setState(() => _saved = null);
+                },
               ),
               const SizedBox(height: 16),
             ],

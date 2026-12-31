@@ -96,19 +96,17 @@ class WhatsNewGate {
   static List<String> changelogForCurrentVersion({required bool isEn}) {
     if (isEn) {
       return const [
-        'Snakes & Ladders Shifting Challenge Mode: snakes and ladders dynamically relocate after every roll!',
-        'Modern 4-seat Hokm table: face-down opponent card fans, dealing/pickup/sweep animations, Trump Cut flash & Last Trick viewer',
-        'Chess SAN move history strip + one-tap Copy PGN, and 2048 Arrow/WASD keyboard controls for Web & Desktop',
-        'Locked 120Hz Liquid Glass fluidity: zero live BackdropFilter stalls in cards, menus & route transitions',
-        'Full security hardening: strict GitHub repo URL allowlisting and safe schema/bounds validation on all saved states',
+        'Discard Saved Game across all 8 game modes (with confirmation dialog) right from each lobby or header',
+        'Snakes & Ladders natural pacing: human-like AI pause, dice tumble, square-by-square hop animation, smooth snake/ladder glides & clear Challenge shift timing',
+        'Hokm illustrated court cards (King, Queen, Jack) with crisp vector suit icons, classic pip grids (2–10) & dual corner indices',
+        'True pre-v2.2 (v2.1-level) 120Hz menu & sheet smoothness: zero live BackdropFilter passes in cards, sheets, announcements, stats & settings',
       ];
     }
     return const [
-      'حالت چالشی جدید در مار و پله: جابه‌جایی پویا و تصادفی تمام مارها و نردبان‌ها بعد از هر پرتاب تاس!',
-      'میز مدرن 4 نفره در حکم: نمایش کارت‌های بسته حریفان و یار، انیمیشن پخش/برداشتن/جمع‌کردن دست، نشان «برش» و دکمه «دست قبلی»',
-      'نوار تاریخچه حرکت‌های شطرنج (SAN) با کپی سریع PGN و پشتیبانی کیبورد (فلش‌ها و WASD) در بازی 2048',
-      'روانی کامل 120 هرتز در منوها و لیکوئید گلس بدون هیچ‌گونه افت فریم یا بلور سنگین',
-      'سخت‌سازی امنیتی کامل در آپدیتر و اعتبارسنجی امن تمام فایل‌های ذخیره بازی‌ها',
+      'امکان حذف بازی ذخیره‌شده (با پنجره تأیید) برای هر 8 بازی مستقیماً از لابی یا نوار بالا',
+      'سرعت طبیعی و قابل‌دنبال در مار و پله: مکث هوش مصنوعی، انیمیشن چرخش تاس، پرش خانه به خانه، سر خوردن نرم روی مار/نردبان و تغییر واضح در حالت چالشی',
+      'کارت‌های تصویری جدید در حکم (شاه، بی‌بی و سرباز) با آیکون‌های وکتوری شفاف، چیدمان کلاسیک خال‌ها (2 تا 10) و شماره دوگوشه',
+      'بازگشت روانی 120 هرتزی مشابه نسخه 2.1 در منوها، اعلان‌ها و پنجره‌ها با حذف کامل بلورهای سنگین',
     ];
   }
 }
