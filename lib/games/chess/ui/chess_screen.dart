@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:chess/chess.dart' as ch;
 import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/ai/ai_pacing.dart';
@@ -13,6 +14,7 @@ import '../../../core/storage/prefs_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../engine/chess_engine.dart';
 import 'chess_board_widget.dart';
+import 'chess_history_bar.dart';
 import 'chess_pieces_painter.dart';
 import 'chess_style.dart';
 import 'chess_style_sheet.dart';
@@ -301,6 +303,30 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     );
   }
 
+  Future<void> _copyPgn() async {
+    final en = AppL10n.isEn(context);
+    final whiteName = _game.vsAi
+        ? (_game.humanColor == ch.Color.WHITE ? 'You' : 'AI')
+        : 'White';
+    final blackName = _game.vsAi
+        ? (_game.humanColor == ch.Color.BLACK ? 'You' : 'AI')
+        : 'Black';
+    final pgn = _game.exportPgn(whiteName: whiteName, blackName: blackName);
+    await Clipboard.setData(ClipboardData(text: pgn));
+    HapticsService.instance.lightTap();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(milliseconds: 1600),
+          content: Text(
+            en ? 'PGN copied to clipboard' : 'متن PGN بازی کپی شد',
+          ),
+        ),
+      );
+  }
+
   void _handleUndo() {
     _cancelAi();
     if (_game.undo()) {
@@ -460,7 +486,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
                   ),
                 ],
               ),
-              _CapturedStrip(
+              ChessCapturedStrip(
                 label: topLabel,
                 captured: topCaptured,
                 victimColor: bottomColor,
@@ -470,7 +496,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
                 colors: c,
                 visualSettings: _visualSettings,
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 5),
               Expanded(
                 child: Center(
                   child: ChessBoardWidget(
@@ -486,8 +512,8 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 6),
-              _CapturedStrip(
+              const SizedBox(height: 5),
+              ChessCapturedStrip(
                 label: bottomLabel,
                 captured: bottomCaptured,
                 victimColor: topColor,
@@ -497,7 +523,14 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
                 colors: c,
                 visualSettings: _visualSettings,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 5),
+              ChessMoveHistoryBar(
+                fullMovePairs: _game.fullMovePairs,
+                colors: c,
+                isEn: en,
+                onCopyPgn: _copyPgn,
+              ),
+              const SizedBox(height: 6),
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -602,124 +635,6 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _CapturedStrip extends StatelessWidget {
-  const _CapturedStrip({
-    required this.label,
-    required this.captured,
-    required this.victimColor,
-    required this.advantage,
-    required this.active,
-    required this.thinking,
-    required this.colors,
-    required this.visualSettings,
-  });
-
-  final String label;
-  final List<ch.PieceType> captured;
-  final ch.Color victimColor;
-  final int advantage;
-  final bool active;
-  final bool thinking;
-  final AppResolvedColors colors;
-  final ChessVisualSettings visualSettings;
-
-  @override
-  Widget build(BuildContext context) {
-    final swatchTop = victimColor == ch.Color.WHITE
-        ? visualSettings.pieceColorSet.blackTop
-        : visualSettings.pieceColorSet.whiteTop;
-    final swatchStroke = victimColor == ch.Color.WHITE
-        ? visualSettings.pieceColorSet.blackStroke
-        : visualSettings.pieceColorSet.whiteStroke;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: active
-            ? colors.accent.withValues(alpha: colors.isDark ? 0.18 : 0.12)
-            : colors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: active ? colors.accentStrong : colors.border,
-          width: active ? 1.5 : 1.0,
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 12,
-            height: 12,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: swatchTop,
-              border: Border.all(color: swatchStroke, width: 1.4),
-            ),
-          ),
-          const SizedBox(width: 7),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.bold,
-              color: colors.textPrimary,
-            ),
-          ),
-          if (thinking) ...[
-            const SizedBox(width: 7),
-            SizedBox(
-              width: 11,
-              height: 11,
-              child: CircularProgressIndicator(
-                strokeWidth: 1.8,
-                color: colors.accentStrong,
-              ),
-            ),
-          ],
-          const SizedBox(width: 8),
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final t in captured)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 0.5),
-                      child: ChessPieceWidget(
-                        type: t,
-                        color: victimColor,
-                        style: visualSettings.pieceStyle,
-                        colorSet: visualSettings.pieceColorSet,
-                        size: 18,
-                        showShadow: false,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          if (advantage > 0)
-            Container(
-              margin: const EdgeInsets.only(right: 4, left: 4),
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-              decoration: BoxDecoration(
-                color: colors.accent.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                '+$advantage',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  color: colors.accentStrong,
-                ),
-              ),
-            ),
-        ],
       ),
     );
   }

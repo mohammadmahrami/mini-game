@@ -10,9 +10,11 @@ class GameStatsEntry {
   });
 
   factory GameStatsEntry.fromJson(Map<String, dynamic> json) {
+    final played = ((json['played'] as num?)?.toInt() ?? 0).clamp(0, 1000000);
+    final wins = ((json['wins'] as num?)?.toInt() ?? 0).clamp(0, played);
     return GameStatsEntry(
-      played: (json['played'] as num?)?.toInt() ?? 0,
-      wins: (json['wins'] as num?)?.toInt() ?? 0,
+      played: played,
+      wins: wins,
     );
   }
 
@@ -38,8 +40,8 @@ class LocalStatsSnapshot {
 
   factory LocalStatsSnapshot.fromJson(Map<String, dynamic> json) {
     final map = <String, GameStatsEntry>{};
-    for (final entry in json.entries) {
-      if (entry.value is Map<String, dynamic>) {
+    for (final entry in json.entries.take(32)) {
+      if (entry.key.length <= 40 && entry.value is Map<String, dynamic>) {
         // Normalize legacy `ludo_mench` ID into `mensch`.
         final key = entry.key == 'ludo_mench' ? 'mensch' : entry.key;
         final parsed =
@@ -57,7 +59,9 @@ class LocalStatsSnapshot {
   }
 
   static LocalStatsSnapshot tryDecode(String? raw) {
-    if (raw == null || raw.trim().isEmpty) return const LocalStatsSnapshot();
+    if (raw == null || raw.trim().isEmpty || raw.length > 16384) {
+      return const LocalStatsSnapshot();
+    }
     try {
       final decoded = jsonDecode(raw);
       if (decoded is Map<String, dynamic>) {

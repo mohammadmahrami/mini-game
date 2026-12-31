@@ -117,6 +117,12 @@ class _SnakesGameScreenState extends State<SnakesGameScreen> {
           : '${actor.name} به خانه ${outcome.finalSquare} رفت';
     }
 
+    if (outcome.boardShifted && !outcome.isWin) {
+      msg = en
+          ? '$msg  •  Snakes & ladders shifted!'
+          : '$msg  •  جای مارها و نردبان‌ها تغییر کرد!';
+    }
+
     setState(() => _statusMessage = msg);
     _persist();
     _scheduleAiIfNeeded();
@@ -187,13 +193,57 @@ class _SnakesGameScreenState extends State<SnakesGameScreen> {
                     icon: Icon(Icons.arrow_back_rounded, color: c.accentStrong),
                   ),
                   Expanded(
-                    child: Text(
-                      en ? 'Snakes & Ladders' : 'مار و پله',
-                      style: TextStyle(
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.w800,
-                        color: c.textPrimary,
-                      ),
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            en ? 'Snakes & Ladders' : 'مار و پله',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w800,
+                              color: c.textPrimary,
+                            ),
+                          ),
+                        ),
+                        if (_game.challengeMode) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            key: const ValueKey('snakes_challenge_badge'),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: c.accent.withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(99),
+                              border: Border.all(
+                                color: c.accentStrong.withValues(alpha: 0.5),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.auto_awesome_rounded,
+                                  size: 11,
+                                  color: c.accentStrong,
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  en ? 'Challenge' : 'چالشی',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    color: c.accentStrong,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                   IconButton(
@@ -300,6 +350,7 @@ class _SnakesGameScreenState extends State<SnakesGameScreen> {
                     players: _game.players,
                     links: _game.links,
                     currentPlayerIndex: _game.currentPlayerIndex,
+                    shiftGeneration: _game.shiftGeneration,
                   ),
                 ),
               ),

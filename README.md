@@ -46,18 +46,18 @@
 
 **Mini Game** یک اپلیکیشن ماژولار، رایگان و کاملاً آفلاین است که بازی‌های کلاسیک و دورهمی را در یک محیط مدرن، سریع و بدون هیچ‌گونه تبلیغ، سکه یا خرید درون‌برنامه‌ای گرد هم می‌آورد. هر بازی به‌صورت مستقل در پوشه `lib/games/` قرار می‌گیرد تا افزودن بازی‌های جدید در نسخه‌های بعدی به‌سادگی انجام شود.
 
-### ✨ ویژگی‌های نسخه `v2.2.0` (طراحی لیکوئید گلس کریستالی با 8 بازی آفلاین)
+### ✨ ویژگی‌های نسخه `v2.3.0` (حالت چالشی، میز 4 نفره حکم، PGN شطرنج و روانی 120Hz)
 - **8 بازی کامل آفلاین در Mini Game Hub**:
-  - **حکم (Hokm — جدید!)**: بازی 4 نفره تیمی ایرانی با پخش 5+8 کارت، انتخاب حکم، کت (+2)، حاکم‌کت (+3)، چرخش حاکم، هوش مصنوعی و ذخیره/ادامه بازی
-  - **2048 (جدید!)**: بازی پازل کلاسیک با کنترل لمسی، برگشت یک حرکت، ذخیره رکورد و ادامه بازی
+  - **حکم (Hokm — ارتقایافته در 2.3!)**: میز مدرن 4 نفره با نمایش کارت‌های بسته یار و حریفان، انیمیشن پخش، برداشتن و جمع‌کردن دست‌ها، نشان **«برش»**، دکمه **«دست قبلی»**، کت (+2)، حاکم‌کت (+3) و ذخیره بازی
+  - **2048 (ارتقایافته در 2.3!)**: کنترل لمسی + کلیدهای جهت‌نما و `WASD` برای وب و دسکتاپ، برگشت یک حرکت و ذخیره رکورد
   - **تخت جمشید (تخته‌نرد ایرانی)**: لابی عمودی، نمایش سبز مقصدهای مجاز با عدد تاس، 4 تم چوبی/خاتم‌کاری و هوش مصنوعی 3 سطحی
-  - **شطرنج (Chess)**: مهره‌های مجسمه‌ای نظامی (در کنار کلاسیک، مدرن و سلطنتی)، 5 رنگ و 5 طرح صفحه، کتابچه شروع، راهنما و هوش مصنوعی Minimax روی `Isolate`
-  - **مار و پله**: تخته کلاسیک 10x10، 2 تا 4 نفره، تاس جایزه روی 6، انتخاب رنگ تاس در لابی و پایان دقیق 100
+  - **شطرنج (Chess — ارتقایافته در 2.3!)**: نوار تاریخچه حرکت‌ها (`SAN`) + دکمه کپی یک‌ضرب `PGN`، مهره‌های مجسمه‌ای نظامی/کلاسیک/مدرن/سلطنتی، کتابچه شروع، راهنما و هوش مصنوعی Minimax روی `Isolate`
+  - **مار و پله (حالت چالشی جدید در 2.3!)**: حالت **کلاسیک** + **حالت چالشی پویا** (جابه‌جایی تصادفی و متعادل مارها و نردبان‌ها بعد از هر پرتاب تاس با انیمیشن تغییر صفحه)، 2 تا 4 نفره
   - **منچ**: تخته کلاسیک 4 رنگ، 2 تا 4 نفره، خانه‌های امن ستاره‌دار، انتخاب رنگ تاس در لابی و چیدمان غیرهم‌پوشان
   - **چهار در یک (Connect 4)**: شبکه 7x6، انیمیشن سقوط، راهنمای هوشمند، کانفتی برد و هوش مصنوعی Minimax
   - **اتللو (Othello / Reversi)**: صفحه 8x8، انیمیشن برگشت مهره، پیش‌نمایش تعداد برگشت، راهنمای هوشمند و کانفتی برد
-- **رابط کاربری Liquid Glass کریستالی**: تم جدید **آبی کریستالی** با پس‌زمینه موج شیشه‌ای سه‌بعدی، حاشیه‌های دوجداره براق، منوهای شفاف `BackdropFilter`، 6 رنگ تم، دارک/لایت و AMOLED مشکی خالص
-- **اعلان‌های درون‌برنامه‌ای (`announcements.json`)**، پین‌کردن بازی‌های محبوب، بکاپ/بازیابی JSON آفلاین، دو زبانه **FA (RTL) / EN (LTR)** با ارقام همیشه انگلیسی (`0-9`)، ویبره لمسی و آمار آفلاین
+- **روانی خالص 120 هرتز + Liquid Glass ماژولار**: تم **آبی کریستالی** با پس‌زمینه موج شیشه‌ای سه‌بعدی، حذف کامل بلورهای سنگین لحظه‌ای از کارت‌ها و شیت‌ها، 6 رنگ تم، دارک/لایت و AMOLED مشکی خالص
+- **امنیت سخت‌گیرانه**: لیست سفید دقیق مخزن گیت‌هاب روی تمام آدرس‌های HTTPS آپدیتر و اعلان‌ها، بررسی SHA-256 و اعتبارسنجی امن تمام فایل‌های ذخیره بازی‌ها
 
 ### 🎮 بازی‌های موجود در Mini Game
 
@@ -98,8 +98,8 @@
 - روی **آیفون (Safari)** از طریق **Share → Add to Home Screen** می‌توانید Mini Game را به‌صورت تمام‌صفحه (PWA) به صفحه اصلی اضافه کنید.
 
 ### 📲 نصب روی گوشی اندروید
-1. از بخش **[Releases](https://github.com/mohammadmahrami/mini-game/releases/latest)** فایل **`mini-game-v2.2.1-arm64-v8a.apk`** (پیشنهادی برای گوشی‌های 64 بیتی امروزی) را دانلود کنید.
-2. برای گوشی‌های قدیمی‌تر (32 بیتی)، فایل **`mini-game-v2.2.1-armeabi-v7a.apk`** را نصب کنید.
+1. از بخش **[Releases](https://github.com/mohammadmahrami/mini-game/releases/latest)** فایل **`mini-game-v2.3.0-arm64-v8a.apk`** (پیشنهادی برای گوشی‌های 64 بیتی امروزی) را دانلود کنید.
+2. برای گوشی‌های قدیمی‌تر (32 بیتی)، فایل **`mini-game-v2.3.0-armeabi-v7a.apk`** را نصب کنید.
 3. فایل APK را باز کنید و اجازه نصب را تأیید نمایید.
    > **نکته برای آپدیت از نسخه‌های قدیمی (`v1.3` / `v1.4`):** چون از نسخه `v1.5.0` کلید امضای دائمی Release اجباری شده است، اگر هنگام نصب روی نسخه‌های قبل از `v1.5.0` خطای عدم تطابق امضا دیدید، یک‌بار نسخه قبلی را پاک و این نسخه را نصب کنید. آپدیت از `v1.5.0` به نسخه‌های بعدی مستقیم و بدون حذف اطلاعات انجام می‌شود.
 
@@ -121,13 +121,12 @@
 
 - **Publisher & Creator:** Mohammad Moharrami (**محمد محرمی**)
 
-### ✨ Key Features (`v2.2.0` — Crystal Liquid Glass & 8 Full Offline Games)
-- **New Persian Hokm (`lib/games/hokm/`)**: 4-player team trick-taking with 5+8 deal, trump selection, follow-suit, Kot (+2), Hakem-Kot (+3), Hakem rotation, AI & save/resume
-- **New Offline 2048 (`lib/games/game_2048/`)**: swipe puzzle with 1-step undo, best score & save/resume
-- **Crystal Liquid Glass 2026–2027 Design**: flowing 3D glass ribbon backdrop (`RepaintBoundary` cached), sculpted double-rimmed frosted cards/sheets (`BackdropFilter`), new **Liquid Blue** palette, and **6 accent palettes** across Light / Dark / AMOLED
-- **Per-Game Dice Color Pickers**: moved cleanly out of global Hub settings into Takht-e Jamshid, Snakes & Ladders, and Mensch lobbies
-- **Smart Hints, 120Hz Win Confetti, Pinned Favorites & Offline JSON Backup/Restore**
-- **Bilingual FA (RTL) / EN (LTR)** with **strictly Western digits (`0-9`)** everywhere, Haptic Feedback, Offline Local Stats, serverless `announcements.json`, and hardened HTTPS + parallel HTTP Range + Isolate SHA-256 updater
+### ✨ Key Features (`v2.3.0` — Challenge Mode, 4-Seat Hokm, Chess PGN & 120Hz Security Pass)
+- **Snakes & Ladders Shifting Challenge Mode**: toggle between Classic and Challenge Mode where all snakes and ladders dynamically relocate after every dice roll (safe generator: never touches 1 or 100, zero loops/overlaps, pulse highlight animation)
+- **Modernized 4-Seat Hokm Room**: face-down opponent/partner card fans with live card counts, dealing/pickup/slide/trick-sweep animations, **Trump Cut (`برش`)** badge, and **Last Trick (`دست قبلی`)** review dialog
+- **Chess SAN Move History & PGN Export + 2048 Keyboard Support**: scrollable algebraic move strip with one-tap Copy PGN, plus Arrow keys & `WASD` bindings in 2048 (direction-safe across RTL & LTR)
+- **Modular 120Hz Liquid Glass**: split `lib/core/widgets/glass/` with pre-layered crystal translucency, zero live `BackdropFilter` stalls in cards/sheets, `RepaintBoundary` isolation, and snappy transitions
+- **Full Security Hardening**: strict `mohammadmahrami/mini-game` GitHub URL host/path allowlisting, redirect host verification, APK filename/size guards, and bounds-checked JSON deserialization across all 8 games
 
 ### 🎮 Included Games (All 8 Active)
 - **Hokm (`حکم`)** — *New*: 4-player Persian team card game with AI & save/resume
@@ -166,7 +165,7 @@ lib/
     ├── mensch/
     ├── connect_four/
     └── othello/
-test/                              # 112 unit & widget tests (rules, AI, UI & v1.1..v2.2)
+test/                              # 120+ unit & widget tests (rules, AI, security & v1.1..v2.3)
 .github/workflows/                 # CI + GitHub Pages deploy & signed APK + SHA-256 release
 ```
 
@@ -174,7 +173,7 @@ test/                              # 112 unit & widget tests (rules, AI, UI & v1
 ```bash
 flutter pub get
 flutter analyze
-flutter test          # 112 unit & widget tests
+flutter test          # 120+ unit & widget tests
 flutter run
 flutter build apk --release --split-per-abi
 ```

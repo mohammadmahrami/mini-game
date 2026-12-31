@@ -2,6 +2,15 @@
   "schema": "mini-game-announcements-v1",
   "announcements": [
     {
+      "id": "v2.3.0-launch",
+      "date": "2026-12-31",
+      "tag": "v2.3.0",
+      "titleFa": "نسخه 2.3.0 منتشر شد: حالت چالشی مار و پله + میز 4 نفره حکم + PGN شطرنج!",
+      "titleEn": "v2.3.0 Released: Shifting Snakes Challenge, 4-Seat Hokm Table & Chess PGN!",
+      "bodyFa": "حالت چالشی پویا در مار و پله، میز مدرن 4 نفره حکم با انیمیشن کارت حریفان، نشان برش و مشاهده دست قبلی، تاریخچه SAN و کپی PGN در شطرنج، کنترل کیبورد در 2048، روانی کامل 120 هرتز و سخت‌سازی امنیتی اضافه شدند.",
+      "bodyEn": "Added Shifting Challenge Mode to Snakes & Ladders, a modern 4-seat Hokm table with opponent card fans, Trump Cut badge & Last Trick viewer, Chess SAN move history + PGN copy, 2048 Arrow/WASD controls, 120Hz Liquid Glass fluidity, and full security hardening."
+    },
+    {
       "id": "v2.2.1-perf-fix",
       "date": "2026-12-30",
       "tag": "v2.2.1",

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -25,18 +26,52 @@ const List<Color> snakesPlayerColors = [
 }
 
 /// Interactive visual 10×10 Snakes & Ladders board with custom-painted ladders,
-/// curved snakes, crisp English digits (1-100), and smoothly animated tokens.
-class SnakesBoardWidget extends StatelessWidget {
+/// curved snakes, crisp English digits (1-100), smoothly animated tokens, and
+/// a crisp pulse highlight whenever Challenge Mode shifts the board.
+class SnakesBoardWidget extends StatefulWidget {
   const SnakesBoardWidget({
     super.key,
     required this.players,
     required this.links,
     required this.currentPlayerIndex,
+    this.shiftGeneration = 0,
   });
 
   final List<SnakesPlayer> players;
   final List<BoardLink> links;
   final int currentPlayerIndex;
+  final int shiftGeneration;
+
+  @override
+  State<SnakesBoardWidget> createState() => _SnakesBoardWidgetState();
+}
+
+class _SnakesBoardWidgetState extends State<SnakesBoardWidget>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _shiftPulse;
+
+  @override
+  void initState() {
+    super.initState();
+    _shiftPulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 460),
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant SnakesBoardWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.shiftGeneration != oldWidget.shiftGeneration) {
+      _shiftPulse.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _shiftPulse.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -50,8 +85,8 @@ class SnakesBoardWidget extends StatelessWidget {
           border: Border.all(color: c.borderStrong, width: 1.8),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: c.isDark ? 0.5 : 0.14),
-              blurRadius: 12,
+              color: Colors.black.withValues(alpha: c.isDark ? 0.42 : 0.12),
+              blurRadius: 10,
               offset: const Offset(0, 4),
             ),
           ],
@@ -64,7 +99,7 @@ class SnakesBoardWidget extends StatelessWidget {
               final cellSize = boardSize / 10.0;
 
               final bySquare = <int, List<SnakesPlayer>>{};
-              for (final p in players) {
+              for (final p in widget.players) {
                 if (p.position > 0) {
                   bySquare.putIfAbsent(p.position, () => []).add(p);
                 }
@@ -73,21 +108,31 @@ class SnakesBoardWidget extends StatelessWidget {
               return Stack(
                 children: [
                   RepaintBoundary(
-                    child: CustomPaint(
-                      size: Size.square(boardSize),
-                      painter: _SnakesBoardPainter(
-                        colors: c,
-                        links: links,
-                      ),
+                    child: AnimatedBuilder(
+                      animation: _shiftPulse,
+                      builder: (_, _) {
+                        final raw = _shiftPulse.value;
+                        final flash = _shiftPulse.isAnimating
+                            ? math.sin(raw * math.pi)
+                            : 0.0;
+                        return CustomPaint(
+                          size: Size.square(boardSize),
+                          painter: _SnakesBoardPainter(
+                            colors: c,
+                            links: widget.links,
+                            shiftHighlight: flash,
+                          ),
+                        );
+                      },
                     ),
                   ),
-                  for (final p in players)
+                  for (final p in widget.players)
                     if (p.position > 0)
                       _buildAnimatedToken(
                         p: p,
                         cellSize: cellSize,
                         occupants: bySquare[p.position] ?? [p],
-                        isActive: p.id == currentPlayerIndex,
+                        isActive: p.id == widget.currentPlayerIndex,
                       ),
                 ],
               );
@@ -124,7 +169,7 @@ class SnakesBoardWidget extends StatelessWidget {
 
     return AnimatedPositioned(
       key: ValueKey('snakes_token_${p.id}'),
-      duration: const Duration(milliseconds: 240),
+      duration: const Duration(milliseconds: 220),
       curve: Curves.easeInOutCubic,
       left: left,
       top: top,
@@ -147,9 +192,9 @@ class SnakesBoardWidget extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.45),
-              blurRadius: isActive ? 6 : 3,
-              offset: const Offset(0, 2),
+              color: Colors.black.withValues(alpha: 0.42),
+              blurRadius: isActive ? 5 : 2.5,
+              offset: const Offset(0, 1.8),
             ),
           ],
         ),
@@ -174,10 +219,12 @@ class _SnakesBoardPainter extends CustomPainter {
   _SnakesBoardPainter({
     required this.colors,
     required this.links,
+    this.shiftHighlight = 0.0,
   });
 
   final AppResolvedColors colors;
   final List<BoardLink> links;
+  final double shiftHighlight;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -190,9 +237,14 @@ class _SnakesBoardPainter extends CustomPainter {
         : Color.lerp(const Color(0xFFF0E4CE), colors.accent, 0.10)!;
 
     final gridPaint = Paint()
-      ..color = colors.borderStrong.withValues(alpha: colors.isDark ? 0.38 : 0.45)
+      ..color =
+          colors.borderStrong.withValues(alpha: colors.isDark ? 0.38 : 0.45)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.75;
+
+    final endpointSet = shiftHighlight > 0.01
+        ? <int>{for (final l in links) l.from}
+        : const <int>{};
 
     // 1. Draw 10x10 cells with crisp English numerals (1..100)
     for (var sq = 1; sq <= 100; sq++) {
@@ -206,6 +258,12 @@ class _SnakesBoardPainter extends CustomPainter {
         fill = colors.accent.withValues(alpha: colors.isDark ? 0.45 : 0.34);
       } else if (isStart) {
         fill = colors.success.withValues(alpha: colors.isDark ? 0.30 : 0.22);
+      } else if (endpointSet.contains(sq)) {
+        fill = Color.lerp(
+          fill,
+          colors.accentStrong,
+          (0.38 * shiftHighlight).clamp(0.0, 0.45),
+        )!;
       }
 
       canvas.drawRect(rect, Paint()..color = fill);
@@ -262,8 +320,20 @@ class _SnakesBoardPainter extends CustomPainter {
     final perp = Offset(-dir.dy, dir.dx);
     final halfWidth = cell * 0.16;
 
+    if (shiftHighlight > 0.01) {
+      final glowPaint = Paint()
+        ..color = const Color(0xFF4CE09B).withValues(alpha: 0.45 * shiftHighlight)
+        ..strokeWidth = (cell * 0.24).clamp(5.0, 10.0)
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(start, end, glowPaint);
+    }
+
     final railPaint = Paint()
-      ..color = const Color(0xFF8D5524)
+      ..color = Color.lerp(
+        const Color(0xFF8D5524),
+        const Color(0xFFFFE082),
+        0.45 * shiftHighlight,
+      )!
       ..strokeWidth = (cell * 0.088).clamp(2.4, 4.4)
       ..strokeCap = StrokeCap.round;
 
@@ -283,8 +353,16 @@ class _SnakesBoardPainter extends CustomPainter {
       );
     }
 
-    canvas.drawLine(start - perp * halfWidth, end - perp * halfWidth, railPaint);
-    canvas.drawLine(start + perp * halfWidth, end + perp * halfWidth, railPaint);
+    canvas.drawLine(
+      start - perp * halfWidth,
+      end - perp * halfWidth,
+      railPaint,
+    );
+    canvas.drawLine(
+      start + perp * halfWidth,
+      end + perp * halfWidth,
+      railPaint,
+    );
   }
 
   void _drawSnake(Canvas canvas, double cell, BoardLink link, int idx) {
@@ -312,6 +390,18 @@ class _SnakesBoardPainter extends CustomPainter {
       Color(0xFFC62828),
     ];
     final bodyColor = snakePalette[idx % snakePalette.length];
+
+    if (shiftHighlight > 0.01) {
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color =
+              const Color(0xFFFFCA28).withValues(alpha: 0.48 * shiftHighlight)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = (cell * 0.28).clamp(6.5, 12.0)
+          ..strokeCap = StrokeCap.round,
+      );
+    }
 
     canvas.drawPath(
       path,
@@ -341,5 +431,8 @@ class _SnakesBoardPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SnakesBoardPainter oldDelegate) =>
-      oldDelegate.colors != colors || oldDelegate.links != links;
+      oldDelegate.colors.accentId != colors.accentId ||
+      oldDelegate.colors.isDark != colors.isDark ||
+      oldDelegate.shiftHighlight != shiftHighlight ||
+      !listEquals(oldDelegate.links, links);
 }

@@ -21,6 +21,7 @@ class _SnakesEntryScreenState extends State<SnakesEntryScreen> {
   int _playerCount = 2;
   final List<bool> _isAiFlags = [false, true, true, true];
   bool _requireSixToStart = false;
+  bool _challengeMode = false;
   SnakesGameController? _savedSession;
 
   @override
@@ -62,6 +63,7 @@ class _SnakesEntryScreenState extends State<SnakesEntryScreen> {
     final ctrl = SnakesGameController(
       players: players,
       requireSixToStart: _requireSixToStart,
+      challengeMode: _challengeMode,
     );
     PrefsService.instance.saveSnakesSessionJson(ctrl.encodeJson());
     _openGame(ctrl);
@@ -93,6 +95,7 @@ class _SnakesEntryScreenState extends State<SnakesEntryScreen> {
       ),
       body: SafeArea(
         child: ListView(
+          physics: const BouncingScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             if (_savedSession != null) ...[
@@ -108,8 +111,10 @@ class _SnakesEntryScreenState extends State<SnakesEntryScreen> {
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.play_circle_filled_rounded,
-                            color: c.accentStrong),
+                        Icon(
+                          Icons.play_circle_filled_rounded,
+                          color: c.accentStrong,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -122,6 +127,25 @@ class _SnakesEntryScreenState extends State<SnakesEntryScreen> {
                             ),
                           ),
                         ),
+                        if (_savedSession!.challengeMode)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: c.accent.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Text(
+                              en ? 'Challenge' : 'چالشی',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.bold,
+                                color: c.accentStrong,
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                     const SizedBox(height: 10),
@@ -147,6 +171,68 @@ class _SnakesEntryScreenState extends State<SnakesEntryScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
+                    en ? 'Game Mode' : 'حالت بازی',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: c.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ChoiceChip(
+                          key: const ValueKey('snakes_mode_classic'),
+                          label: Center(
+                            child: Text(en ? 'Classic' : 'کلاسیک'),
+                          ),
+                          selected: !_challengeMode,
+                          onSelected: (_) =>
+                              setState(() => _challengeMode = false),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ChoiceChip(
+                          key: const ValueKey('snakes_mode_challenge'),
+                          avatar: Icon(
+                            Icons.auto_awesome_rounded,
+                            size: 16,
+                            color: _challengeMode
+                                ? c.accentStrong
+                                : c.textMuted,
+                          ),
+                          label: Center(
+                            child: Text(
+                              en ? 'Challenge' : 'حالت چالشی',
+                            ),
+                          ),
+                          selected: _challengeMode,
+                          onSelected: (_) =>
+                              setState(() => _challengeMode = true),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    _challengeMode
+                        ? (en
+                            ? 'Dynamic Shift: Snakes and ladders relocate to new random squares after every dice roll!'
+                            : 'جابه‌جایی پویا: بعد از هر پرتاب تاس، جای تمام مارها و نردبان‌ها به‌صورت تصادفی تغییر می‌کند!')
+                        : (en
+                            ? 'Fixed traditional 10x10 Snakes & Ladders board.'
+                            : 'چیدمان استاندارد و ثابت مارها و نردبان‌ها در صفحه 10x10.'),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: _challengeMode ? c.accentStrong : c.textMuted,
+                      fontWeight:
+                          _challengeMode ? FontWeight.w600 : FontWeight.normal,
+                    ),
+                  ),
+                  const Divider(height: 22),
+                  Text(
                     en ? 'Players' : 'تعداد بازیکنان',
                     style: TextStyle(
                       fontSize: 14,
@@ -163,7 +249,9 @@ class _SnakesEntryScreenState extends State<SnakesEntryScreen> {
                             padding: const EdgeInsets.symmetric(horizontal: 4),
                             child: ChoiceChip(
                               label: Center(
-                                child: Text(en ? '$count Players' : '$count نفره'),
+                                child: Text(
+                                  en ? '$count Players' : '$count نفره',
+                                ),
                               ),
                               selected: _playerCount == count,
                               onSelected: (_) =>
@@ -174,13 +262,6 @@ class _SnakesEntryScreenState extends State<SnakesEntryScreen> {
                     ],
                   ),
                   const Divider(height: 22),
-                  DiceColorPickerCard(
-                    selectedColor: BoardThemeScope.diceColorOf(context),
-                    palette: BoardThemeScope.of(context),
-                    appColors: c,
-                    onSelected: (_) => setState(() {}),
-                  ),
-                  const SizedBox(height: 14),
                   Text(
                     en
                         ? 'Player Setup (Human / AI)'
@@ -257,8 +338,10 @@ class _SnakesEntryScreenState extends State<SnakesEntryScreen> {
                               en
                                   ? 'Players must roll a 6 before entering square 1'
                                   : 'بازیکنان تا وقتی 6 نیاورند وارد خانه 1 نمی‌شوند',
-                              style:
-                                  TextStyle(fontSize: 11.5, color: c.textMuted),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: c.textMuted,
+                              ),
                             ),
                           ],
                         ),

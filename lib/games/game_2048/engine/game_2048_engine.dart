@@ -18,36 +18,56 @@ class Game2048Controller {
     }
   }
 
+  static bool _isValidTileValue(int v) {
+    if (v == 0) return true;
+    if (v < 2 || v > 131072) return false;
+    return (v & (v - 1)) == 0;
+  }
+
   factory Game2048Controller.fromJson(
     Map<String, dynamic> json, {
     int fallbackBest = 0,
   }) {
+    final parsedBest = ((json['bestScore'] as num?)?.toInt() ?? 0).clamp(
+      0,
+      100000000,
+    );
     final ctrl = Game2048Controller(
-      bestScore: max(
-        fallbackBest,
-        (json['bestScore'] as num?)?.toInt() ?? 0,
-      ),
+      bestScore: max(fallbackBest.clamp(0, 100000000), parsedBest),
       spawnInitial: false,
     );
     final rawGrid = json['grid'];
-    if (rawGrid is List && rawGrid.length == 4) {
-      for (var r = 0; r < 4; r++) {
-        final row = rawGrid[r];
-        if (row is List && row.length == 4) {
-          for (var c = 0; c < 4; c++) {
-            ctrl._grid[r][c] = (row[c] as num).toInt();
-          }
+    if (rawGrid is! List || rawGrid.length != 4) {
+      throw const FormatException('2048 grid must be 4x4');
+    }
+    var nonZeroCount = 0;
+    for (var r = 0; r < 4; r++) {
+      final row = rawGrid[r];
+      if (row is! List || row.length != 4) {
+        throw const FormatException('2048 row must have length 4');
+      }
+      for (var c = 0; c < 4; c++) {
+        final cell = row[c];
+        if (cell is! num) throw const FormatException('Invalid 2048 cell');
+        final v = cell.toInt();
+        if (!_isValidTileValue(v)) {
+          throw const FormatException('Invalid 2048 tile power-of-two');
         }
+        if (v > 0) nonZeroCount++;
+        ctrl._grid[r][c] = v;
       }
     }
-    ctrl._score = (json['score'] as num?)?.toInt() ?? 0;
+    if (nonZeroCount == 0) {
+      throw const FormatException('Empty 2048 grid');
+    }
+    ctrl._score = ((json['score'] as num?)?.toInt() ?? 0).clamp(0, 100000000);
     ctrl._hasWon = (json['hasWon'] as bool?) ?? false;
     ctrl._isGameOver = (json['isGameOver'] as bool?) ?? false;
     return ctrl;
   }
 
   static Game2048Controller? tryDecodeJson(String? raw, {int fallbackBest = 0}) {
-    if (raw == null || raw.trim().isEmpty) return null;
+    if (raw == null || raw.trim().isEmpty || raw.length > 16384) return null;
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map<String, dynamic>) return null;

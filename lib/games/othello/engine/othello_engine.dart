@@ -73,17 +73,22 @@ class OthelloController {
       difficulty: OthelloDifficulty.fromStorageKey(json['difficulty'] as String?),
     );
     final boardRaw = json['board'];
-    if (boardRaw is List && boardRaw.length == othelloSize) {
-      for (var r = 0; r < othelloSize; r++) {
-        final row = boardRaw[r];
-        if (row is List && row.length == othelloSize) {
-          for (var c = 0; c < othelloSize; c++) {
-            final v = row[c] as String?;
-            ctrl._grid[r][c] = v == 'b'
-                ? OthelloPlayer.black
-                : (v == 'w' ? OthelloPlayer.white : null);
-          }
+    if (boardRaw is! List || boardRaw.length != othelloSize) {
+      throw const FormatException('Othello board must be 8x8');
+    }
+    for (var r = 0; r < othelloSize; r++) {
+      final row = boardRaw[r];
+      if (row is! List || row.length != othelloSize) {
+        throw const FormatException('Othello row must have length 8');
+      }
+      for (var c = 0; c < othelloSize; c++) {
+        final v = row[c];
+        if (v is! String || (v != 'b' && v != 'w' && v != '')) {
+          throw const FormatException('Invalid Othello cell value');
         }
+        ctrl._grid[r][c] = v == 'b'
+            ? OthelloPlayer.black
+            : (v == 'w' ? OthelloPlayer.white : null);
       }
     }
     if (json['currentPlayer'] is String) {
@@ -98,7 +103,7 @@ class OthelloController {
   }
 
   static OthelloController? tryDecodeJson(String? raw) {
-    if (raw == null || raw.trim().isEmpty) return null;
+    if (raw == null || raw.trim().isEmpty || raw.length > 16384) return null;
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map<String, dynamic>) return null;

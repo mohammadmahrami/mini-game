@@ -308,19 +308,70 @@ class ReleaseUpdateInfo {
   /// Optional download URL of `checksums.txt` attached to the GitHub Release.
   final String? checksumsUrl;
 
-  /// Validates that [rawUrl] is a strict HTTPS URL (optionally restricted to
-  /// trusted GitHub release/asset hosts).
+  /// Maximum accepted APK asset size (150 MB) to prevent resource exhaustion.
+  static const int maxAllowedApkBytes = 150 * 1024 * 1024;
+
+  static final RegExp _safeApkNamePattern =
+      RegExp(r'^[a-zA-Z0-9._-]{1,160}\.apk$', caseSensitive: false);
+
+  /// Validates that [fileName] is a safe single-segment `.apk` filename
+  /// containing no path separators or `..` traversal sequences.
+  static bool isSafeApkFileName(String? fileName) {
+    if (fileName == null) return false;
+    final trimmed = fileName.trim();
+    if (trimmed.contains('..') ||
+        trimmed.contains('/') ||
+        trimmed.contains(r'\')) {
+      return false;
+    }
+    return _safeApkNamePattern.hasMatch(trimmed);
+  }
+
+  /// Validates that [rawUrl] is a strict HTTPS URL restricted to allowlisted
+  /// GitHub hosts and this repository's owner/repo namespace (plus GitHub's
+  /// signed release asset CDN hosts).
   static bool isTrustedHttpsUrl(String? rawUrl, {bool restrictToGitHub = true}) {
-    if (rawUrl == null || rawUrl.trim().isEmpty) return false;
+    if (rawUrl == null || rawUrl.trim().isEmpty || rawUrl.length > 2048) {
+      return false;
+    }
     final uri = Uri.tryParse(rawUrl.trim());
-    if (uri == null || uri.scheme.toLowerCase() != 'https' || uri.host.isEmpty) {
+    if (uri == null ||
+        uri.scheme.toLowerCase() != 'https' ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        (uri.hasPort && uri.port != 443)) {
+      return false;
+    }
+    if (uri.pathSegments.any((seg) => seg == '..')) {
       return false;
     }
     if (!restrictToGitHub) return true;
+
     final host = uri.host.toLowerCase();
-    return host == 'github.com' ||
-        host == 'api.github.com' ||
-        host.endsWith('.githubusercontent.com');
+    final pathLower = uri.path.toLowerCase();
+    final owner = AppConfig.githubOwner.toLowerCase();
+    final repo = AppConfig.githubRepo.toLowerCase();
+    const legacyRepo = 'takht-e-jamshid';
+
+    if (host == 'github.com') {
+      return pathLower.startsWith('/$owner/$repo/') ||
+          pathLower.startsWith('/$owner/$legacyRepo/') ||
+          pathLower == '/$owner/$repo' ||
+          pathLower == '/$owner/$legacyRepo';
+    }
+    if (host == 'api.github.com') {
+      return pathLower.startsWith('/repos/$owner/$repo/') ||
+          pathLower.startsWith('/repos/$owner/$legacyRepo/');
+    }
+    if (host == 'raw.githubusercontent.com') {
+      return pathLower.startsWith('/$owner/$repo/') ||
+          pathLower.startsWith('/$owner/$legacyRepo/');
+    }
+    if (host == 'objects.githubusercontent.com' ||
+        host == 'release-assets.githubusercontent.com') {
+      return uri.path.length > 1;
+    }
+    return false;
   }
 
   /// Parses GitHub's `/releases/latest` JSON payload and selects the best
@@ -341,12 +392,15 @@ class ReleaseUpdateInfo {
     String? checksumsUrl;
     for (final item in assetsRaw) {
       if (item is Map<String, dynamic>) {
-        final name = (item['name'] as String?)?.toLowerCase() ?? '';
+        final rawName = (item['name'] as String?)?.trim() ?? '';
+        final name = rawName.toLowerCase();
         final url = (item['browser_download_url'] as String?) ?? '';
+        final size = (item['size'] as num?)?.toInt() ?? 0;
         if (!isTrustedHttpsUrl(url)) continue;
+        if (size < 0 || size > maxAllowedApkBytes) continue;
         if (name == 'checksums.txt') {
           checksumsUrl = url;
-        } else if (name.endsWith('.apk')) {
+        } else if (isSafeApkFileName(rawName)) {
           apkAssets.add(item);
         }
       }

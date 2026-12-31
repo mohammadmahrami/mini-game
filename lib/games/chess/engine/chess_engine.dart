@@ -42,24 +42,77 @@ enum ChessColorChoice {
 /// Pure Dart Chess controller wrapping the battle-tested `chess` package
 /// (castling, en passant, promotion, check, checkmate, stalemate, draws).
 class ChessGameController {
+  static final RegExp _uciPattern = RegExp(r'^[a-h][1-8][a-h][1-8][qrbn]?$');
+
   ChessGameController({
     this.vsAi = true,
     this.difficulty = ChessDifficulty.medium,
     this.humanColor = ch.Color.WHITE,
     String? initialFen,
-  }) : _chess = initialFen != null ? ch.Chess.fromFEN(initialFen) : ch.Chess();
+  })  : _initialCustomFen = initialFen,
+        _chess = _loadValidatedChess(initialFen);
+
+  static ch.Chess _loadValidatedChess(String? initialFen) {
+    if (initialFen == null) return ch.Chess();
+    final instance = ch.Chess();
+    if (!instance.load(initialFen)) {
+      throw const FormatException('Invalid Chess FEN');
+    }
+    return instance;
+  }
 
   factory ChessGameController.fromJson(Map<String, dynamic> json) {
     final rawHuman = json['humanColor'] as String?;
     final humanColor = rawHuman == 'b' ? ch.Color.BLACK : ch.Color.WHITE;
     final rawFen = json['fen'];
-    final fen = (rawFen is String && rawFen.trim().isNotEmpty && rawFen.length <= 200)
-        ? rawFen.trim()
-        : null;
+    if (rawFen is String && rawFen.length > 200) {
+      throw const FormatException('Oversized Chess FEN');
+    }
+    final fen =
+        (rawFen is String && rawFen.trim().isNotEmpty) ? rawFen.trim() : null;
+
+    final vsAi = (json['vsAi'] as bool?) ?? true;
+    final difficulty =
+        ChessDifficulty.fromStorageKey(json['difficulty'] as String?);
+
+    final rawUci = json['uciHistory'];
+    final parsedUci = <String>[];
+    if (rawUci is List) {
+      if (rawUci.length > 400) {
+        throw const FormatException('Oversized Chess move history');
+      }
+      for (final item in rawUci) {
+        if (item is String && _uciPattern.hasMatch(item)) {
+          parsedUci.add(item);
+        }
+      }
+    }
+
+    // Try replaying UCI history from standard start so undo & SAN stay intact.
+    if (parsedUci.isNotEmpty) {
+      final replayed = ChessGameController(
+        vsAi: vsAi,
+        difficulty: difficulty,
+        humanColor: humanColor,
+      );
+      var allApplied = true;
+      for (final uci in parsedUci) {
+        final from = uci.substring(0, 2);
+        final to = uci.substring(2, 4);
+        final promo = uci.length == 5 ? uci.substring(4, 5) : null;
+        if (!replayed.makeMove(from, to, promotion: promo)) {
+          allApplied = false;
+          break;
+        }
+      }
+      if (allApplied && (fen == null || replayed.fen == fen)) {
+        return replayed;
+      }
+    }
+
     final ctrl = ChessGameController(
-      vsAi: (json['vsAi'] as bool?) ?? true,
-      difficulty:
-          ChessDifficulty.fromStorageKey(json['difficulty'] as String?),
+      vsAi: vsAi,
+      difficulty: difficulty,
       humanColor: humanColor,
       initialFen: fen,
     );
@@ -67,11 +120,13 @@ class ChessGameController {
     final lt = json['lastTo'];
     ctrl._lastFrom = _isValidSquare(lf) ? lf as String : null;
     ctrl._lastTo = _isValidSquare(lt) ? lt as String : null;
-    final rawUci = json['uciHistory'];
-    if (rawUci is List && rawUci.length <= 400) {
-      for (final item in rawUci) {
-        if (item is String && item.length >= 4 && item.length <= 5) {
-          ctrl._uciHistory.add(item);
+    ctrl._uciHistory.addAll(parsedUci);
+
+    final rawSan = json['sanHistory'];
+    if (rawSan is List && rawSan.length <= 400) {
+      for (final item in rawSan) {
+        if (item is String && item.trim().isNotEmpty && item.length <= 16) {
+          ctrl._sanHistory.add(item.trim());
         }
       }
     }
@@ -101,9 +156,11 @@ class ChessGameController {
   final bool vsAi;
   final ChessDifficulty difficulty;
   ch.Color humanColor;
+  String? _initialCustomFen;
   final ch.Chess _chess;
   final List<(String?, String?)> _lastMoveStack = [];
   final List<String> _uciHistory = [];
+  final List<String> _sanHistory = [];
 
   String? _lastFrom;
   String? _lastTo;
@@ -125,6 +182,60 @@ class ChessGameController {
 
   /// Copy of played UCI moves (e.g. `['e2e4', 'c7c5']`) used for opening book.
   List<String> get uciHistory => List.unmodifiable(_uciHistory);
+
+  /// Copy of played Standard Algebraic Notation (SAN) moves (e.g. `['e4', 'c5', 'Nf3']`).
+  List<String> get sanHistory => List.unmodifiable(_sanHistory);
+
+  /// Formatted full-move pairs `(moveNumber, whiteSan, blackSan?)` for UI display.
+  List<(int, String, String?)> get fullMovePairs {
+    final pairs = <(int, String, String?)>[];
+    for (var i = 0; i < _sanHistory.length; i += 2) {
+      final moveNum = (i ~/ 2) + 1;
+      final whiteSan = _sanHistory[i];
+      final blackSan = (i + 1 < _sanHistory.length) ? _sanHistory[i + 1] : null;
+      pairs.add((moveNum, whiteSan, blackSan));
+    }
+    return pairs;
+  }
+
+  /// Exports the current game in standard Portable Game Notation (PGN).
+  String exportPgn({
+    String whiteName = 'White',
+    String blackName = 'Black',
+  }) {
+    final safeWhite = whiteName.replaceAll('"', '');
+    final safeBlack = blackName.replaceAll('"', '');
+    final resultTag = inCheckmate
+        ? (winner == ch.Color.WHITE ? '1-0' : '0-1')
+        : (isGameOver ? '1/2-1/2' : '*');
+    final buf = StringBuffer()
+      ..writeln('[Event "Mini Game Offline Chess"]')
+      ..writeln('[Site "Offline"]')
+      ..writeln('[White "$safeWhite"]')
+      ..writeln('[Black "$safeBlack"]')
+      ..writeln('[Result "$resultTag"]');
+    if (_initialCustomFen != null) {
+      buf
+        ..writeln('[SetUp "1"]')
+        ..writeln('[FEN "$_initialCustomFen"]');
+    }
+    buf.writeln();
+    if (_sanHistory.isEmpty) {
+      buf.write(resultTag);
+      return buf.toString();
+    }
+    final tokens = <String>[];
+    for (var i = 0; i < _sanHistory.length; i++) {
+      if (i.isEven) {
+        tokens.add('${(i ~/ 2) + 1}. ${_sanHistory[i]}');
+      } else {
+        tokens.add(_sanHistory[i]);
+      }
+    }
+    tokens.add(resultTag);
+    buf.write(tokens.join(' '));
+    return buf.toString();
+  }
 
   /// Winner color on checkmate, or `null` on ongoing game or draw.
   ch.Color? get winner {
@@ -182,6 +293,17 @@ class ChessGameController {
   /// (`'q'`, `'r'`, `'b'`, `'n'`).
   bool makeMove(String from, String to, {String? promotion}) {
     if (isGameOver) return false;
+    String? san;
+    final candidates = _chess.moves({'square': from, 'verbose': true});
+    for (final m in candidates) {
+      if (m is Map && m['to'] == to) {
+        final mp = m['promotion']?.toString();
+        if (promotion == null || mp == promotion) {
+          san = m['san'] as String?;
+          break;
+        }
+      }
+    }
     final moveMap = <String, dynamic>{
       'from': from,
       'to': to,
@@ -191,6 +313,7 @@ class ChessGameController {
     if (!ok) return false;
     _lastMoveStack.add((_lastFrom, _lastTo));
     _uciHistory.add('$from$to${promotion ?? ''}');
+    _sanHistory.add(san ?? '$from$to${promotion ?? ''}');
     _lastFrom = from;
     _lastTo = to;
     return true;
@@ -212,6 +335,9 @@ class ChessGameController {
       undoneAny = true;
       if (_uciHistory.isNotEmpty) {
         _uciHistory.removeLast();
+      }
+      if (_sanHistory.isNotEmpty) {
+        _sanHistory.removeLast();
       }
       if (_lastMoveStack.isNotEmpty) {
         final pair = _lastMoveStack.removeLast();
@@ -287,11 +413,13 @@ class ChessGameController {
 
   void reset({ch.Color? newHumanColor}) {
     _chess.reset();
+    _initialCustomFen = null;
     if (newHumanColor != null) {
       humanColor = newHumanColor;
     }
     _lastMoveStack.clear();
     _uciHistory.clear();
+    _sanHistory.clear();
     _lastFrom = null;
     _lastTo = null;
   }
@@ -304,6 +432,7 @@ class ChessGameController {
         if (_lastFrom != null) 'lastFrom': _lastFrom,
         if (_lastTo != null) 'lastTo': _lastTo,
         if (_uciHistory.isNotEmpty) 'uciHistory': _uciHistory,
+        if (_sanHistory.isNotEmpty) 'sanHistory': _sanHistory,
       };
 
   String encodeJson() => jsonEncode(toJson());

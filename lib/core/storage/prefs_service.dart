@@ -138,10 +138,14 @@ class PrefsService {
     final autoMoveSingleRaw = values[14];
 
     final whiteName = (whiteRaw != null && whiteRaw.trim().isNotEmpty)
-        ? whiteRaw.trim()
+        ? (whiteRaw.trim().length <= 40
+            ? whiteRaw.trim()
+            : whiteRaw.trim().substring(0, 40))
         : MatchController.defaultWhiteName;
     final blackName = (blackRaw != null && blackRaw.trim().isNotEmpty)
-        ? blackRaw.trim()
+        ? (blackRaw.trim().length <= 40
+            ? blackRaw.trim()
+            : blackRaw.trim().substring(0, 40))
         : MatchController.defaultBlackName;
     final parsedTarget = int.tryParse(targetRaw ?? '');
     final targetScore = (parsedTarget != null &&
@@ -342,7 +346,7 @@ class PrefsService {
   /// Restores the last saved unfinished game session, or `null` if none exists.
   Future<SavedGameSession?> loadGameSession() async {
     final raw = await backend.readPrefString(_keySavedGame);
-    if (raw == null || raw.trim().isEmpty) return null;
+    if (raw == null || raw.trim().isEmpty || raw.length > 65536) return null;
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map<String, dynamic>) return null;
@@ -448,30 +452,48 @@ class PrefsService {
 
   Future<int> load2048BestScore() async {
     final raw = await backend.readPrefString(_keyBest2048Score);
-    return int.tryParse(raw ?? '') ?? 0;
+    return (int.tryParse(raw ?? '') ?? 0).clamp(0, 100000000);
   }
 
   Future<void> save2048BestScore(int score) =>
-      backend.writePrefString(_keyBest2048Score, score.toString());
+      backend.writePrefString(_keyBest2048Score, score.clamp(0, 100000000).toString());
+
+  static final RegExp _safeIdPattern = RegExp(r'^[a-z0-9_]{1,40}$');
 
   Future<Set<String>> loadFavoriteGameIds() async {
     final raw = await backend.readPrefString(_keyFavoriteGameIds);
-    if (raw == null || raw.trim().isEmpty) return <String>{};
-    return raw.split(',').where((e) => e.isNotEmpty).toSet();
+    if (raw == null || raw.trim().isEmpty || raw.length > 2048) {
+      return <String>{};
+    }
+    return raw
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => _safeIdPattern.hasMatch(e))
+        .take(32)
+        .toSet();
   }
 
-  Future<void> saveFavoriteGameIds(Set<String> ids) =>
-      backend.writePrefString(_keyFavoriteGameIds, ids.join(','));
+  Future<void> saveFavoriteGameIds(Set<String> ids) => backend.writePrefString(
+        _keyFavoriteGameIds,
+        ids.where((e) => _safeIdPattern.hasMatch(e)).take(32).join(','),
+      );
 
   /// Exports stats, favorites, and key preferences as a portable JSON string.
   Future<String> exportBackupJson() async {
     final statsRaw = await loadLocalStatsJson() ?? '{}';
+    Map<String, dynamic> safeStats;
+    try {
+      final decoded = jsonDecode(statsRaw);
+      safeStats = decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+    } catch (_) {
+      safeStats = <String, dynamic>{};
+    }
     final favs = (await loadFavoriteGameIds()).toList();
     final best2048 = await load2048BestScore();
     final locale = await loadAppLocale();
     return jsonEncode({
       'schema': 'mini-game-backup-v1',
-      'stats': jsonDecode(statsRaw),
+      'stats': safeStats,
       'favorites': favs,
       'best2048': best2048,
       'locale': locale.storageKey,
@@ -480,19 +502,35 @@ class PrefsService {
 
   /// Restores stats, favorites, and 2048 best score from a backup JSON string.
   Future<bool> importBackupJson(String raw) async {
+    if (raw.trim().isEmpty || raw.length > 65536) return false;
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map<String, dynamic>) return false;
       if (decoded['stats'] is Map<String, dynamic>) {
-        await saveLocalStatsJson(jsonEncode(decoded['stats']));
+        final rawStats = decoded['stats'] as Map<String, dynamic>;
+        final sanitized = <String, Map<String, int>>{};
+        for (final entry in rawStats.entries.take(32)) {
+          if (_safeIdPattern.hasMatch(entry.key) &&
+              entry.value is Map<String, dynamic>) {
+            final m = entry.value as Map<String, dynamic>;
+            final p = ((m['played'] as num?)?.toInt() ?? 0).clamp(0, 1000000);
+            final w = ((m['wins'] as num?)?.toInt() ?? 0).clamp(0, p);
+            sanitized[entry.key] = {'played': p, 'wins': w};
+          }
+        }
+        await saveLocalStatsJson(jsonEncode(sanitized));
       }
       if (decoded['favorites'] is List) {
-        final favs =
-            (decoded['favorites'] as List).map((e) => e.toString()).toSet();
+        final favs = (decoded['favorites'] as List)
+            .map((e) => e.toString().trim())
+            .where((e) => _safeIdPattern.hasMatch(e))
+            .take(32)
+            .toSet();
         await saveFavoriteGameIds(favs);
       }
       if (decoded['best2048'] is num) {
-        await save2048BestScore((decoded['best2048'] as num).toInt());
+        final best = (decoded['best2048'] as num).toInt().clamp(0, 100000000);
+        await save2048BestScore(best);
       }
       if (decoded['locale'] is String) {
         await saveAppLocale(
@@ -531,8 +569,15 @@ class PrefsService {
 
   Future<Set<String>> loadReadAnnouncementIds() async {
     final raw = await backend.readPrefString(_keyReadAnnouncementIds);
-    if (raw == null || raw.trim().isEmpty) return <String>{};
-    return raw.split(',').where((e) => e.isNotEmpty).toSet();
+    if (raw == null || raw.trim().isEmpty || raw.length > 8192) {
+      return <String>{};
+    }
+    return raw
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty && e.length <= 80)
+        .take(200)
+        .toSet();
   }
 
   Future<void> saveReadAnnouncementIds(Set<String> ids) =>

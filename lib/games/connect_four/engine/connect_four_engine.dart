@@ -81,18 +81,26 @@ class ConnectFourController {
       vsAi: (json['vsAi'] as bool?) ?? true,
       difficulty: C4Difficulty.fromStorageKey(json['difficulty'] as String?),
     );
-    final movesRaw = (json['history'] as List<dynamic>?) ?? const [];
-    for (final item in movesRaw) {
-      if (item is Map<String, dynamic>) {
-        final col = (item['col'] as num).toInt();
-        ctrl.dropInColumn(col);
+    final movesRaw = json['history'];
+    if (movesRaw is List) {
+      if (movesRaw.length > c4Rows * c4Cols) {
+        throw const FormatException('Connect 4 history exceeds board capacity');
+      }
+      for (final item in movesRaw) {
+        if (item is Map<String, dynamic> && item['col'] is num) {
+          final col = (item['col'] as num).toInt();
+          if (col < 0 || col >= c4Cols) {
+            throw const FormatException('Connect 4 column out of bounds');
+          }
+          ctrl.dropInColumn(col);
+        }
       }
     }
     return ctrl;
   }
 
   static ConnectFourController? tryDecodeJson(String? raw) {
-    if (raw == null || raw.trim().isEmpty) return null;
+    if (raw == null || raw.trim().isEmpty || raw.length > 16384) return null;
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map<String, dynamic>) return null;

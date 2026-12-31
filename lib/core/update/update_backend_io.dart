@@ -124,8 +124,8 @@ Future<_ProbeResult> _probeDownloadTarget(
   const maxRedirects = 8;
 
   for (var hop = 0; hop < maxRedirects; hop++) {
-    if (currentUri.scheme.toLowerCase() != 'https') {
-      throw const HttpException('Redirect downgraded from HTTPS; aborted.');
+    if (!ReleaseUpdateInfo.isTrustedHttpsUrl(currentUri.toString())) {
+      throw const HttpException('Untrusted or non-HTTPS redirect blocked.');
     }
     final req = await client.openUrl('HEAD', currentUri);
     req.followRedirects = false;
@@ -138,8 +138,8 @@ Future<_ProbeResult> _probeDownloadTarget(
       final location = res.headers.value(HttpHeaders.locationHeader);
       if (location != null && location.isNotEmpty) {
         final nextUri = currentUri.resolve(location);
-        if (nextUri.scheme.toLowerCase() != 'https') {
-          throw const HttpException('Non-HTTPS redirect blocked.');
+        if (!ReleaseUpdateInfo.isTrustedHttpsUrl(nextUri.toString())) {
+          throw const HttpException('Redirect to untrusted host blocked.');
         }
         currentUri = nextUri;
         continue;
@@ -368,9 +368,12 @@ Future<InstallAttemptResult> downloadAndInstallApk(
   required void Function(DownloadProgress progress) onProgress,
   void Function(String phaseMessage)? onPhaseChanged,
 }) async {
-  if (!ReleaseUpdateInfo.isTrustedHttpsUrl(info.apkUrl)) {
+  if (!ReleaseUpdateInfo.isTrustedHttpsUrl(info.apkUrl) ||
+      !ReleaseUpdateInfo.isSafeApkFileName(info.apkFileName) ||
+      info.apkSizeBytes < 0 ||
+      info.apkSizeBytes > _maxApkBytes) {
     throw const ChecksumMismatchException(
-      'خطای امنیتی: آدرس دانلود معتبر و امن (HTTPS) نیست.',
+      'خطای امنیتی: آدرس یا مشخصات فایل آپدیت معتبر نیست.',
     );
   }
 
@@ -431,6 +434,9 @@ Future<InstallAttemptResult> downloadAndInstallApk(
     final initialUri = Uri.parse(info.apkUrl);
     final probe =
         await _probeDownloadTarget(client, initialUri, info.apkSizeBytes);
+    if (probe.totalBytes > _maxApkBytes) {
+      throw const HttpException('حجم فایل دانلود بیش از حد مجاز است.');
+    }
 
     var downloaded = false;
     if (probe.supportsRanges && probe.totalBytes >= _minParallelSizeBytes) {
@@ -487,12 +493,18 @@ Future<InstallAttemptResult> downloadAndInstallApk(
 
 /// Invokes Android's package installer on an already downloaded & verified APK.
 Future<InstallAttemptResult> installCachedApk(String filePath) async {
+  final clean = filePath.trim();
+  if (clean.isEmpty ||
+      clean.contains('..') ||
+      !clean.toLowerCase().endsWith('.apk')) {
+    throw ArgumentError('Invalid cached APK file path.');
+  }
   final status = await _updaterChannel.invokeMethod<String>(
     'installApk',
-    {'filePath': filePath},
+    {'filePath': clean},
   );
   return InstallAttemptResult(
     status: status ?? 'STARTED',
-    filePath: filePath,
+    filePath: clean,
   );
 }

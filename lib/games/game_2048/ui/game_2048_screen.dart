@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/haptics/haptics_service.dart';
@@ -11,11 +12,32 @@ import '../../../core/widgets/win_confetti.dart';
 import '../engine/game_2048_engine.dart';
 
 /// Silky-smooth offline 2048 game with Liquid Glass styling, swipe controls,
-/// undo 1 step, best score persistence, and confetti burst on reaching 2048.
+/// Desktop/Web Arrow & WASD keyboard support, undo 1 step, best score
+/// persistence, and confetti burst on reaching 2048.
 class Game2048Screen extends StatefulWidget {
   const Game2048Screen({super.key, this.initialController});
 
   final Game2048Controller? initialController;
+
+  /// Maps physical Arrow keys and `WASD` to board [MoveDirection]s.
+  /// Because the 4×4 grid renders in physical LTR coordinates regardless of
+  /// app locale, Left always slides physically left and Right physically right.
+  static MoveDirection? directionForKey(LogicalKeyboardKey key) {
+    if (key == LogicalKeyboardKey.arrowLeft || key == LogicalKeyboardKey.keyA) {
+      return MoveDirection.left;
+    }
+    if (key == LogicalKeyboardKey.arrowRight ||
+        key == LogicalKeyboardKey.keyD) {
+      return MoveDirection.right;
+    }
+    if (key == LogicalKeyboardKey.arrowUp || key == LogicalKeyboardKey.keyW) {
+      return MoveDirection.up;
+    }
+    if (key == LogicalKeyboardKey.arrowDown || key == LogicalKeyboardKey.keyS) {
+      return MoveDirection.down;
+    }
+    return null;
+  }
 
   @override
   State<Game2048Screen> createState() => _Game2048ScreenState();
@@ -24,6 +46,7 @@ class Game2048Screen extends StatefulWidget {
 class _Game2048ScreenState extends State<Game2048Screen> {
   late Game2048Controller _game;
   final SoundService _sound = SoundService.instance;
+  final FocusNode _focusNode = FocusNode(debugLabel: 'Game2048KeyboardFocus');
   bool _celebrated2048 = false;
   bool _recordedGameOver = false;
   Offset _dragStart = Offset.zero;
@@ -35,6 +58,36 @@ class _Game2048ScreenState extends State<Game2048Screen> {
     if (widget.initialController == null) {
       _restoreSaved();
     }
+  }
+
+  @override
+  void didUpdateWidget(covariant Game2048Screen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialController != null &&
+        widget.initialController != oldWidget.initialController) {
+      _game = widget.initialController!;
+      _celebrated2048 = _game.hasWon;
+      _recordedGameOver = _game.isGameOver;
+    }
+    if (!_focusNode.hasFocus) {
+      _focusNode.requestFocus();
+    }
+  }
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    final dir = Game2048Screen.directionForKey(event.logicalKey);
+    if (dir == null) return KeyEventResult.ignored;
+    _performMove(dir);
+    return KeyEventResult.handled;
   }
 
   Future<void> _restoreSaved() async {
@@ -110,8 +163,18 @@ class _Game2048ScreenState extends State<Game2048Screen> {
 
     return Scaffold(
       backgroundColor: c.bgBottom,
-      body: Stack(
-        children: [
+      body: Focus(
+        key: const ValueKey('g2048_keyboard_focus'),
+        focusNode: _focusNode,
+        autofocus: true,
+        onKeyEvent: _handleKeyEvent,
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () {
+            if (!_focusNode.hasFocus) _focusNode.requestFocus();
+          },
+          child: Stack(
+            children: [
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 14),
@@ -274,6 +337,8 @@ class _Game2048ScreenState extends State<Game2048Screen> {
           ),
           WinConfettiOverlay(active: _game.hasWon && _celebrated2048),
         ],
+          ),
+        ),
       ),
     );
   }

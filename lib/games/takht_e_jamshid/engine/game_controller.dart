@@ -107,22 +107,40 @@ class BackgammonGameController {
       startingPlayer: currentPlayer,
       random: random,
     );
+    List<int> parseDiceList(Object? raw, {int maxLen = 4}) {
+      if (raw is! List) return const [];
+      if (raw.length > maxLen) {
+        throw const FormatException('Too many dice in saved state');
+      }
+      final out = <int>[];
+      for (final item in raw) {
+        if (item is! num) throw const FormatException('Invalid die');
+        final d = item.toInt();
+        if (d < 1 || d > 6) throw const FormatException('Die out of 1..6');
+        out.add(d);
+      }
+      return out;
+    }
+
     controller._phase = phase;
-    controller._rolledDice = ((json['rolledDice'] as List<dynamic>?) ?? const [])
-        .map((e) => (e as num).toInt())
-        .toList();
-    controller._remainingDice =
-        ((json['remainingDice'] as List<dynamic>?) ?? const [])
-            .map((e) => (e as num).toInt())
-            .toList();
+    controller._rolledDice = parseDiceList(json['rolledDice'], maxLen: 2);
+    controller._remainingDice = parseDiceList(json['remainingDice'], maxLen: 4);
     if (json['lastOpeningRoll'] is Map<String, dynamic>) {
-      controller._lastOpeningRoll = OpeningRollResult.fromJson(
+      final op = OpeningRollResult.fromJson(
         json['lastOpeningRoll'] as Map<String, dynamic>,
       );
+      if (op.whiteDie >= 1 &&
+          op.whiteDie <= 6 &&
+          op.blackDie >= 1 &&
+          op.blackDie <= 6) {
+        controller._lastOpeningRoll = op;
+      }
     }
     if (json['pendingHumanOpeningDie'] is num) {
-      controller._pendingHumanOpeningDie =
-          (json['pendingHumanOpeningDie'] as num).toInt();
+      final hd = (json['pendingHumanOpeningDie'] as num).toInt();
+      if (hd >= 1 && hd <= 6) {
+        controller._pendingHumanOpeningDie = hd;
+      }
     }
     if (json['result'] is Map<String, dynamic>) {
       final resJson = json['result'] as Map<String, dynamic>;
@@ -136,7 +154,7 @@ class BackgammonGameController {
           Player.values.byName(json['lastBlockedPlayer'] as String);
     }
     if (json['turnUndoStack'] is List<dynamic>) {
-      for (final item in json['turnUndoStack'] as List<dynamic>) {
+      for (final item in (json['turnUndoStack'] as List<dynamic>).take(8)) {
         if (item is Map<String, dynamic>) {
           controller._turnUndoStack.add(_TurnStepSnapshot.fromJson(item));
         }

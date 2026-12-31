@@ -119,17 +119,18 @@ class _HubScreenState extends State<HubScreen> {
     }
     await Navigator.of(context).push(
       PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 240),
-        reverseTransitionDuration: const Duration(milliseconds: 200),
+        transitionDuration: const Duration(milliseconds: 190),
+        reverseTransitionDuration: const Duration(milliseconds: 155),
         pageBuilder: (_, _, _) => game.builder!(context),
         transitionsBuilder: (_, anim, _, child) {
+          if (anim.status == AnimationStatus.completed) return child;
           final curved =
               CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);
           return FadeTransition(
             opacity: curved,
             child: SlideTransition(
               position: Tween<Offset>(
-                begin: const Offset(0, 0.045),
+                begin: const Offset(0, 0.035),
                 end: Offset.zero,
               ).animate(curved),
               child: child,
@@ -300,23 +301,28 @@ class _HubScreenState extends State<HubScreen> {
                                 TweenAnimationBuilder<double>(
                                   tween: Tween(begin: 0.0, end: 1.0),
                                   duration:
-                                      Duration(milliseconds: 190 + idx * 42),
+                                      Duration(milliseconds: 165 + idx * 32),
                                   curve: Curves.easeOutCubic,
-                                  builder: (context, value, child) => Opacity(
-                                    opacity: value,
-                                    child: Transform.translate(
-                                      offset: Offset(0, (1 - value) * 12),
-                                      child: child,
+                                  builder: (context, value, child) {
+                                    if (value >= 0.999) return child!;
+                                    return Opacity(
+                                      opacity: value,
+                                      child: Transform.translate(
+                                        offset: Offset(0, (1 - value) * 10),
+                                        child: child,
+                                      ),
+                                    );
+                                  },
+                                  child: RepaintBoundary(
+                                    child: _GlassGameCard(
+                                      game: available[idx],
+                                      colors: c,
+                                      isFavorite: _favoriteIds
+                                          .contains(available[idx].id),
+                                      onToggleFavorite: () =>
+                                          _toggleFavorite(available[idx].id),
+                                      onTap: () => _launchGame(available[idx]),
                                     ),
-                                  ),
-                                  child: _GlassGameCard(
-                                    game: available[idx],
-                                    colors: c,
-                                    isFavorite:
-                                        _favoriteIds.contains(available[idx].id),
-                                    onToggleFavorite: () =>
-                                        _toggleFavorite(available[idx].id),
-                                    onTap: () => _launchGame(available[idx]),
                                   ),
                                 ),
                                 const SizedBox(height: 10),

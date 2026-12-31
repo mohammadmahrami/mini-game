@@ -19,10 +19,19 @@ enum HokmSuit {
 class HokmCard {
   const HokmCard({required this.suit, required this.rank});
 
-  factory HokmCard.fromJson(Map<String, dynamic> json) => HokmCard(
-        suit: HokmSuit.fromName(json['s'] as String),
-        rank: (json['r'] as num).toInt(),
-      );
+  factory HokmCard.fromJson(Map<String, dynamic> json) {
+    if (json['s'] is! String || json['r'] is! num) {
+      throw const FormatException('Invalid HokmCard JSON');
+    }
+    final rank = (json['r'] as num).toInt();
+    if (rank < 2 || rank > 14) {
+      throw const FormatException('HokmCard rank out of 2..14');
+    }
+    return HokmCard(
+      suit: HokmSuit.fromName(json['s'] as String),
+      rank: rank,
+    );
+  }
 
   final HokmSuit suit;
 
@@ -60,10 +69,19 @@ class HokmCard {
 class TrickCard {
   const TrickCard({required this.seat, required this.card});
 
-  factory TrickCard.fromJson(Map<String, dynamic> json) => TrickCard(
-        seat: (json['seat'] as num).toInt(),
-        card: HokmCard.fromJson(json['card'] as Map<String, dynamic>),
-      );
+  factory TrickCard.fromJson(Map<String, dynamic> json) {
+    if (json['seat'] is! num || json['card'] is! Map<String, dynamic>) {
+      throw const FormatException('Invalid TrickCard JSON');
+    }
+    final seat = (json['seat'] as num).toInt();
+    if (seat < 0 || seat > 3) {
+      throw const FormatException('TrickCard seat out of 0..3');
+    }
+    return TrickCard(
+      seat: seat,
+      card: HokmCard.fromJson(json['card'] as Map<String, dynamic>),
+    );
+  }
 
   final int seat;
   final HokmCard card;
@@ -97,7 +115,7 @@ class HokmTrickResult {
 }
 
 /// Pure Dart engine implementing authentic Iranian 4-player Hokm rules:
-/// - Seats: 0 (You) & 2 (Partner) = Team 0; 1 & 3 (AI opponents) = Team 1.
+/// - Seats: 0 (You) & 2 (Partner) = Team 0; 1 (East) & 3 (West) = Team 1.
 /// - First deal 5 cards -> Hakem picks trump suit (Hokm) -> deal remaining 8.
 /// - Must follow lead suit when possible.
 /// - First team to 7 tricks wins round (Kot 7-0 = +2 pts, Hakem-Kot = +3 pts).
@@ -108,51 +126,92 @@ class HokmController {
     int? initialHakem,
     Random? random,
   }) : _random = random ?? Random() {
-    _hakemSeat = initialHakem ?? _random.nextInt(4);
+    _hakemSeat = (initialHakem ?? _random.nextInt(4)).clamp(0, 3);
     startNewRound(keepHakem: true);
   }
 
   factory HokmController.fromJson(Map<String, dynamic> json) {
+    if (json['phase'] is! String || json['currentSeat'] is! num) {
+      throw const FormatException('Missing Hokm phase or currentSeat');
+    }
+    final target = ((json['targetRounds'] as num?)?.toInt() ?? 7).clamp(1, 21);
+    final hakem = ((json['hakemSeat'] as num?)?.toInt() ?? 0);
+    final current = (json['currentSeat'] as num).toInt();
+    if (hakem < 0 || hakem > 3 || current < 0 || current > 3) {
+      throw const FormatException('Hokm seat index out of 0..3');
+    }
     final ctrl = HokmController(
-      targetRounds: (json['targetRounds'] as num?)?.toInt() ?? 7,
-      initialHakem: (json['hakemSeat'] as num?)?.toInt() ?? 0,
+      targetRounds: target,
+      initialHakem: hakem,
     );
     ctrl._phase = HokmPhase.values.byName(json['phase'] as String);
-    ctrl._currentSeat = (json['currentSeat'] as num).toInt();
+    ctrl._currentSeat = current;
     ctrl._hokmSuit = json['hokmSuit'] is String
         ? HokmSuit.fromName(json['hokmSuit'] as String)
         : null;
-    ctrl._team0Rounds = (json['team0Rounds'] as num?)?.toInt() ?? 0;
-    ctrl._team1Rounds = (json['team1Rounds'] as num?)?.toInt() ?? 0;
-    ctrl._team0Tricks = (json['team0Tricks'] as num?)?.toInt() ?? 0;
-    ctrl._team1Tricks = (json['team1Tricks'] as num?)?.toInt() ?? 0;
-    final handsRaw = (json['hands'] as List<dynamic>?) ?? const [];
-    for (var i = 0; i < 4 && i < handsRaw.length; i++) {
-      final list = (handsRaw[i] as List<dynamic>)
+    ctrl._team0Rounds =
+        ((json['team0Rounds'] as num?)?.toInt() ?? 0).clamp(0, 99);
+    ctrl._team1Rounds =
+        ((json['team1Rounds'] as num?)?.toInt() ?? 0).clamp(0, 99);
+    ctrl._team0Tricks =
+        ((json['team0Tricks'] as num?)?.toInt() ?? 0).clamp(0, 7);
+    ctrl._team1Tricks =
+        ((json['team1Tricks'] as num?)?.toInt() ?? 0).clamp(0, 7);
+
+    final handsRaw = json['hands'];
+    if (handsRaw is! List || handsRaw.length != 4) {
+      throw const FormatException('Hokm hands must have 4 seats');
+    }
+    for (var i = 0; i < 4; i++) {
+      final seatRaw = handsRaw[i];
+      if (seatRaw is! List || seatRaw.length > 13) {
+        throw const FormatException('Invalid Hokm seat hand');
+      }
+      ctrl._hands[i] = seatRaw
           .whereType<Map<String, dynamic>>()
           .map(HokmCard.fromJson)
           .toList();
-      ctrl._hands[i] = list;
+    }
+
+    final remRaw = (json['remainingDeck'] as List<dynamic>?) ?? const [];
+    if (remRaw.length > 32) {
+      throw const FormatException('Invalid Hokm remainingDeck size');
     }
     ctrl._remainingDeck
       ..clear()
-      ..addAll(
-        ((json['remainingDeck'] as List<dynamic>?) ?? const [])
-            .whereType<Map<String, dynamic>>()
-            .map(HokmCard.fromJson),
-      );
+      ..addAll(remRaw.whereType<Map<String, dynamic>>().map(HokmCard.fromJson));
+
+    final trickRaw = (json['currentTrick'] as List<dynamic>?) ?? const [];
+    if (trickRaw.length > 4) {
+      throw const FormatException('Hokm currentTrick exceeds 4 cards');
+    }
     ctrl._currentTrick
       ..clear()
       ..addAll(
-        ((json['currentTrick'] as List<dynamic>?) ?? const [])
-            .whereType<Map<String, dynamic>>()
-            .map(TrickCard.fromJson),
+        trickRaw.whereType<Map<String, dynamic>>().map(TrickCard.fromJson),
       );
+
+    final lastTrickRaw =
+        (json['lastCompletedTrick'] as List<dynamic>?) ?? const [];
+    if (lastTrickRaw.length <= 4) {
+      ctrl._lastCompletedTrick
+        ..clear()
+        ..addAll(
+          lastTrickRaw
+              .whereType<Map<String, dynamic>>()
+              .map(TrickCard.fromJson),
+        );
+    }
+    final rawLastWin = (json['lastTrickWinner'] as num?)?.toInt();
+    ctrl._lastTrickWinner =
+        (rawLastWin != null && rawLastWin >= 0 && rawLastWin <= 3)
+            ? rawLastWin
+            : null;
     return ctrl;
   }
 
   static HokmController? tryDecodeJson(String? raw) {
-    if (raw == null || raw.trim().isEmpty) return null;
+    if (raw == null || raw.trim().isEmpty || raw.length > 32768) return null;
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map<String, dynamic>) return null;
@@ -170,6 +229,7 @@ class HokmController {
   final List<List<HokmCard>> _hands = [[], [], [], []];
   final List<HokmCard> _remainingDeck = [];
   final List<TrickCard> _currentTrick = [];
+  final List<TrickCard> _lastCompletedTrick = [];
 
   int _hakemSeat = 0;
   int _currentSeat = 0;
@@ -183,6 +243,8 @@ class HokmController {
   int? _lastRoundWinnerTeam;
   bool _lastRoundWasKot = false;
   int _lastRoundPoints = 0;
+  bool _lastPlayWasTrumpCut = false;
+  int? _lastTrumpCutSeat;
 
   int get hakemSeat => _hakemSeat;
   int get currentSeat => _currentSeat;
@@ -196,11 +258,16 @@ class HokmController {
   int? get lastRoundWinnerTeam => _lastRoundWinnerTeam;
   bool get lastRoundWasKot => _lastRoundWasKot;
   int get lastRoundPoints => _lastRoundPoints;
+  bool get lastPlayWasTrumpCut => _lastPlayWasTrumpCut;
+  int? get lastTrumpCutSeat => _lastTrumpCutSeat;
   List<TrickCard> get currentTrick => List.unmodifiable(_currentTrick);
+  List<TrickCard> get lastCompletedTrick =>
+      List.unmodifiable(_lastCompletedTrick);
 
   static int teamOf(int seat) => seat.isEven ? 0 : 1;
 
   List<HokmCard> handOf(int seat) => List.unmodifiable(_hands[seat]);
+  int cardCountOf(int seat) => _hands[seat].length;
 
   bool get isMatchOver => _phase == HokmPhase.matchOver;
 
@@ -230,13 +297,15 @@ class HokmController {
       _hands[s] = [];
     }
     _currentTrick.clear();
+    _lastCompletedTrick.clear();
     _remainingDeck.clear();
     _hokmSuit = null;
     _team0Tricks = 0;
     _team1Tricks = 0;
     _lastTrickWinner = null;
+    _lastPlayWasTrumpCut = false;
+    _lastTrumpCutSeat = null;
 
-    // Deal first 5 cards to each player so Hakem chooses trump suit.
     var cursor = 0;
     for (var s = 0; s < 4; s++) {
       _hands[s].addAll(deck.sublist(cursor, cursor + 5));
@@ -295,18 +364,29 @@ class HokmController {
     final legal = legalCardsFor(_currentSeat);
     if (!legal.contains(card)) return null;
 
-    _hands[_currentSeat].remove(card);
-    _currentTrick.add(TrickCard(seat: _currentSeat, card: card));
+    final actingSeat = _currentSeat;
+    final isCut = _currentTrick.isNotEmpty &&
+        _hokmSuit != null &&
+        _currentTrick.first.card.suit != _hokmSuit &&
+        card.suit == _hokmSuit;
+    _lastPlayWasTrumpCut = isCut;
+    _lastTrumpCutSeat = isCut ? actingSeat : null;
+
+    _hands[actingSeat].remove(card);
+    _currentTrick.add(TrickCard(seat: actingSeat, card: card));
 
     if (_currentTrick.length < 4) {
-      _currentSeat = (_currentSeat + 1) % 4;
+      _currentSeat = (actingSeat + 1) % 4;
       return null;
     }
 
-    // Complete trick: determine winning seat.
+    // Complete trick: determine winning seat and archive for "Last Trick" review.
     final trickCards = List<TrickCard>.from(_currentTrick);
     final winnerSeat = resolveTrickWinner(trickCards, _hokmSuit!);
     _lastTrickWinner = winnerSeat;
+    _lastCompletedTrick
+      ..clear()
+      ..addAll(trickCards);
     _currentTrick.clear();
 
     if (teamOf(winnerSeat) == 0) {
@@ -412,6 +492,10 @@ class HokmController {
         ],
         'remainingDeck': _remainingDeck.map((c) => c.toJson()).toList(),
         'currentTrick': _currentTrick.map((t) => t.toJson()).toList(),
+        if (_lastCompletedTrick.isNotEmpty)
+          'lastCompletedTrick':
+              _lastCompletedTrick.map((t) => t.toJson()).toList(),
+        if (_lastTrickWinner != null) 'lastTrickWinner': _lastTrickWinner,
       };
 
   String encodeJson() => jsonEncode(toJson());
@@ -450,7 +534,6 @@ class HokmAi {
     final hokm = game.hokmSuit!;
     final trick = game.currentTrick;
 
-    // Leading: play highest non-trump Ace/King if available, else lowest card.
     if (trick.isEmpty) {
       final nonTrump = legal.where((c) => c.suit != hokm).toList();
       if (nonTrump.isNotEmpty) {
@@ -463,14 +546,12 @@ class HokmAi {
       return sorted.first;
     }
 
-    // Following: check if partner is currently winning the trick.
     final currentWinner = HokmController.resolveTrickWinner(trick, hokm);
-    final partnerWinning = HokmController.teamOf(currentWinner) ==
-        HokmController.teamOf(seat);
+    final partnerWinning =
+        HokmController.teamOf(currentWinner) == HokmController.teamOf(seat);
     final leadSuit = trick.first.card.suit;
 
     if (partnerWinning) {
-      // Throw lowest non-trump card to save high cards/trumps.
       final sorted = List<HokmCard>.from(legal)
         ..sort((a, b) {
           final at = a.suit == hokm ? 1 : 0;
@@ -481,7 +562,6 @@ class HokmAi {
       return sorted.first;
     }
 
-    // Try to win with the cheapest winning card.
     final winners = legal.where((c) {
       final sim = [...trick, TrickCard(seat: seat, card: c)];
       return HokmController.resolveTrickWinner(sim, hokm) == seat;
@@ -497,7 +577,6 @@ class HokmAi {
       return winners.first;
     }
 
-    // Cannot win: discard lowest non-trump card.
     final sorted = List<HokmCard>.from(legal)
       ..sort((a, b) {
         final at = a.suit == hokm ? 1 : 0;

@@ -18,13 +18,26 @@ class MenschPlayer {
   }) : pawns = pawns != null ? List<int>.from(pawns) : [-1, -1, -1, -1];
 
   factory MenschPlayer.fromJson(Map<String, dynamic> json) {
-    final pawnsRaw = (json['pawns'] as List<dynamic>?) ?? const [-1, -1, -1, -1];
+    final pawnsRaw = json['pawns'];
+    if (pawnsRaw is! List || pawnsRaw.length != menschHomeSlots) {
+      throw const FormatException('Mensch player must have 4 pawns');
+    }
+    final pawns = <int>[];
+    for (final e in pawnsRaw) {
+      if (e is! num) throw const FormatException('Invalid pawn progress');
+      final p = e.toInt();
+      if (p < -1 || p > menschMaxProgress) {
+        throw const FormatException('Pawn progress out of bounds');
+      }
+      pawns.add(p);
+    }
+    final rawName = (json['name'] as String?)?.trim() ?? 'بازیکن';
     return MenschPlayer(
-      id: (json['id'] as num).toInt(),
-      colorIndex: (json['colorIndex'] as num).toInt(),
-      name: (json['name'] as String?) ?? 'بازیکن',
+      id: ((json['id'] as num?)?.toInt() ?? 0).clamp(0, 3),
+      colorIndex: ((json['colorIndex'] as num?)?.toInt() ?? 0).clamp(0, 3),
+      name: rawName.length <= 40 ? rawName : rawName.substring(0, 40),
       isAi: (json['isAi'] as bool?) ?? false,
-      pawns: pawnsRaw.map((e) => (e as num).toInt()).toList(),
+      pawns: pawns,
     );
   }
 
@@ -108,7 +121,7 @@ class MenschGameController {
         .whereType<Map<String, dynamic>>()
         .map(MenschPlayer.fromJson)
         .toList();
-    if (players.length < 2) {
+    if (players.length < 2 || players.length > 4) {
       throw const FormatException('Invalid Mensch players list');
     }
     final ctrl = MenschGameController(
@@ -122,8 +135,15 @@ class MenschGameController {
     ctrl._phase = MenschPhase.values.byName(
       (json['phase'] as String?) ?? MenschPhase.waitingForRoll.name,
     );
-    ctrl._lastDie = (json['lastDie'] as num?)?.toInt();
-    ctrl._winnerIndex = (json['winnerIndex'] as num?)?.toInt();
+    final rawDie = (json['lastDie'] as num?)?.toInt();
+    ctrl._lastDie = (rawDie != null && rawDie >= 1 && rawDie <= 6)
+        ? rawDie
+        : null;
+    final rawWinner = (json['winnerIndex'] as num?)?.toInt();
+    ctrl._winnerIndex =
+        (rawWinner != null && rawWinner >= 0 && rawWinner < players.length)
+            ? rawWinner
+            : null;
     if (ctrl._phase == MenschPhase.selectingPawn && ctrl._lastDie != null) {
       ctrl._legalPawnIndices = ctrl._computeLegalPawns(
         ctrl._currentPlayerIndex,
@@ -137,7 +157,7 @@ class MenschGameController {
   }
 
   static MenschGameController? tryDecodeJson(String? raw) {
-    if (raw == null || raw.trim().isEmpty) return null;
+    if (raw == null || raw.trim().isEmpty || raw.length > 16384) return null;
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map<String, dynamic>) return null;

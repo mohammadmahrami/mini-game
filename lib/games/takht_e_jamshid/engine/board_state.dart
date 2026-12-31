@@ -37,14 +37,45 @@ class BoardState {
   factory BoardState.empty() => BoardState(points: List<int>.filled(24, 0));
 
   factory BoardState.fromJson(Map<String, dynamic> json) {
-    final rawPoints = (json['points'] as List<dynamic>).cast<num>();
-    return BoardState(
-      points: rawPoints.map((n) => n.toInt()).toList(growable: false),
-      whiteBar: (json['whiteBar'] as num?)?.toInt() ?? 0,
-      blackBar: (json['blackBar'] as num?)?.toInt() ?? 0,
-      whiteBorneOff: (json['whiteBorneOff'] as num?)?.toInt() ?? 0,
-      blackBorneOff: (json['blackBorneOff'] as num?)?.toInt() ?? 0,
+    final rawList = json['points'];
+    if (rawList is! List || rawList.length != 24) {
+      throw const FormatException('Board points must have length 24');
+    }
+    final pts = <int>[];
+    for (final item in rawList) {
+      if (item is! num) throw const FormatException('Invalid point count');
+      final v = item.toInt();
+      if (v < -15 || v > 15) {
+        throw const FormatException('Point count out of range');
+      }
+      pts.add(v);
+    }
+    final wBar = ((json['whiteBar'] as num?)?.toInt() ?? 0);
+    final bBar = ((json['blackBar'] as num?)?.toInt() ?? 0);
+    final wOff = ((json['whiteBorneOff'] as num?)?.toInt() ?? 0);
+    final bOff = ((json['blackBorneOff'] as num?)?.toInt() ?? 0);
+    if (wBar < 0 ||
+        wBar > 15 ||
+        bBar < 0 ||
+        bBar > 15 ||
+        wOff < 0 ||
+        wOff > 15 ||
+        bOff < 0 ||
+        bOff > 15) {
+      throw const FormatException('Bar/borneOff count out of range');
+    }
+    final state = BoardState(
+      points: pts,
+      whiteBar: wBar,
+      blackBar: bBar,
+      whiteBorneOff: wOff,
+      blackBorneOff: bOff,
     );
+    if (state.totalCheckers(Player.white) > 15 ||
+        state.totalCheckers(Player.black) > 15) {
+      throw const FormatException('Total checkers exceed 15');
+    }
+    return state;
   }
 
   final List<int> points;
